@@ -1,2 +1,4 @@
 *.js
 *.wasm
+*.hlsl
+*.dds
