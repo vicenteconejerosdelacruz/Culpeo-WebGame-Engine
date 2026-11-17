@@ -4,7 +4,6 @@
 #include "UBVars/Material.h"
 #include "UBVars/Lights.h"
 #include "UBVars/ShadowMaps.h"
-#include "Lighting/BlinnPhong/SceneLighting.h"
 
 // ------------------------------------------
 // GRUPO 0: Frecuencia por FRAME (Globales)
@@ -12,7 +11,7 @@
 @group(0) @binding(0) var<uniform> camera: Camera;
 @group(0) @binding(1) var<storage, read> lights: Lights;
 #ifdef _HAS_SHADOWMAPS_TEXTURES
-//@group(0) @binding(2) var<uniform> shadowMaps: ShadowMaps;
+@group(0) @binding(2) var<storage, read> shadowMaps: ShadowMaps;
 #endif
 
 // ------------------------------------------
@@ -28,12 +27,12 @@
 // ------------------------------------------
 // GRUPO 2: Texturas y Samplers (Ej. Shadowmaps)
 // ------------------------------------------
-//#if defined(_HAS_SHADOWMAPS_TEXTURES)
-//// En WGSL las texturas array se declaran así:
-//@group(2) @binding(0) var shadowMapsTextures: texture_depth_2d_array; // o texture_2d_array<f32> según corresponda
-//@group(2) @binding(1) var shadowSampler: sampler_comparison; // o sampler normal
-//#endif
+#ifdef _HAS_SHADOWMAPS_TEXTURES
+@group(2) @binding(1) var shadowSampler: sampler_comparison;
+@group(2) @binding(2) var shadowMapsTexture: texture_depth_2d;
+#endif
 
+#include "Lighting/BlinnPhong/SceneLighting.h"
 
 // ==========================================
 // ESTRUCTURAS DE ENTRADA / SALIDA DE VÉRTICES
@@ -120,13 +119,6 @@ fn main_ps(input: PixelShaderInput) -> @location(0) vec4<f32> {
 
     var diffuseFinalLightContribution = vec3<f32>(0.0f);
     var specularFinalLightContribution = vec3<f32>(0.0f);
-
-/*
-#if defined(_HAS_SHADOWMAPS_TEXTURES)
-    let viewPos = camera.view * vec4<f32>(worldPos, 1.0f);
-#endif
-*/
-
 	SceneLighting(worldPos, normal, material.specularExponent, viewDir, &diffuseFinalLightContribution, &specularFinalLightContribution);
     var outputColor = material.baseColor * getGridColor(input) * diffuseFinalLightContribution;
     outputColor += specularFinalLightContribution;

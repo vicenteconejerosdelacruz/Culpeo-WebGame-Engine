@@ -7,6 +7,11 @@
 // #include <foundation/PxVec3.h>
 // #include <foundation/PxQuat.h>
 
+// helper macro to determine the size of an array
+#if (!defined ARRAYSIZE)
+#   define ARRAYSIZE(_array) (int(sizeof(_array) / sizeof(_array[0])))
+#endif
+
 namespace DirectX
 {
 	static const XMVECTORF32 g_vFLTMAX = { FLT_MAX, FLT_MAX, FLT_MAX, FLT_MAX };

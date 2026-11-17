@@ -137,8 +137,8 @@ std::unique_ptr<SceneUnit>& CreateScene(SceneUnitId unit, std::string unitName =
 // 	void FetchPhysicsScenesResults(DX::StepTimer& timer);
 // 	void SimulatePhysicScenes(DX::StepTimer& timer);
  	void WriteUniformBuffers(SceneUnitId id);
-// 	void RenderSceneShadowMaps(SceneUnitId id);
-	void RenderSceneCameras(SceneUnitId id);
+	void RenderSceneShadowMaps(SceneUnitId id, wgpu::CommandEncoder& encoder);
+	void RenderSceneCameras(SceneUnitId id, wgpu::CommandEncoder& encoder);
 // 	void RenderControllers(SceneUnitId id);
 
 // 	void AnimableStep(SceneUnitId id, double elapsedSeconds);

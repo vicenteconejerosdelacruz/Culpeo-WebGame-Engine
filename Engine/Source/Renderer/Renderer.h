@@ -5,6 +5,39 @@
 #include <webgpu/webgpu_cpp.h>
 #include <webgpu/webgpu_glfw.h>
 
+struct JRect
+{
+	long left;
+	long top;
+	long right;
+	long bottom;
+};
+
+inline void PrintRect(std::string name, JRect& r)
+{
+	std::string title = "rect-" + name;
+	std::string left = "left:" + std::to_string(r.left);
+	std::string right = "right:" + std::to_string(r.right);
+	std::string top = "top:" + std::to_string(r.top);
+	std::string bottom = "bottom:" + std::to_string(r.bottom);
+	
+	std::cout << title << std::endl;
+	std::cout << left << std::endl;
+	std::cout << right << std::endl;
+	std::cout << top << std::endl;
+	std::cout << bottom << std::endl;
+}
+
+struct JViewport
+{
+	float topLeftX;
+	float topLeftY;
+	float width;
+	float height;
+	float minDepth;
+	float maxDepth;
+};
+
 using namespace Templates;
 struct JRenderer
 {
@@ -80,8 +113,8 @@ struct JRenderer
 	std::vector<std::function<void()>> executionCallback;
 
 	//window based values
-	// D3D12_VIEWPORT screenViewport;
-	// D3D12_RECT scissorRect;
+	JViewport screenViewport;
+	JRect scissorRect;
 
 	//the swap chain pass
 	RenderPassInstanceID swapChainPass;

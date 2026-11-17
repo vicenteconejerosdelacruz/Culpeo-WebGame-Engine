@@ -13,6 +13,11 @@ using JNAME = std::string;
 using JUUIDName = std::tuple<JUUID, JNAME>;
 using SUUUID = std::tuple<SceneUnitId, JUUID>;
 
+namespace Game
+{
+	extern JUUID GetControllerUUID(SUUUID so, std::string name);
+};
+
 #include "NoStd.h"
 
 #define MAKESUUUID(id,juuid) std::make_tuple(id,juuid)
@@ -119,117 +124,6 @@ extern std::unique_ptr<TYPE>& GETTER(JUUID uuid);\
 DEF_TEMPLATE_ID(TYPE,GETTER)
 
 #define DEF_TEMPLATE_ID_HASH(TYPE)\
-template <>\
-struct std::hash<TYPE##ID>\
-{\
-	std::size_t operator()(const TYPE##ID& other) const\
-	{\
-		return std::hash<std::string>{}(other.uuid);\
-	}\
-}
-
-//Controllers
-template<typename T, T* F(JUUID)>
-struct CUUID {
-	JUUID uuid;
-	CUUID() {}
-	CUUID(const CUUID& other)
-	{
-		uuid = other.uuid;
-	}
-	CUUID(const JUUID& nuuid)
-	{
-		uuid = nuuid;
-	}
-	CUUID operator=(CUUID other)
-	{
-		uuid = other.uuid;
-		return *this;
-	}
-	CUUID operator=(JUUID nuuid)
-	{
-		uuid = nuuid;
-		return *this;
-	}
-	bool operator==(const CUUID& other) const
-	{
-		return other.uuid == uuid;
-	}
-	T* operator->()
-	{
-		return F(uuid);
-	}
-	T* operator->() const
-	{
-		return F(uuid);
-	}
-	T* operator*()
-	{
-		return F(uuid);
-	}
-	bool operator<(const CUUID& other) const
-	{
-		return uuid < other.uuid;
-	}
-	JUUID operator()() const
-	{
-		return uuid;
-	}
-	JUUID operator()()
-	{
-		return uuid;
-	}
-	bool operator!() const
-	{
-		return empty();
-	}
-	bool operator!()
-	{
-		return empty();
-	}
-	explicit operator bool() const
-	{
-		return !empty();
-	}
-	explicit operator bool()
-	{
-		return !empty();
-	}
-	JUUID operator+()
-	{
-		return uuid;
-	}
-	bool empty() const
-	{
-		return uuid.empty();
-	}
-	bool empty()
-	{
-		return uuid.empty();
-	}
-	void clear()
-	{
-		uuid = "";
-	}
-	void replace(JUUID u)
-	{
-		uuid = u;
-	}
-};
-
-#define DEF_CONTROLLER_ID(TYPE,GETTER)\
-using TYPE##ID = CUUID<TYPE, GETTER>;
-
-#define DEF_CONTROLLER_ID_DEP(TYPE_NAMESPACE,TYPE,GETTER)\
-namespace TYPE_NAMESPACE\
-{\
-	struct TYPE;\
-	using namespace Game;\
-	using TYPE##ID = CUUID<TYPE, GETTER>;\
-};\
-using namespace TYPE_NAMESPACE;
-
-#define DEF_CONTROLLER_ID_HASH(TYPE)\
 template <>\
 struct std::hash<TYPE##ID>\
 {\
@@ -363,27 +257,127 @@ struct TSUUUID {
 	}
 };
 
-/*
-#define DEF_SCENEOBJECT_ID(TYPE)\
-using TYPE##ID = TSUUUID<TYPE, Get##TYPE##SceneObject>;
+//Controllers
+template<typename T, T* F(JUUID)>
+struct CUUID {
+	JUUID uuid;
+	CUUID() {}
+	CUUID(const CUUID& other)
+	{
+		uuid = other.uuid;
+	}
+	CUUID(const JUUID& nuuid)
+	{
+		uuid = nuuid;
+	}
+	template<typename OtherT, auto OtherF>
+    CUUID(const TSUUUID<OtherT, OtherF>& tsu)
+	{
+		uuid = Game::GetControllerUUID(tsu.SUuuid, T::GetControllerName());
+	}
+	CUUID operator=(CUUID other)
+	{
+		uuid = other.uuid;
+		return *this;
+	}
+	CUUID operator=(JUUID nuuid)
+	{
+		uuid = nuuid;
+		return *this;
+	}
+	template<typename OtherT, auto OtherF>
+    CUUID operator=(const TSUUUID<OtherT, OtherF>& tsu)
+	{
+	 	uuid = Game::GetControllerUUID(tsu.SUuuid, T::GetControllerName());
+		return *this;
+	}
+	bool operator==(const CUUID& other) const
+	{
+		return other.uuid == uuid;
+	}
+	T* operator->()
+	{
+		return F(uuid);
+	}
+	T* operator->() const
+	{
+		return F(uuid);
+	}
+	T* operator*()
+	{
+		return F(uuid);
+	}
+	bool operator<(const CUUID& other) const
+	{
+		return uuid < other.uuid;
+	}
+	JUUID operator()() const
+	{
+		return uuid;
+	}
+	JUUID operator()()
+	{
+		return uuid;
+	}
+	bool operator!() const
+	{
+		return empty();
+	}
+	bool operator!()
+	{
+		return empty();
+	}
+	explicit operator bool() const
+	{
+		return !empty();
+	}
+	explicit operator bool()
+	{
+		return !empty();
+	}
+	JUUID operator+()
+	{
+		return uuid;
+	}
+	bool empty() const
+	{
+		return uuid.empty();
+	}
+	bool empty()
+	{
+		return uuid.empty();
+	}
+	void clear()
+	{
+		uuid = "";
+	}
+	void replace(JUUID u)
+	{
+		uuid = u;
+	}
+};
 
-#define DEF_SCENEOBJECT_ID_DEP(TYPE)\
-struct TYPE;\
-extern std::unique_ptr<TYPE>& Get##TYPE##SceneObject(SceneUnitId, JUUID uuid);\
-DEF_SCENEOBJECT_ID(TYPE)
+#define DEF_CONTROLLER_ID(TYPE,GETTER)\
+using TYPE##ID = CUUID<TYPE, GETTER>;
 
-#define DEF_SCENEOBJECT_ID_HASH(TYPE)\
+#define DEF_CONTROLLER_ID_DEP(TYPE_NAMESPACE,TYPE,GETTER)\
+namespace TYPE_NAMESPACE\
+{\
+	struct TYPE;\
+	using namespace Game;\
+	using TYPE##ID = CUUID<TYPE, GETTER>;\
+};\
+using namespace TYPE_NAMESPACE;
+
+#define DEF_CONTROLLER_ID_HASH(TYPE)\
 template <>\
 struct std::hash<TYPE##ID>\
 {\
 	std::size_t operator()(const TYPE##ID& other) const\
 	{\
-		size_t hash = 0;\
-		nostd::hash_combine(hash, std::get<0>(other.SUuuid), std::get<1>(other.SUuuid));\
-		return hash;\
+		return std::hash<std::string>{}(other.uuid);\
 	}\
 }
-*/
 
 // Create a new UUID (v4) cross-platform (Web / Desktop)
 inline std::string getUUID()

@@ -214,6 +214,8 @@ namespace Scene
 		if (!IsIsolated())
 			processRendering &= GetCountFromSwapChainCameras(id) > 0;
 
+		wgpu::CommandEncoder encoder = renderer->GetDevice().CreateCommandEncoder();
+
 // #if defined(_DEVELOPMENT)
 // 		std::string RenderEvent = "SceneUnit::Render(" + unitName + ")";
 // 		PIXScopedEvent(0, nostd::StringToWString(RenderEvent).c_str());
@@ -235,12 +237,14 @@ namespace Scene
 // 					RenderPickingPass(id, camera);
 // 				}
 // #endif
-// 				RenderSceneShadowMaps(id);
-				RenderSceneCameras(id);
+				RenderSceneShadowMaps(id, encoder);
+				RenderSceneCameras(id, encoder);
 // 				RenderControllers(id);
 // 			}
 // 			CloseSubmitAndNextCommandList();
 		}
+		wgpu::CommandBuffer commands = encoder.Finish();
+  		renderer->GetDevice().GetQueue().Submit(1, &commands);
 	}
 
 	void SceneUnit::PushToPreRender(std::function<void()> cb)

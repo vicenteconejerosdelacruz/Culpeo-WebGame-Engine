@@ -384,13 +384,34 @@ namespace Templates
 				})->second) : 0;
 
 
-			std::for_each(samplersBinding.begin(), samplersBinding.end(), [instance, samplerOffset, &samplersDesc](auto& pair)
+			std::set<std::string> shadowSamplers = { Material::ShadowMapSampler };
+			std::for_each(samplersBinding.begin(), samplersBinding.end(), [&shadowSamplers, instance, samplerOffset, &samplersDesc](auto& pair)
 			{
 				unsigned int bindingIndex = std::get<1>(pair.second);
-				int index = bindingIndex - samplerOffset;
-				MaterialSamplerDesc samplerDesc = samplersDesc.size() > index ? samplersDesc[index] : MaterialSamplerDesc();
-				auto sampler = renderer->GetDevice().CreateSampler(&samplerDesc);
-				instance->samplers.insert_or_assign(bindingIndex, sampler);
+				if(!shadowSamplers.contains(pair.first))
+				{
+					int index = bindingIndex - samplerOffset;
+					MaterialSamplerDesc samplerDesc = samplersDesc.size() > index ? samplersDesc[index] : MaterialSamplerDesc();
+					auto sampler = renderer->GetDevice().CreateSampler(&samplerDesc);
+					instance->samplers.insert_or_assign(bindingIndex, sampler);
+				}
+				else
+				{
+					MaterialSamplerDesc samplerDesc({
+						.addressModeU = AddressMode::ClampToEdge,
+						.addressModeV = AddressMode::ClampToEdge,
+						.addressModeW = AddressMode::ClampToEdge,
+						.magFilter = FilterMode::Linear,
+						.minFilter = FilterMode::Linear,
+						.mipmapFilter = MipmapFilterMode::Nearest,
+						.lodMinClamp = 0.f,
+						.lodMaxClamp = FLT_MAX,
+						.compare = CompareFunction::Less,
+						.maxAnisotropy = 1
+					});
+					auto sampler = renderer->GetDevice().CreateSampler(&samplerDesc);
+					instance->samplers.insert_or_assign(bindingIndex, sampler);
+				}
 			});
 		});
 	}

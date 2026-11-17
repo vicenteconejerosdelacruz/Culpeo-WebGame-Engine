@@ -9,7 +9,7 @@
 
 #define _EDITOR_BOUNDINGBOX
 #define _EDITOR_PICKINGPASS
-#define _EDITOR_BILLBOARD
+// #define _EDITOR_BILLBOARD
 
 #if defined(_EDITOR_PICKINGPASS)
 //#define _EDITOR_PICKINGPASS_EVERY_FRAME
@@ -101,7 +101,7 @@ namespace Editor {
 	// void DrawEditor();
 	// void WriteSceneUnitEditorPlayCameraConstantsBuffer(SceneUnitId id);
 	// void WriteSceneUnitDirectionalShadowMapAttributes(SceneUnitId id);
-	// JUUID GetSceneUnitEditorCamera(SceneUnitId id);
+	SceneObjectID GetSceneUnitEditorCamera(SceneUnitId id);
 	// void SwitchToSceneUnitEditorCamera(SceneUnitId id);
 	// void SwitchToSceneUnitEditorPlayCamera(SceneUnitId id);
 	// void RemoveSceneUnitEditorCameraFromWindowCameras(SceneUnitId id);

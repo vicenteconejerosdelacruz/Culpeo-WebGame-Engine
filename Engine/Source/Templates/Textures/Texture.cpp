@@ -638,6 +638,12 @@ namespace Templates
 		CreateTextureResource(id, pathS, tex->format(), tex->type(), tex->numFrames(), tex->mipLevels(), startFrame);
 	}
 
+	TextureInstance::TextureInstance(wgpu::Texture texture, wgpu::TextureView view)
+	{
+		this->texture = texture;
+		textureView = view;
+	}
+
 	void TextureInstance::CreateTextureResource(SceneUnitId id, std::string& path, wgpu::TextureFormat format, TextureType type, unsigned int numFrames, unsigned int nMipMaps, unsigned int startFrame)
 	{
 		TextureInstanceID tex = materialTexture;

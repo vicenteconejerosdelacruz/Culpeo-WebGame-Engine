@@ -21,72 +21,60 @@ namespace DeviceUtils {
 		return renderToTexturePasses.at(uuid);
 	}
 	
-	RenderToTexturePassID CreateRenderToTexturePass(const std::string name, std::vector<wgpu::TextureFormat> renderTargetsFormats, wgpu::TextureFormat depthStencilFormat, unsigned int width, unsigned int height)
+	RenderToTexturePassID CreateRenderToTexturePass(SceneUnitId id, const std::string name, std::vector<wgpu::TextureFormat> renderTargetsFormats, wgpu::TextureFormat depthStencilFormat, unsigned int width, unsigned int height)
 	{
-		RenderToTexturePassID renderToTexturePassId = getUUID();
-		// auto& d3dDevice = renderer->d3dDevice;
+		RenderToTexturePassID pass = getUUID();
 		std::unique_ptr<RenderToTexturePass> renderPass = std::make_unique<RenderToTexturePass>();
+		renderToTexturePasses.insert_or_assign(pass, std::move(renderPass));
 
-		renderPass->name = name;
-		// renderPass->screenViewport = {
-		// 	.TopLeftX = 0.0f, .TopLeftY = 0.0f,
-		// 	.Width = static_cast<float>(width), .Height = static_cast<float>(height),
-		// 	.MinDepth = 0.0f, .MaxDepth = 1.0f
-		// };
-		// renderPass->scissorRect = {
-		// 	.left = 0L, .top = 0L,
-		// 	.right = static_cast<long>(width),
-		// 	.bottom = static_cast<long>(height)
-		// };
+		GetSceneUnit(id)->PushToPreRender([pass, name,renderTargetsFormats,depthStencilFormat,width,height]
+			{
+				pass->name = name;
+				pass->screenViewport = { 0.0f, 0.0f, static_cast<float>(width), static_cast<float>(height), 0.0f, 1.0f };
+				pass->scissorRect = { 0L, 0L, static_cast<long>(width), static_cast<long>(height) };
 
-		// for (auto format : renderTargetsFormats)
-		// {
-		// 	RenderToTextureID rtt = CreateRenderToTexture();
-		// 	rtt->name = name + "[" + std::to_string(renderPass->renderToTexture.size()) + "]";
-		// 	rtt->format = format;
-		// 	rtt->width = width;
-		// 	rtt->height = height;
+				for (auto format : renderTargetsFormats)
+				{
+					RenderToTextureID rtt = CreateRenderToTexture();
+					rtt->name = name + "[" + std::to_string(pass->renderToTexture.size()) + "]";
+					rtt->format = format;
+					rtt->width = width;
+					rtt->height = height;
 
-		// 	renderPass->renderToTexture.push_back(rtt);
-		// 	rtt->Create();
-		// 	AllocCSUDescriptor(rtt->cpuTextureHandle, rtt->gpuTextureHandle);
+					pass->renderToTexture.push_back(rtt);
+					rtt->Create();
+				}
 
-		// 	D3D12_SHADER_RESOURCE_VIEW_DESC rttSRVDesc = {
-		// 		.Format = format,
-		// 		.ViewDimension = D3D12_SRV_DIMENSION_TEXTURE2D,
-		// 		.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING,
-		// 		.Texture2D = {.MostDetailedMip = 0, .MipLevels = 1U, .ResourceMinLODClamp = 0.0f },
-		// 	};
+				// if (JRenderer::depthFallback.contains(depthStencilFormat) && !renderer->d32FSupported)
+				// 	depthStencilFormat = JRenderer::depthFallback.at(depthStencilFormat);
 
-		// 	d3dDevice->CreateShaderResourceView(rtt->renderToTexture, &rttSRVDesc, rtt->cpuTextureHandle);
-		// }
+				pass->depthStencilFormat = depthStencilFormat;
+				if (depthStencilFormat != wgpu::TextureFormat::Undefined)
+				{
+					wgpu::TextureDescriptor textureDesc{};
+					textureDesc.dimension = wgpu::TextureDimension::e2D;
+					textureDesc.size = { width, height, 1 };
+					textureDesc.mipLevelCount = 1;
+					textureDesc.sampleCount = 1;
+					textureDesc.format = depthStencilFormat;
+					textureDesc.usage = wgpu::TextureUsage::RenderAttachment | wgpu::TextureUsage::TextureBinding;
 
-		// if (JRenderer::depthFallback.contains(depthStencilFormat) && !renderer->d32FSupported)
-		// 	depthStencilFormat = JRenderer::depthFallback.at(depthStencilFormat);
+					pass->depthTexture = renderer->GetDevice().CreateTexture(&textureDesc);
 
-		renderPass->depthStencilFormat = depthStencilFormat;
-		if (depthStencilFormat != wgpu::TextureFormat::Undefined)
-		{
-			// renderPass->depthStencilViewDescriptorHeap = CreateDescriptorHeap(d3dDevice, 1, D3D12_DESCRIPTOR_HEAP_TYPE_DSV);
-			// CCNAME_D3D12_OBJECT(renderPass->depthStencilViewDescriptorHeap);
+					wgpu::TextureViewDescriptor viewDesc{};
+					viewDesc.format = depthStencilFormat;
+					viewDesc.dimension = wgpu::TextureViewDimension::e2D;
+					viewDesc.baseMipLevel = 0;
+					viewDesc.mipLevelCount = 1;
+					viewDesc.baseArrayLayer = 0;
+					viewDesc.arrayLayerCount = 1;
 
-			// UpdateDepthStencilView(d3dDevice, renderPass->depthStencilViewDescriptorHeap, renderPass->depthStencilTexture, depthStencilFormat, width, height);
-			// CCNAME_D3D12_OBJECT_N(renderPass->depthStencilTexture, name);
+					pass->depthTextureView = pass->depthTexture.CreateView(&viewDesc);
+				}
+			}
+		);
 
-			// AllocCSUDescriptor(renderPass->cpuDepthStencilTextureHandle, renderPass->gpuDepthStencilTextureHandle);
-
-			// D3D12_SHADER_RESOURCE_VIEW_DESC depthStencilSRVDesc = {
-			// 	.Format = JRenderer::depthFormatSRVConversion.contains(depthStencilFormat) ? JRenderer::depthFormatSRVConversion.at(depthStencilFormat) : depthStencilFormat,
-			// 	.ViewDimension = D3D12_SRV_DIMENSION_TEXTURE2D,
-			// 	.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING,
-			// 	.Texture2D = {.MostDetailedMip = 0, .MipLevels = 1U, .ResourceMinLODClamp = 0.0f },
-			// };
-
-			// d3dDevice->CreateShaderResourceView(renderPass->depthStencilTexture, &depthStencilSRVDesc, renderPass->cpuDepthStencilTextureHandle);
-		}
-
-		renderToTexturePasses.insert_or_assign(renderToTexturePassId, std::move(renderPass));
-		return renderToTexturePassId;
+		return pass;
 	}
 
 	void DeleteRenderToTexturePass(RenderToTexturePassID renderToTexturePassId)
@@ -98,80 +86,63 @@ namespace DeviceUtils {
 		}
 	}
 
-	void RenderToTexturePass::Pass(SceneUnitId unit, std::function<void(SceneUnitId, wgpu::RenderPassEncoder&)> renderCallback, XMVECTORF32 clearColor)
+	void RenderToTexturePass::Pass(SceneUnitId unit, wgpu::CommandEncoder& encoder, std::function<void(SceneUnitId, wgpu::RenderPassEncoder&)> renderCallback, XMVECTORF32 clearColor)
 	{
-// #if defined(_DEVELOPMENT)
-// 		{
-// 			auto& sceneUnit = GetSceneUnit(unit);
-// 			auto& commandList = sceneUnit->GetCommandList();
-// 			PIXScopedEvent(commandList.p, 0, name.c_str());
-// #endif
-			// BeginRenderPass(unit, clearColor);
-			// renderCallback(unit);
-			// EndRenderPass(unit);
-// #if defined(_DEVELOPMENT)
-// 		}
-// #endif
+		wgpu::RenderPassEncoder pass = BeginRenderPass(unit, encoder, clearColor);
+		renderCallback(unit, pass);
+		EndRenderPass(unit, pass);
 	}
 
-	/*
-	void RenderToTexturePass::BeginRenderPass(SceneUnitId unit, XMVECTORF32 clearColor)
+	wgpu::RenderPassEncoder RenderToTexturePass::BeginRenderPass(SceneUnitId unit, wgpu::CommandEncoder& encoder, XMVECTORF32 clearColor)
 	{
-		using namespace Scene;
-		auto& commandList = GetSceneUnit(unit)->GetCommandList();
+		std::vector<wgpu::RenderPassColorAttachment> colorAttachments;
 
-		//transition the texture resources from pixel shader resource to render target
-		std::vector<CD3DX12_RESOURCE_BARRIER> barriers;
 		for (auto rtt : renderToTexture)
 		{
-			barriers.push_back(CD3DX12_RESOURCE_BARRIER::Transition(rtt->renderToTexture, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, D3D12_RESOURCE_STATE_RENDER_TARGET));
-		}
-		if (barriers.size())
-		{
-			commandList->ResourceBarrier(static_cast<unsigned int>(barriers.size()), barriers.data());
+			wgpu::RenderPassColorAttachment attachment{ .view = rtt->view, .loadOp = wgpu::LoadOp::Clear, .storeOp = wgpu::StoreOp::Store};
+			attachment.clearValue = ToWGPUColor(clearColor);
+			colorAttachments.push_back(attachment);
 		}
 
-		commandList->RSSetViewports(1, &screenViewport);
-		commandList->RSSetScissorRects(1, &scissorRect);
+		wgpu::RenderPassDescriptor renderpass{.colorAttachmentCount = colorAttachments.size(), .colorAttachments = colorAttachments.data() };
 
-		std::vector<CD3DX12_CPU_DESCRIPTOR_HANDLE> rtvHandles;
-		for (auto rtt : renderToTexture)
+		if(depthStencilFormat != wgpu::TextureFormat::Undefined)
 		{
-			commandList->ClearRenderTargetView(rtt->cpuRenderTargetViewHandle, clearColor, 0, nullptr);
-			rtvHandles.push_back(rtt->cpuRenderTargetViewHandle);
+			wgpu::RenderPassDepthStencilAttachment depthAttachment{
+				.view = depthTextureView,
+				.depthLoadOp = wgpu::LoadOp::Clear,
+				.depthStoreOp = wgpu::StoreOp::Store,
+				.depthClearValue = 1.0f,
+				.depthReadOnly = false,
+				.stencilLoadOp = wgpu::LoadOp::Undefined,
+				.stencilStoreOp = wgpu::StoreOp::Undefined,
+				.stencilClearValue = 0,
+				.stencilReadOnly = false
+			};
+			renderpass.depthStencilAttachment = &depthAttachment;
 		}
 
-		if (depthStencilViewDescriptorHeap)
-		{
-			CD3DX12_CPU_DESCRIPTOR_HANDLE dsv(depthStencilViewDescriptorHeap->GetCPUDescriptorHandleForHeapStart());
-			commandList->ClearDepthStencilView(dsv, D3D12_CLEAR_FLAG_DEPTH, 1.0f, 0, 0, nullptr);
-			commandList->OMSetRenderTargets(static_cast<unsigned int>(rtvHandles.size()), rtvHandles.data(), false, &dsv);
-		}
-		else
-		{
-			commandList->OMSetRenderTargets(static_cast<unsigned int>(rtvHandles.size()), rtvHandles.data(), false, nullptr);
-		}
+		wgpu::RenderPassEncoder passEncoder = encoder.BeginRenderPass(&renderpass);
+		passEncoder.PushDebugGroup(name.c_str());
+		passEncoder.SetViewport(
+			static_cast<float>(screenViewport.topLeftX), static_cast<float>(screenViewport.topLeftY),
+			static_cast<float>(screenViewport.width), static_cast<float>(screenViewport.height),
+			screenViewport.minDepth, screenViewport.maxDepth
+		);
+
+		// 2. Scissor Rect (recibe enteros uint32_t)
+		passEncoder.SetScissorRect(
+			static_cast<uint32_t>(scissorRect.left), static_cast<uint32_t>(scissorRect.top),
+			static_cast<uint32_t>(scissorRect.right), static_cast<uint32_t>(scissorRect.bottom)
+		);
+		return passEncoder;
 	}
-	*/
 
-	/*
-	void RenderToTexturePass::EndRenderPass(SceneUnitId unit)
+	void RenderToTexturePass::EndRenderPass(SceneUnitId unit, wgpu::RenderPassEncoder &pass)
 	{
-		using namespace Scene;
-		auto& commandList = GetSceneUnit(unit)->GetCommandList();
-
-		//transition the texture resources from render target to pixel shader resource
-		std::vector<CD3DX12_RESOURCE_BARRIER> barriers;
-		for (auto rtt : renderToTexture)
-		{
-			barriers.push_back(CD3DX12_RESOURCE_BARRIER::Transition(rtt->renderToTexture, D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE));
-		}
-		if (barriers.size())
-		{
-			commandList->ResourceBarrier(static_cast<unsigned int>(barriers.size()), barriers.data());
-		}
+		pass.PopDebugGroup();
+		pass.End();
 	}
-	*/
 
 	void RenderToTexturePass::Destroy()
 	{

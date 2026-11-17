@@ -5,14 +5,15 @@
 #include "UBVars/Material.h"
 #include "UBVars/Lights.h"
 #include "UBVars/ShadowMaps.h"
-#include "Lighting/BlinnPhong/SceneLighting.h"
-#include "Animation/Animated3D.h"
 
 // ------------------------------------------
 // GRUPO 0: Frecuencia por FRAME (Globales)
 // ------------------------------------------
 @group(0) @binding(0) var<uniform> camera: Camera;
 @group(0) @binding(1) var<storage, read> lights: Lights;
+#ifdef _HAS_SHADOWMAPS_TEXTURES
+@group(0) @binding(2) var<storage, read> shadowMaps: ShadowMaps;
+#endif
 
 // ------------------------------------------
 // GRUPO 1: Per Model
@@ -28,13 +29,18 @@
 @group(2) @binding(0) var<uniform> material: Material;
 #ifdef _HAS_BASE_TEXTURE
 @group(2) @binding(1) var samp0: sampler;
-#endif
-#ifdef _HAS_BASE_TEXTURE
 @group(2) @binding(2) var baseTexture: texture_2d<f32>;
 #endif
 #ifdef _HAS_NORMALMAP_TEXTURE
 @group(2) @binding(3) var normalMap: texture_2d<f32>;
 #endif
+#ifdef _HAS_SHADOWMAPS_TEXTURES
+@group(2) @binding(4) var shadowSampler: sampler_comparison;
+@group(2) @binding(5) var shadowMapsTexture: texture_depth_2d;
+#endif
+
+#include "Lighting/BlinnPhong/SceneLighting.h"
+#include "Animation/Animated3D.h"
 
 struct VertexShaderInput
 {

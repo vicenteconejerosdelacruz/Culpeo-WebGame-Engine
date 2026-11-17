@@ -138,6 +138,7 @@ namespace Templates {
 			{ CameraUniformBufferName, sizeof(CameraAttributes) },
 			{ ModelUniformBufferName, sizeof(XMMATRIX) },
 			{ MaterialUniformBufferName, sizeof(MaterialAttributes) },
+			{ ShadowMapUniformBufferName, sizeof(ShadowMapAttributes) },
 			{ LightUniformBufferName, sizeof(LightPool) },
 			{ AnimationUniformBufferName, sizeof(BonesMatrices) },
 		};
@@ -152,6 +153,7 @@ namespace Templates {
 			{ normalMap, TextureBinding.normalMap },
 			{ roughnessMap, TextureBinding.roughnessMap },
 			{ metallicMap, TextureBinding.metallicMap },
+			{ shadowMapsTexture, TextureBinding.shadowMap },
 			{ aoMap, TextureBinding.aoMap },
 			{ emissiveMap, TextureBinding.emissiveMap },
 			{ lightsShadowMap, TextureBinding.lightsShadowMap },
@@ -162,12 +164,15 @@ namespace Templates {
 
 		const std::unordered_map<std::string, ShaderResourceBinding&> samplersBindingMap =
 		{
-			{ Sampler0Name, SamplerBinding.baseTextureSampler }
+			{ Sampler0Name, SamplerBinding.baseTextureSampler },
+			{ ShadowMapSampler, SamplerBinding.shadowMapSampler }
 		};
+
 
 		const std::unordered_map<std::string, ShaderResourceBinding&> storageBindingMap =
 		{
 			{ LightUniformBufferName, UniformBufferBinding.light },
+			{ ShadowMapUniformBufferName, UniformBufferBinding.shadowMaps },
 			{ AnimationUniformBufferName, UniformBufferBinding.animation },
 		};
 
@@ -259,10 +264,12 @@ namespace Templates {
 			{ MaterialUniformBufferName, UniformBufferBinding.material },
 			{ AnimationUniformBufferName, UniformBufferBinding.animation },
 			{ Sampler0Name, SamplerBinding.baseTextureSampler },
+			{ ShadowMapSampler, SamplerBinding.shadowMapSampler },
 			{ baseTexture, TextureBinding.baseTexture },
 			{ normalMap, TextureBinding.normalMap },
 			{ roughnessMap, TextureBinding.roughnessMap },
 			{ metallicMap, TextureBinding.metallicMap },
+			{ shadowMapsTexture, TextureBinding.shadowMap },
 			{ aoMap, TextureBinding.aoMap },
 			{ emissiveMap, TextureBinding.emissiveMap },
 			{ lightsShadowMap, TextureBinding.lightsShadowMap },

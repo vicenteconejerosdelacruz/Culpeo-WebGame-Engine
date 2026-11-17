@@ -8,6 +8,7 @@
 #include <Camera.h>
 #include <Light.h>
 #include <SoundFX.h>
+#include <SceneObject.h>
 
 // #if defined(_EDITOR)
 // namespace Editor
@@ -59,6 +60,16 @@ namespace Game
 
 		uuid(getUUID());
 	}
+
+	std::string Controller::name(){ return sceneObject->name(); }
+	XMFLOAT3 Controller::position(){ return sceneObject->position(); }
+	XMVECTOR Controller::positionV(){ return sceneObject->positionV(); }
+	XMFLOAT3 Controller::rotation(){ return sceneObject->rotation(); }
+	XMVECTOR Controller::rotationQ(){ return sceneObject->rotationQ(); }
+	void Controller::rotationQ(XMVECTOR Q) { sceneObject->rotationQ(Q); }
+	void Controller::updateRotationQ() { sceneObject->updateRotationQ(); }
+	XMFLOAT3 Controller::scale(){ return sceneObject->scale(); }
+	XMVECTOR Controller::scaleV(){ return sceneObject->scaleV(); }
 
 	void Controller::JUpdate(nlohmann::json p)
 	{
@@ -246,6 +257,11 @@ namespace Game
 	std::set<JUUIDName> GetControllersUUIDNamesBySceneObjectUUID(SUUUID uuid)
 	{
 		return (controllerUUIDNameBySUUUID.contains(uuid)) ? controllerUUIDNameBySUUUID.at(uuid) : std::set<JUUIDName>();
+	}
+
+	JUUID GetControllerUUID(SUUUID so, std::string name)
+	{
+		return SceneObjectID(so)->at("controllers").at(name);
 	}
 
 	void DestroyControllers()

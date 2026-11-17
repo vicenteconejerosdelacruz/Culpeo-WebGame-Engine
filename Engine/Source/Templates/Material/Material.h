@@ -110,6 +110,7 @@ namespace Templates
 		inline static const std::string fallbackShader_ps = "BaseLighting_ps";
 #endif
 		inline static const std::string Sampler0Name = "samp0";
+		inline static const std::string ShadowMapSampler = "shadowSampler";
 	};
 
 	struct MaterialJson : public JTemplate

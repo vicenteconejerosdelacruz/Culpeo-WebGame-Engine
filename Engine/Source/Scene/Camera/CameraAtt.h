@@ -1,8 +1,5 @@
-// JCLASS(Camera, GetCameras)
 JCLASS(Camera, _)
-// JTYPE(SceneObjectType, SO_Cameras)
 JEXPOSE(bool, hidden, false, jedv_t_boolean, 1, false)
-JEXPOSE(std::string, name, "cam.", jedv_t_so_camera_name, 0, true)
 JEXPOSE(bool, fitWindow, true, jedv_t_boolean, 1, true)
 JEXPOSE(std::string, IBLIrradiance, "", jedv_t_te_texture, 1, false)
 JEXPOSE(std::string, IBLPreFilteredEnvironment, "", jedv_t_te_texture, 1, false)

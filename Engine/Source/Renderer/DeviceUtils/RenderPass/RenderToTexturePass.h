@@ -1,32 +1,25 @@
 #pragma once
 #include <webgpu/webgpu_cpp.h>
-// #include <DeviceUtils/RenderToTexture/RenderToTexture.h>
-// #include <DeviceUtils/DescriptorHeap/DescriptorHeap.h>
 #include <DirectXColors.h>
-// #include <functional>
-// #include <UUID.h>
-
-// using namespace DeviceUtils;
-// using namespace DirectX;
+#include <DeviceUtils/RenderToTexture/RenderToTexture.h>
 
 namespace DeviceUtils
 {
 	struct RenderToTexturePass
 	{
 		std::string name;
-		// D3D12_VIEWPORT screenViewport;
-		// D3D12_RECT scissorRect;
-		// std::vector<RenderToTextureID> renderToTexture;
+		JViewport screenViewport;
+		JRect scissorRect;
+		std::vector<RenderToTextureID> renderToTexture;
 		wgpu::TextureFormat depthStencilFormat;
-		// CComPtr<ID3D12DescriptorHeap> depthStencilViewDescriptorHeap;
-		// CComPtr<ID3D12Resource> depthStencilTexture;
-		// CD3DX12_CPU_DESCRIPTOR_HANDLE cpuDepthStencilTextureHandle;
-		// CD3DX12_GPU_DESCRIPTOR_HANDLE gpuDepthStencilTextureHandle;
+		wgpu::Texture depthTexture;
+		wgpu::TextureView depthTextureView;
 
 		~RenderToTexturePass() { Destroy(); }
-		void Pass(SceneUnitId unit, std::function<void(SceneUnitId, wgpu::RenderPassEncoder&)> renderCallback, XMVECTORF32 clearColor = DirectX::Colors::Black);
-		// void BeginRenderPass(SceneUnitId unit, XMVECTORF32 clearColor = DirectX::Colors::Black);
-		// void EndRenderPass(SceneUnitId unit);
+		void Pass(SceneUnitId unit, wgpu::CommandEncoder& encoder, std::function<void(SceneUnitId, wgpu::RenderPassEncoder&)> renderCallback, XMVECTORF32 clearColor = DirectX::Colors::Black);
+
+		wgpu::RenderPassEncoder BeginRenderPass(SceneUnitId unit, wgpu::CommandEncoder& encoder, XMVECTORF32 clearColor = DirectX::Colors::Black);
+		void EndRenderPass(SceneUnitId unit, wgpu::RenderPassEncoder &pass);
 		void Destroy();
 		// void ReleaseResources();
 		// void Resize(unsigned int width, unsigned int height);
@@ -34,6 +27,6 @@ namespace DeviceUtils
 
 	std::unique_ptr<RenderToTexturePass>& GetRenderToTexturePass(JUUID uuid);
 
-	RenderToTexturePassID CreateRenderToTexturePass(const std::string name, std::vector<wgpu::TextureFormat> renderTargetsFormats, wgpu::TextureFormat depthStencilFormat, unsigned int width, unsigned int height);
+	RenderToTexturePassID CreateRenderToTexturePass(SceneUnitId id, const std::string name, std::vector<wgpu::TextureFormat> renderTargetsFormats, wgpu::TextureFormat depthStencilFormat, unsigned int width, unsigned int height);
 	void DeleteRenderToTexturePass(RenderToTexturePassID renderToTexturePassId);
 };

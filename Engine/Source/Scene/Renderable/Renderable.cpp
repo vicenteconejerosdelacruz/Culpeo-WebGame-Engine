@@ -3,26 +3,13 @@
 #include <Scene.h>
 #include <Renderer.h>
 #include <Textures/Texture.h>
-// #include <DeviceUtils/RootSignature/RootSignature.h>
-// #include <DeviceUtils/PipelineState/PipelineState.h>
+#include <Light/ShadowMap.h>
 // #include <Renderable/RenderableBoundingBox.h>
-// #include <NoMath.h>
 // #if defined(_EDITOR)
 // #include <Builder/ReleaseBuilder.h>
 // #endif
 
 extern std::unique_ptr<JRenderer> renderer;
-
-// #if defined(_EDITOR)
-// namespace Editor
-// {
-// 	extern void SelectRenderable(RenderableID renderable);
-// 	extern bool IsPlaying(SceneUnitId unit);
-// 	extern bool IsPaused(SceneUnitId unit);
-// 	extern std::unordered_map<SceneUnitId, CameraID> levelCameraUUID;
-// 	extern std::unordered_map<SceneUnitId, CameraID> editorCameraUUID;
-// };
-// #endif
 
 namespace Scene
 {
@@ -368,11 +355,8 @@ namespace Scene
 	{
 		using namespace Templates;
 
-		std::cout << "loading mesh for " << sceneObject->name() << std::endl;
-
 		if (Model3DTemplateExist(model()))
 		{
-			std::cout << "loading model template " << model() << std::endl;
 			CreateModel3DInstance(model(), [this]
 				{
 					return std::make_unique<Model3DInstance>(unit, model(), uuid());
@@ -665,6 +649,7 @@ namespace Scene
 	void Renderable::CreateRenderPassBindGroups(RenderPassInstanceID rp)
     {
 		using namespace Templates::Texture;
+		using namespace Templates::Material;
 		using namespace Animation;
 
         RenderableID r(uuid());
@@ -682,7 +667,11 @@ namespace Scene
                         return CameraID(*(GetSwapChainCameras(r->unit).begin()))->lightsUb;
                     return rp->camera->lightsUb;
 				 } },
-                { ShadowMapUniformBufferName, [&](RenderPassInstanceID rp, unsigned int meshId) { return UniformBufferID(""); } },
+                { ShadowMapUniformBufferName, [&](RenderPassInstanceID rp, unsigned int meshId) {
+					if(!rp->camera && rp->renderPassTemplate->type() == RenderPassType_SwapChainPass && rp->renderPassTemplate->renderCallbackOverride() != RenderPassRenderCallbackOverride_Resolve)
+                        return CameraID(*(GetSwapChainCameras(r->unit).begin()))->GetShadowMapsUniformBuffer();
+					return rp->camera->GetShadowMapsUniformBuffer();
+				} },
                 { ModelUniformBufferName, [&](RenderPassInstanceID rp, unsigned int meshId){ return r->worldUb; } },
                 { MaterialUniformBufferName, [&](RenderPassInstanceID rp, unsigned int meshId){ return r->uniformBuffers[rp][meshId]; } },
                 { AnimationUniformBufferName, [&](RenderPassInstanceID rp, unsigned int meshId) { return GetAnimatedUniformBuffer(r); } },
@@ -695,11 +684,23 @@ namespace Scene
 				{ baseTexture, TextureShaderUsage_Base },
 				{ normalMap, TextureShaderUsage_NormalMap },
 				//TextureShaderUsage_MetallicRoughness,
-				//TextureShaderUsage_ShadowMaps,
+				{ shadowMapsTexture, TextureShaderUsage_ShadowMaps },
 				//TextureShaderUsage_MinTexture,
 				//TextureShaderUsage_MaxTexture,
 				//TextureShaderUsage_DepthTexture,
 				//TextureShaderUsage_AverageLuminance,
+			};
+
+			std::set<std::string> shadowTexture = { shadowMapsTexture };
+			std::set<std::string> shadowSamplers = { ShadowMapSampler };
+
+			auto GetTexInstance = [r, bindingToTextureShaderUsage](MaterialInstanceID matI, std::string usageName) -> TextureInstanceID
+			{
+				if(usageName==shadowMapsTexture)
+				{
+					return GetShadowMapAtlasTexture(r->unit);
+				}
+				return matI->textures.at(bindingToTextureShaderUsage.at(usageName));
 			};
 
             // Aseguramos que los contenedores principales tengan espacio para todos los meshes
@@ -736,15 +737,15 @@ namespace Scene
 						{
 							// Las texturas suelen consumirse en el fragment shader (o vertex si usas vertex texture fetch)
 							entry.visibility = wgpu::ShaderStage::Fragment;
-							entry.texture.sampleType = wgpu::TextureSampleType::Float;
 							entry.texture.viewDimension = wgpu::TextureViewDimension::e2D;
 							entry.texture.multisampled = false;
+							entry.texture.sampleType = (!shadowTexture.contains(name))?wgpu::TextureSampleType::Float : wgpu::TextureSampleType::Depth;
 						} 
 						else if (is_sampler)
 						{
 							// Los samplers también viven típicamente en el fragment shader
 							entry.visibility = wgpu::ShaderStage::Fragment;
-							entry.sampler.type = wgpu::SamplerBindingType::Filtering;
+							entry.sampler.type = (!shadowSamplers.contains(name))? wgpu::SamplerBindingType::Filtering : wgpu::SamplerBindingType::Comparison;
 						} 
 						else
 						{
@@ -783,7 +784,7 @@ namespace Scene
 							entry.binding = binding;
 							if(is_texture)
 							{
-								TextureInstanceID texInst = mi->textures.at(bindingToTextureShaderUsage.at(name));
+								TextureInstanceID texInst = GetTexInstance(mi, name);
 								entry.textureView = texInst->textureView;
 							}
 							else if(is_sampler)
@@ -1273,18 +1274,15 @@ namespace Scene
 	void Renderable::CreateAnimationThread()
 	{
 		animationThreadAlive = std::make_unique<std::atomic_bool>(true);
-
+		animationStepLock = std::make_unique<std::atomic_bool>(false);
+		
 		RenderableID r(uuid());
-
-		std::cout << __FUNCTION__ << "(" << r() << ")" << std::endl;
 
 		// Guardamos la hebra SIN hacer detach()
 		animationThread = std::thread([r]()
 			{
-				std::cout << __FUNCTION__ << "(" << r() << ")" << std::endl;
 				while (r->animationThreadAlive->load(std::memory_order_relaxed))
 				{
-					std::cout << __FUNCTION__ << "while(" << r() << ")" << std::endl;
 					using namespace Animation;
 
 					// Espera activa/suspendida MIENTRAS sea false (esperando trabajo)
@@ -1299,7 +1297,6 @@ namespace Scene
 
 					auto& animations = r->animable->animations;
 
-					std::cout << "TraverseMultiplycationQueue" << std::endl;
 					TraverseMultiplycationQueue(r->animationTime(), r->animation(), animations, r->bonesTransformation, r->sequenceBoneTransformations, r->globalNodeTransforms);
 
 					// Tarea completada: volvemos a false y notificamos a los consumidores
@@ -1429,6 +1426,7 @@ namespace Scene
 	*/
 
 	//RENDER
+	static bool canDebug=true;
 	void Renderable::Render(SceneUnitId unit, wgpu::RenderPassEncoder& pass, RenderPassInstanceID renderPass, CameraID camera)
 	{
 		// using namespace Animation;

@@ -2,6 +2,7 @@
 #include <nlohmann/json.hpp>
 #include <Controller.h>
 #include <SceneControllerDecl.h>
+#include "ShadowMap.h"
 
 static constexpr XMVECTOR PointLightDirection[] = {
 	{ 0.0f, 1.0f, 0.0f, 0.0f }, { 0.0f,-1.0f, 0.0f, 0.0f },
@@ -54,8 +55,7 @@ static const std::unordered_map<LightType, nlohmann::json> editorDefaultLightPro
 		LT_Directional, {
 		{ "color", { 1.0f, 1.0f, 1.0f } },
 		{ "rotation", { -90.0f, 0.0f, 0.0 } },
-		{ "shadowMapWidth", 1024 },
-		{ "shadowMapHeight", 1024 },
+		{ "shadowMapSize", 1024 },
 		{ "zBias", 0.0002 },
 		{ "hasShadowMaps", false },
 	}},
@@ -65,8 +65,7 @@ static const std::unordered_map<LightType, nlohmann::json> editorDefaultLightPro
 		{ "rotation", { -90.0f, 0.0, 0.0 } },
 		{ "coneAngle", 45.0f },
 		{ "attenuation" , { 0.0f, 0.001f, 0.0001f } },
-		{ "shadowMapWidth", 1024 },
-		{ "shadowMapHeight", 1024 },
+		{ "shadowMapSize", 1024 },
 		{ "zBias", 0.000002 },
 		{ "hasShadowMaps", false },
 	}},
@@ -75,8 +74,7 @@ static const std::unordered_map<LightType, nlohmann::json> editorDefaultLightPro
 		{ "color", { 1.0f, 1.0f, 1.0f } },
 		{ "position", { 0.0f, 10.0f, 0.0f } },
 		{ "attenuation" , { 0.0f, 0.001f, 0.0001f } },
-		{ "shadowMapWidth", 1024 },
-		{ "shadowMapHeight", 1024 },
+		{ "shadowMapSize", 1024 },
 		{ "zBias", 0.000002 },
 		{ "hasShadowMaps", false },
 	}}
@@ -120,6 +118,18 @@ inline void DumpLightPool(const LightPool& pool, unsigned int numLights = MaxLig
 		PrintXMFloat4(pool.atts3[i],"atts3");
 	}
 }
+
+struct ShadowMapAttributes {
+	XMMATRIX atts0[MaxLights];
+	XMMATRIX atts1[MaxLights];
+	XMMATRIX atts2[MaxLights];
+	XMMATRIX atts3[MaxLights];
+	XMMATRIX atts4[MaxLights];
+	XMMATRIX atts5[MaxLights];
+	XMMATRIX atts6[MaxLights];
+	XMMATRIX atts7[MaxLights];
+	XMMATRIX atts8[MaxLights];
+};
 
 namespace Scene {
 
@@ -170,6 +180,7 @@ namespace Scene {
 #include "LightAtt.h"
 #include <JEnd.h>
 
+		static std::string GetControllerName() { return "light"; }
 		DEF_STRING2FLAGS_FUNC(Light, Controller);
 
 		//lifecycle
@@ -196,7 +207,7 @@ namespace Scene {
 		void BindCameras();
 		void BindCamera(JUUID cuuid);
 		void BindToCamera(JUUID camId) override;
-		// void BindRenderablesToShadowMapCamera();
+		void BindRenderablesToShadowMapCamera();
 		// virtual void UnbindFromScene();
 		// void UnbindCameras();
 		// void UnbindCamera(CameraID camera);
@@ -204,35 +215,35 @@ namespace Scene {
 		// void UnbindRenderableFromShadowMapCamera(RenderableID r);
 
 		// void LoadShadowMap();
-		// void CreateShadowMap();
-		// nlohmann::json CreateDirectionalShadowMapCameraJson(unsigned camIndex);
-		// nlohmann::json CreateSpotShadowMapCameraJson();
-		// nlohmann::json CreatePointShadowMapCameraJson(unsigned camIndex);
-		// void CreateDirectionalLightShadowMap();
-		// void CreateSpotLightShadowMap();
-		// void CreatePointLightShadowMap();
+		void CreateShadowMap();
+		nlohmann::json CreateDirectionalShadowMapCameraJson(unsigned camIndex);
+		nlohmann::json CreateSpotShadowMapCameraJson();
+		nlohmann::json CreatePointShadowMapCameraJson(unsigned camIndex);
+		void CreateDirectionalLightShadowMap();
+		void CreateSpotLightShadowMap();
+		void CreatePointLightShadowMap();
 		// void CreateShadowMapDepthStencilResource();
 		// void CreateShadowMapShaderResourceView();
 		// void UnloadShadowMap();
 		// void DestroyShadowMap();
 		// void DestroyShadowMapCameras();
 
-		// void UpdateShadowMapCameraProperties();
-		// void UpdateDirectionalShadowMapCameraProperties();
-		// void CreateDirectionalCascadeShadowMapViewProjectionMatrices();
-		// void UpdateSpotShadowMapCameraProperties();
-		// void UpdatePointShadowMapCameraProperties();
-		// void UpdateShadowMapCameraTransformation();
-		// void UpdateDirectionalShadowMapCameraTransformation();
-		// void UpdateSpotShadowMapCameraTransformation();
-		// void UpdatePointShadowMapCameraTransformation();
+		void UpdateShadowMapCameraProperties();
+		void UpdateDirectionalShadowMapCameraProperties();
+		void CreateDirectionalCascadeShadowMapViewProjectionMatrices();
+		void UpdateSpotShadowMapCameraProperties();
+		void UpdatePointShadowMapCameraProperties();
+		void UpdateShadowMapCameraTransformation();
+		void UpdateDirectionalShadowMapCameraTransformation();
+		void UpdateSpotShadowMapCameraTransformation();
+		void UpdatePointShadowMapCameraTransformation();
 
 		// bool RenderReady();
 		// void RenderReady(bool value);
 
 		void WriteUniformBufferLightAttributes(LightPool& lights, unsigned int index);
-		// void WriteConstantsBufferShadowMapAttributes(ShadowMapAttributes& atts);
-		// void RenderShadowMap(std::function<void(unsigned int)> renderScene);
+		void WriteUniformBufferShadowMapAttributes(ShadowMapAttributes& atts, unsigned int& index);
+		void RenderShadowMap(std::function<void(unsigned int)> renderScene, wgpu::RenderPassEncoder& passEncoder);
 
 #if defined(_EDITOR)
 		// virtual void EditorPreview(size_t flags);
@@ -253,16 +264,15 @@ namespace Scene {
 
 		// DeleteHook markedForDelete;
 		bool renderReady = false;
-		//Transformation
-		// XMVECTOR rotationQuaternion;
 		//Camera
 		unsigned int shadowMapIndex = 0xFFFFFFFF;
-		// std::vector<CameraID> shadowMapCameras;
+		std::vector<CameraID> shadowMapCameras;
+		std::vector<JRect> shadowMapAtlasRects;
 		// std::vector<D3D12_RECT> shadowMapScissorRect;
-		// std::vector<D3D12_VIEWPORT> shadowMapViewport;
+		std::vector<JViewport> shadowMapViewport;
 		// RenderToTexturePassID shadowMapRenderPass;
-		// std::vector<std::tuple<float, float>> shadowMapNearFarPlanes;
-		// XMFLOAT2 shadowMapTexelInvSize;
+		std::vector<std::tuple<float, float>> shadowMapNearFarPlanes;
+		XMFLOAT2 shadowMapTexelInvSize;
 #if defined(_EDITOR)
 		// unsigned int const destroyStepsCount = 2U;
 		// unsigned int destroySteps;

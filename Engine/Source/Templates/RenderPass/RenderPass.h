@@ -159,15 +159,17 @@ namespace Templates
 
 	void UpdateRenderPassInstances(std::unordered_map<RenderPassJsonID, std::set<RenderPassInstanceID>> changes);
 	
-	RenderPassInstanceID CreateRenderPassInstance(CameraID camera, RenderPassJsonID renderPassTemplate, unsigned int renderPassIndex, unsigned int width = 0U, unsigned int height = 0U);
+	RenderPassInstanceID CreateRenderPassInstance(SceneUnitId id, CameraID camera, RenderPassJsonID renderPassTemplate, unsigned int renderPassIndex, unsigned int width = 0U, unsigned int height = 0U);
+	RenderPassInstanceID CloneRenderPassInstance(RenderPassInstanceID rp);
 	void DestroyRenderPassInstance(RenderPassInstanceID renderPassInstanceID);
 
 	struct RenderPassInstance
 	{
 		RenderPassInstance(JUUID uuid) { assert(!!!"do not use"); }
-		explicit RenderPassInstance(CameraID camera, RenderPassJsonID renderPassTemplate, RenderPassInstanceID renderPassInstance, unsigned int renderPassIndex, unsigned int width, unsigned int height);
+		explicit RenderPassInstance(SceneUnitId id, CameraID camera, RenderPassJsonID renderPassTemplate, RenderPassInstanceID renderPassInstance, unsigned int renderPassIndex, unsigned int width, unsigned int height);
+		RenderPassInstance(RenderPassInstanceID rp);
 		~RenderPassInstance();
-		void Pass(SceneUnitId unit, std::function<void(SceneUnitId, wgpu::RenderPassEncoder&)> renderCallback = [](SceneUnitId, wgpu::RenderPassEncoder&) {}, bool clearRTV = true, XMVECTORF32 clearColor = DirectX::Colors::Black);
+		void Pass(SceneUnitId unit, wgpu::CommandEncoder& encoder, std::function<void(SceneUnitId, wgpu::RenderPassEncoder&)> renderCallback = [](SceneUnitId, wgpu::RenderPassEncoder&) {}, bool clearRTV = true, XMVECTORF32 clearColor = DirectX::Colors::Black);
 		JUUID GetRenderPassMaterialInstance(
 			SceneUnitId id,
 			MaterialJsonID material,
@@ -185,9 +187,11 @@ namespace Templates
 		void MarkForDelete();
 
 		//bool markedForDelete = false;
+		bool cloned = false;
 		unsigned int renderPassIndex;
 		unsigned int width;
 		unsigned int height;
+		SceneUnitId unit;
 		CameraID camera;
 		RenderPassJsonID renderPassTemplate;
 		RenderPassInstanceID renderPassInstance;

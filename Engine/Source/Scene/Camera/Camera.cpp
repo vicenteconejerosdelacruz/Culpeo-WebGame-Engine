@@ -83,12 +83,13 @@ namespace Scene
 			RegisterBillboard(uuid());
 #endif
 
-		// if (shadowMapLight().empty())
-		// {
-			CreateLightsUniformBuffer();
-// 			CreateShadowMapsConstantsBuffer();
-		// }
+		CreateLightsUniformBuffer();
+		if (shadowMapLight().empty())
+		{
+			CreateShadowMapsUniformBuffer();
+		}
 // 		SetInitialConditions();
+
 	}
 
 	void Camera::Unmap()
@@ -107,16 +108,20 @@ namespace Scene
 		#include <JEnd.h>
 		Controller::WriteJson(j);
 	}
+#endif
 /*
+#if defined(_EDITOR)
 	void Camera::GatherFiles(nlohmann::json& json, std::set<std::filesystem::path>& filesToCopy, std::set<JUUID>& templates, ThreadSafeStream& logStream)
 	{
-#include <Editor/JReleaseBuilder.h>
-#include "CameraAtt.h"
-#include <JEnd.h>
+		#include <Editor/JReleaseBuilder.h>
+		#include "CameraAtt.h"
+		#include <JEnd.h>
 	}
+#endif
 */
 
 /*
+#if defined(_EDITOR)
 	std::map<std::string, ScriptBinding> Camera::GetScriptBindingOptions()
 	{
 		std::map<std::string, ScriptBinding> options = SceneObject::GetScriptBindingOptions();
@@ -129,8 +134,8 @@ namespace Scene
 
 		return options;
 	}
-*/
 #endif
+*/
 
 /*
 	void Camera::Initialize()
@@ -365,7 +370,7 @@ namespace Scene
 
 		unsigned int projW = static_cast<unsigned int>(projectionWidth());
 		unsigned int projH = static_cast<unsigned int>(projectionHeight());
-		return CreateRenderPassInstance(uuid(), pass, passIndex, projW, projH);
+		return CreateRenderPassInstance(unit, uuid(), pass, passIndex, projW, projH);
 	}
 
 /*
@@ -623,7 +628,7 @@ namespace Scene
 		renderReady = value;
 	}
 
-	void Camera::Render()
+	void Camera::Render(wgpu::CommandEncoder& encoder)
 	{
 		//unsigned int frame = GetSceneUnit(unit)->Frame();
 		unsigned int frame = renderer->GetBackBufferIndex();
@@ -744,7 +749,7 @@ namespace Scene
 
 		for (auto& rp : rpiv)
 		{
-			rp->Pass(unit, [&rp, draw](SceneUnitId unit, wgpu::RenderPassEncoder& pass) { draw(unit, pass, rp); });
+			rp->Pass(unit, encoder, [&rp, draw](SceneUnitId unit, wgpu::RenderPassEncoder& pass) { draw(unit, pass, rp); });
 		}
 	}
 
@@ -823,7 +828,7 @@ namespace Scene
 
 	void Camera::CreateUniformsBuffer()
 	{
-		cameraUb = DeviceUtils::CreateUniformBuffer(unit, sizeof(CameraAttributes), true, false, name());
+		cameraUb = DeviceUtils::CreateUniformBuffer(unit, sizeof(CameraAttributes), true, false, sceneObject->name());
 	}
 
 	void Camera::WriteUniformsBuffer(unsigned int frame)
@@ -969,16 +974,14 @@ namespace Scene
 	//Lights
 	void Camera::CreateLightsUniformBuffer()
 	{
-		lightsUb = DeviceUtils::CreateUniformBuffer(unit, sizeof(LightPool), true, true, name() + "-lightsUb");
+		lightsUb = DeviceUtils::CreateUniformBuffer(unit, sizeof(LightPool), true, true, sceneObject->name() + "-lightsUb");
 	}
 
-/*
-	void Camera::DestroyLightsConstantsBuffer()
+	void Camera::DestroyLightsUniformBuffer()
 	{
-		DestroyConstantsBuffer(lightsCB());
-		lightsCB.clear();
+		DeviceUtils::DestroyUniformBuffer(lightsUb);
+		lightsUb.clear();
 	}
-*/
 
 	void Camera::WriteLightsUniformBuffer(unsigned int frame)
 	{
@@ -991,48 +994,47 @@ namespace Scene
 			lights[i]->WriteUniformBufferLightAttributes(*lpool,i);
 		}
 		lightsUb->sync(frame);
-		// DumpLightPool(*lpool, numLights);
 	}
 
-/*
 	//ShadowMaps
-	void Camera::CreateShadowMapsConstantsBuffer()
+	void Camera::CreateShadowMapsUniformBuffer()
 	{
-		shadowMapsCB = DeviceUtils::CreateConstantsBuffer(sizeof(ShadowMapAttributes) * MaxLights, JRenderer::numFrames, std::string(name() + "-shadowMapsCbv"));
+		shadowMapsUb = DeviceUtils::CreateUniformBuffer(unit, sizeof(ShadowMapAttributes), true, true, sceneObject->name() + "-shadowMapsCbv");
 	}
-*/
 
-/*
-	void Camera::DestroyShadowMapsConstantsBuffer()
+	// void Camera::DestroyShadowMapsUniformBuffer()
+	// {
+	// 	DeviceUtils::DestroyUniformBuffer(shadowMapsUb);
+	// 	shadowMapsUb.clear();
+	// }
+
+	void Camera::WriteShadowMapsUniformBuffer(unsigned int frame)
 	{
-		DestroyConstantsBuffer(shadowMapsCB());
-		shadowMapsCB.clear();
-	}
-*/
+	// 	for (LightID light : lights)
+	// 	{
+	// 		for (CameraID cam : light->shadowMapCameras)
+	// 		{
+	// 			cam->WriteUniformsBuffer(frame);
+	// 		}
+	// 	}
 
-/*
-	void Camera::WriteShadowMapsConstantsBuffer(unsigned int frame)
-	{
-		for (LightID light : lights)
-		{
-			for (CameraID cam : light->shadowMapCameras)
-			{
-				cam->WriteConstantsBuffer(frame);
-			}
-		}
+	// 	std::cout << "cam(" << sceneObject->name() << ") shadowMapsUb(" << shadowMapsUb() << ")" << std::endl;
 
-		size_t offset = shadowMapsCB->alignedConstantBufferSize * frame;
-		ShadowMapAttributes* atts = (ShadowMapAttributes*)(shadowMapsCB->mappedConstantBuffer + offset);
+		if(!shadowMapsUb)
+			return;
+		size_t offset = shadowMapsUb->alignedBufferSize * frame;
+		ShadowMapAttributes* atts = (ShadowMapAttributes*)(shadowMapsUb->mappedBuffer.data() + offset);
+		unsigned int lightIndex=0;
 		for (LightID light : lights)
 		{
 			if (!lightsWithShadowMaps.contains(light))
 				continue;
 
-			light->WriteConstantsBufferShadowMapAttributes(*atts);
-			atts++;
+			light->WriteUniformBufferShadowMapAttributes(*atts, lightIndex);
+			// atts++;
 		}
+		shadowMapsUb->sync(frame);
 	}
-*/
 
 	//IBL
 	bool Camera::HasIBL()

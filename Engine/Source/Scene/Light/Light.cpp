@@ -66,6 +66,9 @@ namespace Scene
 		#include "LightAtt.h"
 		#include <JEnd.h>
 
+		// if (hasShadowMaps())
+			// CreateShadowMap();
+
 		#if defined(_EDITOR)
 		if (lightType() != LT_Ambient && !SceneIsIsolated(unit))
 			RegisterBillboard(uuid());
@@ -132,7 +135,7 @@ namespace Scene
 #include <JEnd.h>
 
 		BindCameras();
-		// BindRenderablesToShadowMapCamera();
+		BindRenderablesToShadowMapCamera();
 #if defined(_EDITOR)
 		Controller::BindToScene();
 #endif

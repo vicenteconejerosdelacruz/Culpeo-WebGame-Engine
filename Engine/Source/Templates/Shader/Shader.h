@@ -114,6 +114,7 @@ namespace Templates
 			ShaderResourceBinding normalMap = defaultBinding;
 			ShaderResourceBinding roughnessMap = defaultBinding;
 			ShaderResourceBinding metallicMap = defaultBinding;
+			ShaderResourceBinding shadowMap = defaultBinding;
 			ShaderResourceBinding aoMap = defaultBinding;
 			ShaderResourceBinding emissiveMap = defaultBinding;
 			ShaderResourceBinding lightsShadowMap = defaultBinding;
@@ -125,6 +126,7 @@ namespace Templates
 		struct
 		{
 			ShaderResourceBinding baseTextureSampler = defaultBinding;
+			ShaderResourceBinding shadowMapSampler = defaultBinding;
 		} SamplerBinding;
 
 		//the bytecode(vector of bytes)

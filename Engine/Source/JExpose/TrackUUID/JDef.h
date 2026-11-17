@@ -15,12 +15,17 @@
 #define JEXPOSE_VECTOR_OBJECT(TYPE, ATT,INITIAL,JEDVALUETYPE,UPDATEMASK,REQUIREDTOCREATE)
 #define JEXPOSE_FLAG(ATT, INITIAL, GETFLAGSVALUESFUNCTION,UPDATEMASK,REQUIREDTOCREATE)
 #define JPREVIEW(NAME,JEDVALUETYPE)
+//std::set<JUUID>& Get##NAME(SceneUnitId id) { return NAME[id]; }
 #define JTRACKUUID(CLASS,NAME,LIMIT,COND) \
 	static std::unordered_map<SceneUnitId, std::set<JUUID>> NAME;\
 	size_t GetCountFrom##NAME(SceneUnitId id) {\
 		return NAME[id].size();\
 	 }\
-	std::set<JUUID>& Get##NAME(SceneUnitId id) { return NAME[id]; }\
+	std::set<CLASS##ID> Get##NAME(SceneUnitId id) { \
+		std::set<CLASS##ID> IdSet;\
+		std::transform(NAME[id].begin(),NAME[id].end(), std::inserter(IdSet,IdSet.begin()), [](auto id){ return id; });\
+		return IdSet;\
+	}\
 	CLASS* GetFrom##NAME(SceneUnitId id, JUUID uuid)\
 	{\
 		assert(NAME[id].contains(uuid));\
@@ -54,6 +59,10 @@
 		);\
 		SortUUIDByName(uuidNames);\
 		return uuidNames;\
+	}\
+	bool Contains##NAME(SceneUnitId id, JUUID uuid)\
+	{\
+		return NAME.contains(id) && NAME.at(id).contains(uuid);\
 	}\
 	void Insert##CLASS##Into##NAME(SceneUnitId id, JUUID uuid)\
 	{\

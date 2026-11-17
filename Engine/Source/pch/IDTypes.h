@@ -6,6 +6,7 @@ DEF_TYPE_ID(DeviceUtils, TUUID, UniformBuffer, GetUniformBuffer);
 DEF_TYPE_ID(DeviceUtils, TUUID, VertexBuffer, GetVertexBuffer);
 DEF_TYPE_ID(DeviceUtils, TUUID, SwapChainPass, GetSwapChainPass);
 DEF_TYPE_ID(DeviceUtils, TUUID, RenderToTexturePass, GetRenderToTexturePass);
+DEF_TYPE_ID(DeviceUtils, TUUID, RenderToTexture, GetRenderToTexture)
 
 DEF_TYPE_ID(Templates, TUUID, ShaderJson, GetShaderTemplate);
 DEF_TYPE_ID(Templates, TUUID, ShaderInstance, GetShaderInstance);

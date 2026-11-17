@@ -287,6 +287,9 @@ namespace ShaderCompiler {
 		shaderInstance->CreateVSSemantics();
 		shaderInstance->CreateResourcesBinding();
 		shaderInstance->CreateShaderModule(id);
+
+        // std::cout << shaderInstance->shaderSource.to_string() << std::endl;
+        // std::cout << shaderInstance->byteCode << std::endl;
 		return true;
 	}
 }

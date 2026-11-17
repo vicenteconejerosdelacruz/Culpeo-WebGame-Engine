@@ -90,6 +90,7 @@ namespace Scene
 #include "RenderableAtt.h"
 #include <JEnd.h>
 
+		static std::string GetControllerName() { return "renderable"; }
 		DEF_STRING2FLAGS_FUNC(Renderable, Controller);
 
 #if defined(_EDITOR)

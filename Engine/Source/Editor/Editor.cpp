@@ -946,12 +946,12 @@ namespace Editor
 		// 	l->CreateDirectionalCascadeShadowMapViewProjectionMatrices();
 		// }
 		// CameraID c = MAKESUUUID(id, *GetSwapChainCameras(id).begin());
-		// c->WriteShadowMapsConstantsBuffer(scene->Frame());
+		// c->WriteShadowMapsUniformBuffer(scene->Frame());
 	}
 
-	JUUID GetSceneUnitEditorCamera(SceneUnitId id)
+	SceneObjectID GetSceneUnitEditorCamera(SceneUnitId id)
 	{
-		return editorCameraUUID[id]->uuid();
+		return editorCameraUUID[id];
 	}
 
 	void SwitchToSceneUnitEditorCamera(SceneUnitId id)
@@ -972,7 +972,7 @@ namespace Editor
 		// 	editorCameraUUID[id]->lightsWithShadowMaps = levelCameraUUID[id]->lightsWithShadowMaps;
 		// 	editorCameraUUID[id]->CopyProjection(levelCameraUUID[id]);
 		// 	editorCameraUUID[id]->WriteLightsConstantsBuffer(scene->Frame());
-		// 	editorCameraUUID[id]->WriteShadowMapsConstantsBuffer(scene->Frame());
+		// 	editorCameraUUID[id]->WriteShadowMapsUniformBuffer(scene->Frame());
 		// 	editorCameraUUID[id]->RenderReady(true);
 		// 	CopySceneUnitEditorCameraRenderPasses(id);
 		// }

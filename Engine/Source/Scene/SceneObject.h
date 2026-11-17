@@ -141,6 +141,18 @@ namespace Scene
 		// virtual void Unbind(JUUID uuid) {}
 		virtual void Destroy();
 
+		template<typename T>
+		T* ControllerPtr()
+		{
+			return GetController<T>(at("controllers").at(T::GetControllerName()));
+		}
+
+		template<typename T>
+		JUUID ControllerUUID()
+		{
+			return at("controllers").at(T::GetControllerName());
+		}
+
 		//transformations
 		XMVECTOR rotationQ();
 		void rotationQ(XMVECTOR Q);
@@ -193,14 +205,5 @@ namespace Scene
 	std::unique_ptr<SceneObject>& GetSceneObject(SceneUnitId id, JUUID uuid);
 };
 
-using namespace Scene;
-using SceneObjectID = TSUUUID<SceneObject, GetSceneObject>;
-
-// #include <Renderable/Renderable.h>
-// #include <Light/Light.h>
-// #include <Camera/Camera.h>
-// #include <Sound/SoundFX.h>
-// #include <PhysicScene.h>
-// #include <Trigger.h>
-// #include <Boundary.h>
-// #include <SceneController.h>
+// using namespace Scene;
+// using SceneObjectID = TSUUUID<SceneObject, GetSceneObject>;

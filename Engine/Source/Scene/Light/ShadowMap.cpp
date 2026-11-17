@@ -1,24 +1,163 @@
-#include "pch.h"
 #include "Light.h"
-#include <DeviceUtils/RenderPass/RenderToTexturePass.h>
+#include "ShadowMap.h"
+#include <Scene.h>
+#include <SceneObject.h>
+// #include <DeviceUtils/RenderPass/RenderToTexturePass.h>
+#include <RenderPass/RenderPass.h>
 #include <Renderer.h>
-
+#include <Camera/Camera.h>
+#include <Renderable/Renderable.h>
 #if defined(_EDITOR)
-namespace Editor
-{
-	extern bool IsPlaying(SceneUnitId id);
-	extern JUUID GetSceneUnitEditorCamera(SceneUnitId id);
-}
+#include <Editor.h>
 #endif
 
 extern std::unique_ptr<JRenderer> renderer;
 
+using namespace DeviceUtils;
+using namespace Templates;
 namespace Scene
 {
-	std::map<SceneUnitId, CD3DX12_CPU_DESCRIPTOR_HANDLE[MaxLights]>  shadowMapSrvCpuDescriptorHandle; //SRV CPU Handles for shadowmaps
-	std::map<SceneUnitId, CD3DX12_GPU_DESCRIPTOR_HANDLE[MaxLights]>  shadowMapSrvGpuDescriptorHandle; //SRV GPU Handles for shadowmaps
-	std::map<SceneUnitId, std::set<unsigned int>> usedShadowMapSlots;
+	// std::map<SceneUnitId, std::set<unsigned int>> usedShadowMapSlots;
+	std::map<SceneUnitId, ShadowAtlasPacker> shadowAtlasPacker;
+	std::map<SceneUnitId, std::vector<LightID>> shadowAtlasSortedLights;
+	std::map<SceneUnitId, RenderPassInstanceID> shadowAtlasRenderPass;
+	std::map<SceneUnitId, TextureInstanceID> shadowAtlasTexture;
+	// std::map<SceneUnitId, UniformBufferID> shadowAtlasUniformBuffers;
+	//std::map<SceneUnitId, RenderToTexturePassID> shadowAtlasRenderPass;
 
+	bool ShadowAtlasPacker::Pack(std::vector<LightID>& requests)
+	{
+		root.Reset(0, 0, atlasSize, atlasSize);
+
+		for (auto& req : requests) {
+			// Limpiar rectángulos anteriores de esta luz para evitar duplicados por frame
+			req->shadowMapAtlasRects.clear(); 
+
+			unsigned int numRects = 1U;
+			if(req->lightType() == LT_Point) numRects = 6U;
+			if(req->lightType() == LT_Directional) numRects = ARRAYSIZE(cascadePartitionsZeroToOne) - 1U;
+			
+			// Almacenar temporalmente los nodos para asegurarnos de que la luz entera quepa
+			std::vector<ShadowNode*> allocatedNodes;
+			bool lightFit = true;
+
+			for (unsigned int i = 0; i < numRects; i++) {
+				ShadowNode* node = root.Insert(req->shadowMapSize(), req->shadowMapSize());
+				if (!node) {
+					lightFit = false;
+					break; // No hay espacio suficiente para todas las caras de esta luz
+				}
+				allocatedNodes.push_back(node);
+			}
+
+			if (!lightFit) {
+				std::cerr << "[ShadowAtlas] Error: El atlas se ha quedado sin espacio para la luz: " << req->sceneObject->name() << std::endl;
+				// Nota: Idealmente tu estructura de nodos debería permitir "deshacer" o hacer rollback 
+				// de los nodos insertados parcialmente para que no queden huecos basura en el árbol.
+				return false;
+			}
+
+			// Si todas las caras cupieron con éxito, las guardamos formalmente en la luz
+			for (auto* node : allocatedNodes) {
+				req->shadowMapAtlasRects.push_back({ node->x, node->y, node->width, node->height });
+			}
+		}
+		return true;
+	}
+
+	void CreateLightsShadowMaps(SceneUnitId id)
+	{
+		auto lsm = GetShadowMapLights(id);
+
+		if(!shadowAtlasSortedLights.contains(id))
+		{
+			shadowAtlasSortedLights.insert_or_assign(id, std::vector<LightID>());
+		}
+
+		std::vector<LightID>& sortedDesc = shadowAtlasSortedLights.at(id);
+		sortedDesc.clear();
+		std::transform(lsm.begin(),lsm.end(), std::back_inserter(sortedDesc), [](auto a){ return a;});
+		std::sort(sortedDesc.begin(), sortedDesc.end(), [](auto l1,auto l2) { return l1->shadowMapSize() > l2->shadowMapSize(); });
+
+		if(!shadowAtlasPacker.contains(id))
+		{
+			shadowAtlasPacker.insert_or_assign(id, ShadowAtlasPacker(shadowMapAtlasSize));
+		}
+		shadowAtlasPacker.at(id).Pack(sortedDesc);
+		
+		if(!shadowAtlasRenderPass.contains(id))
+		{
+			shadowAtlasRenderPass.insert_or_assign(id, CreateRenderPassInstance(id, CameraID(), GetRenderPassUUIDByName("ShadowMap"), 0, shadowMapAtlasSize, shadowMapAtlasSize));
+		}
+
+		if(!shadowAtlasTexture.contains(id))
+		{
+			JUUID atlasTexture = getUUID();
+			GetSceneUnit(id)->PushToPreRender([id, atlasTexture]{
+				RenderToTexturePassID rtt = shadowAtlasRenderPass.at(id)->renderToTexturePass;
+				CreateTextureInstance(atlasTexture, [&] {
+					return std::make_unique<TextureInstance>(rtt->depthTexture, rtt->depthTextureView);
+				});
+			});
+			shadowAtlasTexture.insert_or_assign(id, atlasTexture);
+		}
+
+		// if(!shadowAtlasUniformBuffers.contains(id))
+		// {
+		// 	shadowAtlasUniformBuffers.insert_or_assign(id, CreateUniformBuffer(id, sizeof(ShadowMapAttributes)*MaxLights, true, true, "shadowMapUb"));
+		// }
+
+		for(auto l:sortedDesc)
+		{
+			l->CreateShadowMap();
+		}
+	}
+
+	RenderPassInstanceID GetShadowMapAtlasRenderPass(SceneUnitId id)
+	{
+		return shadowAtlasRenderPass.contains(id) ? shadowAtlasRenderPass.at(id) : RenderPassInstanceID();
+	}
+
+	TextureInstanceID GetShadowMapAtlasTexture(SceneUnitId id)
+	{
+		return shadowAtlasTexture.contains(id) ? shadowAtlasTexture.at(id) : TextureInstanceID();
+	}
+
+	// UniformBufferID GetShadowMapAtlasUniformBuffer(SceneUnitId id)
+	// {
+	// 	return shadowAtlasUniformBuffers.contains(id) ? shadowAtlasUniformBuffers.at(id) : UniformBufferID();
+	// }
+
+	void WriteAtlasUniformBuffer(SceneUnitId id, unsigned int frame)
+	{
+		//write the properties of the cameras which are used for rendering the shadow maps
+		auto& lights = shadowAtlasSortedLights.at(id);
+		for (LightID light : lights)
+		{
+			for (CameraID cam : light->shadowMapCameras)
+			{
+				cam->WriteUniformsBuffer(frame);
+			}
+		}
+
+		/*
+		UniformBufferID shadowMapsUb = GetShadowMapAtlasUniformBuffer(id);
+		size_t offset = shadowMapsUb->alignedBufferSize * frame;
+		ShadowMapAttributes* atts = (ShadowMapAttributes*)(shadowMapsUb->mappedBuffer.data() + offset);
+
+		for (LightID light : lights)
+		{
+			// if (!lightsWithShadowMaps.contains(light))
+				// continue;
+
+			light->WriteUniformBufferShadowMapAttributes(*atts);
+			atts++;
+		}
+		shadowMapsUb->sync(frame);
+		*/
+	}
+
+	/*
 	void DumpDescriptorHandles(SceneUnitId unit)
 	{
 		OutputDebugStringA(std::string(std::string(__FUNCTION__) + ":" + std::to_string(unit) + "\n").c_str());
@@ -28,18 +167,42 @@ namespace Scene
 				std::string(", gpu") + ":" + std::to_string(shadowMapSrvGpuDescriptorHandle[unit][i].ptr) + "\n").c_str());
 		}
 	}
+	*/
 
 	void Light::BindRenderablesToShadowMapCamera()
 	{
-		for (JUUID caster : GetShadowCasts(unit))
+		auto lvCams = cameras();
+		std::set<CameraID> lCams;
+		std::transform(lvCams.begin(), lvCams.end(), std::inserter(lCams, lCams.begin()), [&](auto uuid){
+			return SceneObjectID(unit, uuid)->ControllerUUID<Camera>();
+		});
+
+		for (RenderableID r : GetShadowCasts(unit))
 		{
-			RenderableID r = MAKESUUUID(unit, caster);
 			auto rvCams = r->cameras();
-			auto lvCams = cameras();
 			std::set<CameraID> rCams;
-			std::transform(rvCams.begin(), rvCams.end(), std::inserter(rCams, rCams.begin()), [&](JUUID c) { return MAKESUUUID(unit, c); });
+			std::transform(rvCams.begin(), rvCams.end(), std::inserter(rCams, rCams.begin()), [&](auto uuid){
+				return SceneObjectID(unit, uuid)->ControllerUUID<Camera>();
+			});
+
+			if(!std::any_of(rCams.begin(), rCams.end(), [&lCams](auto uuid) { return lCams.contains(uuid); }))
+				continue;
+
+			for (auto& cam : shadowMapCameras)
+			{
+				Scene::BindToScene(unit, cam(), r());
+				// cam->Bind(r());
+			}
+
+			//auto rvCams = r->cameras();
+			//auto lvCams = cameras();
+
+			/*
+			
+			std::set<CameraID> rCams;
+			std::transform(rvCams.begin(), rvCams.end(), std::inserter(rCams, rCams.begin()), [&](JUUID c) { return c; });
 			std::set<CameraID> lCams;
-			std::transform(lvCams.begin(), lvCams.end(), std::inserter(lCams, lCams.begin()), [&](JUUID c) { return MAKESUUUID(unit, c); });
+			std::transform(lvCams.begin(), lvCams.end(), std::inserter(lCams, lCams.begin()), [&](JUUID c) { return c; });
 			bool mkbind = std::any_of(rCams.begin(), rCams.end(), [&lCams](auto uuid)
 				{
 					return lCams.contains(uuid);
@@ -48,13 +211,17 @@ namespace Scene
 			if (!mkbind)
 				continue;
 
+			std::cout << __FUNCTION__ << " shadowMapCameras.size()==" << shadowMapCameras.size() << std::endl;
+
 			for (auto& cuuid : shadowMapCameras)
 			{
-				Scene::BindToScene(unit, cuuid.uuid(), r.uuid());
+				Scene::BindToScene(unit, cuuid(), r());
 			}
+			*/
 		}
 	}
 
+	/*
 	void Light::UnbindRenderablesFromShadowMapCameras()
 	{
 		for (auto& r : GetShadowCasts(unit))
@@ -65,7 +232,9 @@ namespace Scene
 			}
 		}
 	}
+	*/
 
+	/*
 	void Light::UnbindRenderableFromShadowMapCamera(RenderableID r)
 	{
 		for (auto& cam : shadowMapCameras)
@@ -74,7 +243,9 @@ namespace Scene
 			Scene::UnbindFromScene(unit, cam.uuid(), r.uuid());
 		}
 	}
+	*/
 
+	/*
 	void Light::LoadShadowMap()
 	{
 		InsertLightIntoShadowMapLights(unit, uuid());
@@ -94,6 +265,7 @@ namespace Scene
 			dirty(1ULL << f);
 		}
 	}
+	*/
 
 	void Light::CreateShadowMap()
 	{
@@ -120,32 +292,39 @@ namespace Scene
 		}
 		break;
 		}
-
-		CreateShadowMapDepthStencilResource();
 	}
 
 	nlohmann::json Light::CreateDirectionalShadowMapCameraJson(unsigned camIndex)
 	{
-		XMFLOAT3 pos = position();
-		XMFLOAT3 rot = rotation();
+		std::string lname = sceneObject->name();
+		XMFLOAT3 pos = sceneObject->position();
+		XMFLOAT3 rot = sceneObject->rotation();
+		JUUID luuid = sceneObject.uuid();
 		nlohmann::json j = {
-			{ "uuid", uuid() + "-cam-" + std::to_string(camIndex)},
-			{ "hidden", true },
-			{ "name", name() + ".cam." + std::to_string(camIndex)},
-			{ "fitWindow", false },
-			{ "projectionType", ProjectionsTypesToString.at(PROJ_Orthographic) },
-			{ "orthographic", {
-				{ "nearZ", nearZ() },
-				{ "farZ", farZ() },
-				{ "viewLeft", viewWidth() },
-				{ "viewRight", viewRight() },
-				{ "viewBottom", viewBottom() },
-				{ "viewTop", viewHeight() },
-			}},
+			{ "uuid", luuid + "-cam-" + std::to_string(camIndex)},
+			{ "name", lname + ".cam." + std::to_string(camIndex)},
 			{ "position", { pos.x, pos.y, pos.z }},
 			{ "rotation", { rot.x, rot.y, rot.z }},
-			{ "shadowMapLight", uuid()},
-			{ "renderPasses", { GetRenderPassUUIDByName("ShadowMap") }}
+			{ "hidden", true },
+			{ "controllers",
+				{
+					{ "camera",
+						{
+							{ "fitWindow", false },
+							{ "projectionType", ProjectionsTypesToString.at(PROJ_Orthographic) },
+							{ "orthographic", {
+								{ "nearZ", nearZ() },
+								{ "farZ", farZ() },
+								{ "viewLeft", viewWidth() },
+								{ "viewRight", viewRight() },
+								{ "viewBottom", viewBottom() },
+								{ "viewTop", viewHeight() },
+							}},
+							{ "shadowMapLight", uuid()},
+						}
+					}
+				}
+			}
 		};
 		return j;
 	}
@@ -154,69 +333,94 @@ namespace Scene
 	{
 		float spotDim = 2.0f * sinf(XMConvertToRadians(coneAngle())) * farZ();
 
-		XMFLOAT3 pos = position();
-		XMFLOAT3 rot = rotation();
+		std::string lname = sceneObject->name();
+		XMFLOAT3 pos = sceneObject->position();
+		XMFLOAT3 rot = sceneObject->rotation();
+		JUUID luuid = sceneObject.uuid();
 
 		nlohmann::json j = {
-			{ "uuid", uuid() + "-cam"},
-			{ "hidden", true },
-			{ "fitWindow", false },
-			{ "name", name() + ".cam" },
-			{ "projectionType", ProjectionsTypesToString.at(PROJ_Perspective) },
-			{ "perspective", {
-				{ "nearZ", nearZ() },
-				{ "farZ", farZ() },
-				{ "fovAngleY", coneAngle() * 2.0f },
-				{ "width", spotDim },
-				{ "height", spotDim }
-			}},
-			{ "position", { pos.x, pos.y, pos.z}},
+			{ "uuid", luuid + "-cam"},
+			{ "name", lname + ".cam"},
+			{ "position", { pos.x, pos.y, pos.z }},
 			{ "rotation", { rot.x, rot.y, rot.z }},
-			{ "shadowMapLight", uuid()},
-			{ "renderPasses", { GetRenderPassUUIDByName("ShadowMap") }}
+			{ "hidden", true },
+			{ "controllers",
+				{
+					{ "camera",
+						{
+							{ "fitWindow", false },
+							{ "projectionType", ProjectionsTypesToString.at(PROJ_Perspective) },
+							{ "perspective", {
+								{ "nearZ", nearZ() },
+								{ "farZ", farZ() },
+								{ "fovAngleY", coneAngle() * 2.0f },
+								{ "width", spotDim },
+								{ "height", spotDim }
+							}},
+							{ "shadowMapLight", uuid()},
+						}
+					}
+				}
+			}
 		};
+
 		return j;
 	}
 
 	nlohmann::json Light::CreatePointShadowMapCameraJson(unsigned camIndex)
 	{
-		float fDim = static_cast<float>(shadowMapWidth());
-		XMFLOAT3 pos = position();
+		float fDim = static_cast<float>(shadowMapSize());
+
+		std::string lname = sceneObject->name();
+		XMFLOAT3 pos = sceneObject->position();
+		XMFLOAT3 rot = sceneObject->rotation();
+		JUUID luuid = sceneObject.uuid();
 
 		nlohmann::json j = {
-			{ "uuid", uuid() + "-cam-" + std::to_string(camIndex)},
+			{ "uuid", luuid + "-cam-" + std::to_string(camIndex)},
+			{ "name", lname + ".cam." + std::to_string(camIndex)},
+			{ "position", { pos.x, pos.y, pos.z }},
+			{ "rotation", { rot.x, rot.y, rot.z }},
 			{ "hidden", true },
-			{ "name", name() + ".cam." + std::to_string(camIndex)},
-			{ "fitWindow", false },
-			{ "projectionType", ProjectionsTypesToString.at(PROJ_Perspective) },
-			{ "perspective",
-			{
-				{ "nearZ", nearZ() },
-				{ "farZ", farZ() },
-				{ "fovAngleY", 90.0f },
-				{ "width", fDim },
-				{ "height", fDim },
+			{ "controllers",
+				{
+					{ "camera",
+						{
+							{ "fitWindow", false },
+							{ "projectionType", ProjectionsTypesToString.at(PROJ_Perspective) },
+							{ "perspective", {
+								{ "nearZ", nearZ() },
+								{ "farZ", farZ() },
+								{ "fovAngleY", 90.0f },
+								{ "width", fDim },
+								{ "height", fDim }
+							}},
+							{ "shadowMapLight", uuid()},
+						}
+					}
+				}
 			}
-			},
-			{ "position", { pos.x, pos.y, pos.z}},
-			{ "shadowMapLight", uuid()},
-			{ "renderPasses", { GetRenderPassUUIDByName("ShadowMap") }}
 		};
+
 		return j;
 	}
 
 	void Light::CreateDirectionalLightShadowMap()
 	{
-		shadowMapScissorRect.clear();
-		shadowMapViewport.clear();
-
 		for (unsigned int i = 0; i < (ARRAYSIZE(cascadePartitionsZeroToOne) - 1ULL); i++)
 		{
-			nlohmann::json camJ = CreateDirectionalShadowMapCameraJson(i);
-			JUUID uuid = camJ.at("uuid");
-			CreateCamera(unit, camJ);
-			CameraID cam = MAKESUUUID(unit, uuid);
+			nlohmann::json parameters = CreateDirectionalShadowMapCameraJson(i);
+			JUUID uuid = parameters.at("uuid");
+
+			CreateSceneObject(unit, parameters);
+
+			MapControllers(unit);
+		
+			CameraID cam(SceneObjectID(unit, uuid));
+			cam->renderPassesUUID.push_back(CloneRenderPassInstance(shadowAtlasRenderPass.at(unit)));
+			cam->renderPassesUUID.back()->camera = cam;
 			cam->BindToScene();
+
 			shadowMapCameras.push_back(cam);
 		}
 		UpdateShadowMapCameraProperties();
@@ -224,76 +428,44 @@ namespace Scene
 
 	void Light::CreateSpotLightShadowMap()
 	{
-		shadowMapScissorRect.clear();
-		shadowMapViewport.clear();
+		nlohmann::json parameters = CreateSpotShadowMapCameraJson();
+		JUUID uuid = parameters.at("uuid");
 
-		nlohmann::json camJ = CreateSpotShadowMapCameraJson();
-		JUUID uuid = camJ.at("uuid");
-		CreateCamera(unit, camJ);
-		CameraID cam = MAKESUUUID(unit, uuid);
+		CreateSceneObject(unit, parameters);
+
+		MapControllers(unit);
+	
+		CameraID cam(SceneObjectID(unit, uuid));
+		cam->renderPassesUUID.push_back(CloneRenderPassInstance(shadowAtlasRenderPass.at(unit)));
+		cam->renderPassesUUID.back()->camera = cam;
 		cam->BindToScene();
+
 		shadowMapCameras.push_back(cam);
+		
 		UpdateShadowMapCameraProperties();
 	}
 
 	void Light::CreatePointLightShadowMap()
 	{
-		shadowMapScissorRect.clear();
-		shadowMapViewport.clear();
-
 		for (unsigned int i = 0U; i < 6U; i++)
 		{
-			nlohmann::json camJ = CreatePointShadowMapCameraJson(i);
-			JUUID uuid = camJ.at("uuid");
-			CreateCamera(unit, camJ);
-			CameraID cam = MAKESUUUID(unit, uuid);
+			nlohmann::json parameters = CreatePointShadowMapCameraJson(i);
+			JUUID uuid = parameters.at("uuid");
+
+			CreateSceneObject(unit, parameters);
+			MapControllers(unit);
+		
+			CameraID cam(SceneObjectID(unit, uuid));
+			cam->renderPassesUUID.push_back(CloneRenderPassInstance(shadowAtlasRenderPass.at(unit)));
+			cam->renderPassesUUID.back()->camera = cam;
 			cam->BindToScene();
+
 			shadowMapCameras.push_back(cam);
 		}
 		UpdateShadowMapCameraProperties();
 	}
 
-	void Light::CreateShadowMapDepthStencilResource()
-	{
-		unsigned int w = shadowMapWidth();
-		unsigned int h = 0U;
-		switch (lightType())
-		{
-		case LT_Directional:
-		{
-			h = (ARRAYSIZE(cascadePartitionsZeroToOne) - 1ULL) * shadowMapHeight();
-		}
-		break;
-		case LT_Spot:
-		{
-			h = shadowMapHeight();
-		}
-		break;
-		case LT_Point:
-		{
-			h = 6U * shadowMapWidth();
-		}
-		break;
-		}
-		shadowMapRenderPass = CreateRenderToTexturePass(name() + "->shadowMap", {}, DXGI_FORMAT_D32_FLOAT, w, h);
-
-		shadowMapIndex = GetNextAvailableShadowMapSlot(unit);
-		AllocShadowMapSlot(unit, shadowMapIndex);
-		CreateShadowMapShaderResourceView();
-	}
-
-	void Light::CreateShadowMapShaderResourceView()
-	{
-		auto& smPass = shadowMapRenderPass;
-		D3D12_SHADER_RESOURCE_VIEW_DESC shadowMapSrvDesc = {
-			.Format = JRenderer::depthFormatSRVConversion.contains(smPass->depthStencilFormat) ? JRenderer::depthFormatSRVConversion.at(smPass->depthStencilFormat) : smPass->depthStencilFormat,
-			.ViewDimension = D3D12_SRV_DIMENSION_TEXTURE2D,
-			.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING,
-			.Texture2D = {.MostDetailedMip = 0, .MipLevels = 1U, .ResourceMinLODClamp = 0.0f },
-		};
-		renderer->d3dDevice->CreateShaderResourceView(smPass->depthStencilTexture, &shadowMapSrvDesc, shadowMapSrvCpuDescriptorHandle[unit][shadowMapIndex]);
-	}
-
+	/*
 	void Light::UnloadShadowMap()
 	{
 		EraseLightFromShadowMapLights(unit, uuid());
@@ -309,7 +481,9 @@ namespace Scene
 		DestroyEditorPreview();
 #endif
 	}
+	*/
 
+	/*
 	void Light::DestroyShadowMap()
 	{
 		DestroyShadowMapCameras();
@@ -354,7 +528,9 @@ namespace Scene
 		//and make the shadowmap index FFF...
 		shadowMapIndex = 0xFFFFFFFF;
 	}
+	*/
 
+	/*
 	void Light::DestroyShadowMapCameras()
 	{
 		for (auto cam : shadowMapCameras)
@@ -365,6 +541,7 @@ namespace Scene
 		}
 		shadowMapCameras.clear();
 	}
+	*/
 
 	void Light::UpdateShadowMapCameraProperties()
 	{
@@ -397,15 +574,24 @@ namespace Scene
 
 	void Light::UpdateDirectionalShadowMapCameraProperties()
 	{
-		float fDim = static_cast<float>(shadowMapWidth());
-		long lDim = static_cast<long>(shadowMapWidth());
+		float fDim = static_cast<float>(shadowMapSize());
+		// long lDim = static_cast<long>(shadowMapWidth());
 
-		shadowMapScissorRect.clear();
+		// shadowMapScissorRect.clear();
 		shadowMapViewport.clear();
 		for (unsigned int i = 0U; i < (ARRAYSIZE(cascadePartitionsZeroToOne) - 1ULL); i++)
 		{
-			shadowMapScissorRect.push_back({ 0, static_cast<long>(i) * lDim, lDim, static_cast<long>(i + 1U) * lDim });
-			shadowMapViewport.push_back({ 0.0f, static_cast<float>(i) * fDim, fDim, fDim, 0.0f, 1.0f });
+			// shadowMapScissorRect.push_back({ 0, static_cast<long>(i) * lDim, lDim, static_cast<long>(i + 1U) * lDim });
+			//shadowMapViewport.push_back({ 0.0f, static_cast<float>(i) * fDim, fDim, fDim, 0.0f, 1.0f });
+			//shadowMapViewport.push_back({ 0.0f, 0.0f, fDim, fDim, 0.0f, 1.0f });
+			JRect& rect = shadowMapAtlasRects.at(i);
+			shadowMapViewport.push_back({
+				static_cast<float>(rect.left),
+				static_cast<float>(rect.top),
+				static_cast<float>(rect.right),
+				static_cast<float>(rect.bottom),
+				0.0f, 1.0f
+			});
 		}
 	}
 
@@ -423,6 +609,7 @@ namespace Scene
 		cascadePerspectiveProjection.nearZ = nearPlane;
 		cascadePerspectiveProjection.farZ = farPlane;
 		cascadePerspectiveProjection.updateProjectionMatrix();
+	
 		BoundingFrustum boundingFrustum;
 		BoundingFrustum(cascadePerspectiveProjection.projectionMatrix).Transform(boundingFrustum, camWorld);
 
@@ -439,20 +626,21 @@ namespace Scene
 
 		shadowMapNearFarPlanes.clear();
 
-		JUUID camUUID = *cameras().begin();
+		SceneObjectID viewObj = SceneObjectID(unit,*cameras().begin());
+		CameraID viewCamera = CameraID(viewObj);
 #if defined(_EDITOR)
 		if (!Editor::IsPlaying(unit) && !SceneIsIsolated(unit))
 		{
-			camUUID = Editor::GetSceneUnitEditorCamera(unit);
+			viewObj = Editor::GetSceneUnitEditorCamera(unit);
+			viewCamera = CameraID(viewObj);
 		}
 #endif
 
-		CameraID viewCamera = MAKESUUUID(unit, camUUID);
-		CameraID lightCamera = MAKESUUUID(unit, shadowMapCameras.at(0).uuid());
-		XMMATRIX lightViewMatrix = lightCamera->view();
-
 		for (unsigned int i = 0U; i < (ARRAYSIZE(cascadePartitionsZeroToOne) - 1ULL); i++)
 		{
+			CameraID lightCamera(shadowMapCameras.at(i));
+			XMMATRIX lightViewMatrix = lightCamera->view();
+
 			BoundingFrustum worldSpaceBoundingFrustum = GetCascadeViewCameraBoundingFrustum(viewCamera, i, shadowMapNearFarPlanes);
 			BoundingFrustum lightViewSpaceBoundingFrustum;
 			worldSpaceBoundingFrustum.Transform(lightViewSpaceBoundingFrustum, lightViewMatrix);
@@ -463,7 +651,7 @@ namespace Scene
 			BoundingBox lightSpaceCascadeAABB;
 			BoundingBox::CreateFromPoints(lightSpaceCascadeAABB, ARRAYSIZE(cornersLightViewSpace), cornersLightViewSpace, sizeof(cornersLightViewSpace[0]));
 
-			CameraID cascadeLightCamera = MAKESUUUID(unit, shadowMapCameras.at(i).uuid());
+			CameraID cascadeLightCamera = shadowMapCameras.at(i);
 			auto& csmProj = cascadeLightCamera->orthographicProjection;
 
 			csmProj.viewLeft = lightSpaceCascadeAABB.Center.x - lightSpaceCascadeAABB.Extents.x;
@@ -479,9 +667,9 @@ namespace Scene
 	void Light::UpdateSpotShadowMapCameraProperties()
 	{
 		float spotDim = 2.0f * sinf(XMConvertToRadians(coneAngle())) * farZ();
-		shadowMapScissorRect.push_back({ 0, 0, static_cast<long>(shadowMapWidth()), static_cast<long>(shadowMapHeight()) });
-		shadowMapViewport.push_back({ 0.0f , 0.0f, static_cast<float>(shadowMapWidth()), static_cast<float>(shadowMapHeight()), 0.0f, 1.0f });
-		shadowMapTexelInvSize = { 1.0f / static_cast<float>(shadowMapWidth()), 1.0f / static_cast<float>(shadowMapHeight()) };
+		// shadowMapScissorRect.push_back({ 0, 0, static_cast<long>(shadowMapWidth()), static_cast<long>(shadowMapHeight()) });
+		shadowMapViewport.push_back({ 0.0f , 0.0f, static_cast<float>(shadowMapSize()), static_cast<float>(shadowMapSize()), 0.0f, 1.0f });
+		shadowMapTexelInvSize = { 1.0f / static_cast<float>(shadowMapSize()), 1.0f / static_cast<float>(shadowMapSize()) };
 		auto& cam = shadowMapCameras.at(0);
 		cam->perspectiveProjection.fovAngleY = coneAngle() * 2.0f;
 		cam->perspectiveProjection.updateProjectionMatrix(spotDim, spotDim);
@@ -489,14 +677,14 @@ namespace Scene
 
 	void Light::UpdatePointShadowMapCameraProperties()
 	{
-		float fDim = static_cast<float>(shadowMapWidth());
-		long lDim = static_cast<long>(shadowMapWidth());
+		float fDim = static_cast<float>(shadowMapSize());
+		// long lDim = static_cast<long>(shadowMapWidth());
 
-		shadowMapScissorRect.clear();
+		// shadowMapScissorRect.clear();
 		shadowMapViewport.clear();
 		for (unsigned int i = 0U; i < 6U; i++)
 		{
-			shadowMapScissorRect.push_back({ 0, static_cast<long>(i) * lDim, lDim, static_cast<long>(i + 1U) * lDim });
+			// shadowMapScissorRect.push_back({ 0, static_cast<long>(i) * lDim, lDim, static_cast<long>(i + 1U) * lDim });
 			shadowMapViewport.push_back({ 0.0f, static_cast<float>(i) * fDim, fDim, fDim, 0.0f, 1.0f });
 		}
 
@@ -538,10 +726,10 @@ namespace Scene
 
 	void Light::UpdateDirectionalShadowMapCameraTransformation()
 	{
-		XMVECTOR rot = rotationQ();
+		XMVECTOR rot = sceneObject->rotationQ();
 		std::for_each(shadowMapCameras.begin(), shadowMapCameras.end(), [&rot](CameraID cam)
 			{
-				cam->rotationQ(rot);
+				cam->sceneObject->rotationQ(rot);
 			}
 		);
 	}
@@ -549,22 +737,21 @@ namespace Scene
 	void Light::UpdateSpotShadowMapCameraTransformation()
 	{
 		auto& cam = shadowMapCameras.at(0);
-		cam->rotationQ(rotationQ());
-		cam->position(position());
+		cam->sceneObject->rotationQ(sceneObject->rotationQ());
+		cam->sceneObject->position(sceneObject->position());
 	}
 
 	void Light::UpdatePointShadowMapCameraTransformation()
 	{
-		XMFLOAT3 pos = position();
+		XMFLOAT3 pos = sceneObject->position();
 		std::for_each(shadowMapCameras.begin(), shadowMapCameras.end(), [&pos](CameraID cam)
 			{
-				cam->position(pos);
+				cam->sceneObject->position(pos);
 			}
 		);
 	}
-
 #if defined(_EDITOR)
-
+	/*
 	void Light::CreateShadowMapMinMaxChain()
 	{
 		//auto& scene = GetSceneUnit(unit);
@@ -652,7 +839,9 @@ namespace Scene
 		//	scene->SetCanSubmitLoading(true);
 		//}
 	}
+	*/
 
+	/*
 	void Light::DestroyShadowMapMinMaxChain()
 	{
 		DestroyRenderPassInstance(shadowMapMinMaxChainResultRenderPass());
@@ -663,7 +852,9 @@ namespace Scene
 		}
 		shadowMapMinMaxChainRenderPass.clear();
 	}
+	*/
 
+	/*
 	void Light::RenderShadowMapMinMaxChain()
 	{
 		for (auto& rpi : shadowMapMinMaxChainRenderPass)
@@ -672,6 +863,7 @@ namespace Scene
 		}
 		shadowMapMinMaxChainResultRenderPass->Pass(unit);
 	}
+	*/
 
 	/*std::function<bool(JObject*)> Light::GetAssetsConditioner()
 	{
@@ -696,9 +888,94 @@ namespace Scene
 	}*/
 #endif
 
-	void Light::WriteConstantsBufferShadowMapAttributes(ShadowMapAttributes& atts)
+	void Light::WriteUniformBufferShadowMapAttributes(ShadowMapAttributes& atts, unsigned int &index)
 	{
-		ZeroMemory(&atts, sizeof(atts));
+
+		switch (lightType()) {
+		case LT_Directional:
+		{
+			//for directional lights this depends on the number of cascades. but we are fixing the number on 3 so
+			//atts0 [cam0:viewProjection]
+			//atts1 [cam1:viewProjection]
+			//atts2 [cam2:viewProjection]
+			//atts3 [[cam0.farPlane, cam1.farPlane, cam2.farPlane, 0.0f],...]
+			//atts7 [[zBias(), shadowMapTexelInvSize.x, shadowMapTexelInvSize.y, 0.0f],...]
+			XMMATRIX* attsN = &atts.atts0[index];
+			XMVECTOR* atlasRect = &atts.atts7[index].r[1];
+			int i = 0;
+			for (auto& cam : shadowMapCameras) {
+				XMMATRIX view = cam->view();
+				XMMATRIX projection = cam->projection();
+				*attsN = XMMatrixMultiply(view, projection);
+				auto& smaRect = shadowMapAtlasRects.at(i);
+
+				atts.atts3[index].r[0].vector4_f32[i] = shadowMapNearFarPlanes.size() > i ? std::get<1>(shadowMapNearFarPlanes.at(i)) : 0.0f;
+				*atlasRect = {
+					static_cast<float>(smaRect.left)/static_cast<float>(shadowMapAtlasSize),
+					static_cast<float>(smaRect.top)/static_cast<float>(shadowMapAtlasSize),
+					static_cast<float>(smaRect.right)/static_cast<float>(shadowMapAtlasSize),
+					static_cast<float>(smaRect.bottom)/static_cast<float>(shadowMapAtlasSize)
+				};
+
+				attsN++;
+				i++;
+				atlasRect++;
+			}
+			atts.atts7[index].r[0] = { zBias(), shadowMapTexelInvSize.x, shadowMapTexelInvSize.y, 0.0f }; //ZBias, TexelInvSize
+			index++;
+		}
+		break;
+		case LT_Spot:
+		{
+			auto& cam = shadowMapCameras[0];
+			XMMATRIX view = cam->view();
+			XMMATRIX projection = cam->perspectiveProjection.projectionMatrix;
+			atts.atts0[index] = XMMatrixMultiply(view, projection);
+			atts.atts7[index].r[0] = { zBias(), shadowMapTexelInvSize.x, shadowMapTexelInvSize.y, 0.0f }; //ZBias, TexelInvSize
+			auto& smaRect = shadowMapAtlasRects.at(0);
+			atts.atts7[index].r[1] = {
+				static_cast<float>(smaRect.left)/static_cast<float>(shadowMapAtlasSize),
+				static_cast<float>(smaRect.top)/static_cast<float>(shadowMapAtlasSize),
+				static_cast<float>(smaRect.right)/static_cast<float>(shadowMapAtlasSize),
+				static_cast<float>(smaRect.bottom)/static_cast<float>(shadowMapAtlasSize)
+			};
+			index++;
+		}
+		break;
+		case LT_Point:
+		{
+			XMVECTOR* atlasRect = &atts.atts7[index].r[1];
+			XMMATRIX* attsN = &atts.atts0[index];
+			for (UINT i = 0U; i < 6U; i++) {
+				auto& smaRect = shadowMapAtlasRects.at(i);
+				auto& cam = shadowMapCameras[i];
+				XMMATRIX view = cam->view();
+				XMMATRIX projection = cam->perspectiveProjection.projectionMatrix;
+				*attsN = XMMatrixMultiply(view, projection);
+
+				*atlasRect = {
+					static_cast<float>(smaRect.left)/static_cast<float>(shadowMapAtlasSize),
+					static_cast<float>(smaRect.top)/static_cast<float>(shadowMapAtlasSize),
+					static_cast<float>(smaRect.right)/static_cast<float>(shadowMapAtlasSize),
+					static_cast<float>(smaRect.bottom)/static_cast<float>(shadowMapAtlasSize)
+				};
+
+				attsN++;
+				atlasRect++;
+			}
+			atts.atts7[index].r[0] = { zBias(), 3.0f, 0.0f, 0.0f }; //ZBias, PartialDerivativeScale
+			index++;
+		}
+		break;
+		default:
+		{
+			assert(lightType() != LT_Directional || lightType() != LT_Spot || lightType() != LT_Point);
+		}
+		break;
+		}
+
+		/*
+		memset(&atts, 0, sizeof(atts));
 
 		switch (lightType()) {
 		case LT_Directional:
@@ -710,7 +987,7 @@ namespace Scene
 				XMMATRIX projection = cam->projection();
 				*attsN = XMMatrixMultiply(view, projection);
 
-				atts.atts3.r[0].m128_f32[i] = shadowMapNearFarPlanes.size() > i ? std::get<1>(shadowMapNearFarPlanes.at(i)) : 0.0f;
+				atts.atts3.r[0].vector4_f32[i] = shadowMapNearFarPlanes.size() > i ? std::get<1>(shadowMapNearFarPlanes.at(i)) : 0.0f;
 
 				attsN++;
 				i++;
@@ -746,57 +1023,89 @@ namespace Scene
 		}
 		break;
 		}
+		*/
 	}
 
-	//RENDER
-	void Light::RenderShadowMap(std::function<void(unsigned int)> renderScene)
+	//Render
+	void Light::RenderShadowMap(std::function<void(unsigned int)> renderScene, wgpu::RenderPassEncoder& passEncoder)
 	{
 		if (cameras().empty()) return;
-		auto& scene = GetSceneUnit(unit);
-		auto& commandList = scene->GetCommandList();
-		auto& smPass = shadowMapRenderPass;
+
 
 		if (lightType() == LT_Directional)
 		{
 			CreateDirectionalCascadeShadowMapViewProjectionMatrices();
 		}
 
+		std::unordered_map<LightType, std::function<void()>> LightTypePass =
+		{
+			{ LT_Directional, [&]()
+			{
+				for (unsigned int i = 0; i < (ARRAYSIZE(cascadePartitionsZeroToOne) - 1ULL); i++)
+				{
+					JViewport& viewport = shadowMapViewport.at(i);
+					passEncoder.SetViewport(
+						static_cast<float>(viewport.topLeftX), static_cast<float>(viewport.topLeftY),
+						static_cast<float>(viewport.width), static_cast<float>(viewport.height),
+						viewport.minDepth, viewport.maxDepth
+					);
+
+					JRect& scissorRect = shadowMapAtlasRects.at(i);
+					passEncoder.SetScissorRect(
+						static_cast<uint32_t>(scissorRect.left), static_cast<uint32_t>(scissorRect.top),
+						static_cast<uint32_t>(scissorRect.right), static_cast<uint32_t>(scissorRect.bottom)
+					);
+
+					renderScene(i);
+				}
+			}
+			},
+			{ LT_Spot, [&]()
+			{
+				JViewport& viewport = shadowMapViewport.at(0);
+				passEncoder.SetViewport(
+					static_cast<float>(viewport.topLeftX), static_cast<float>(viewport.topLeftY),
+					static_cast<float>(viewport.width), static_cast<float>(viewport.height),
+					viewport.minDepth, viewport.maxDepth
+				);
+
+				JRect& scissorRect = shadowMapAtlasRects.at(0);
+				passEncoder.SetScissorRect(
+					static_cast<uint32_t>(scissorRect.left), static_cast<uint32_t>(scissorRect.top),
+					static_cast<uint32_t>(scissorRect.right), static_cast<uint32_t>(scissorRect.bottom)
+				);
+				renderScene(0);
+			}
+			},
+			{ LT_Point, [&]()
+			{
+				for (unsigned int i = 0; i < 6; i++)
+				{
+					// commandList->RSSetViewports(1, &shadowMapViewport.at(i));
+					// commandList->RSSetScissorRects(1, &shadowMapScissorRect.at(i));
+					// renderScene(i);
+				}
+			}
+			}
+		};
+
+		LightTypePass.at(lightType())();
+
+		/*
+		auto& scene = GetSceneUnit(unit);
+		auto& commandList = scene->GetCommandList();
+		auto& smPass = shadowMapRenderPass;
+
+
 		smPass->Pass(unit, [&](SceneUnitId unit)
 			{
-				std::unordered_map<LightType, std::function<void()>> LightTypePass =
-				{
-					{ LT_Directional, [&]()
-					{
-						for (unsigned int i = 0; i < (ARRAYSIZE(cascadePartitionsZeroToOne) - 1ULL); i++)
-						{
-							commandList->RSSetViewports(1, &shadowMapViewport.at(i));
-							commandList->RSSetScissorRects(1, &shadowMapScissorRect.at(i));
-							renderScene(i);
-						}
-					}
-					},
-					{ LT_Spot, [&]()
-					{
-						renderScene(0);
-					}
-					},
-					{ LT_Point, [&]()
-					{
-						for (unsigned int i = 0; i < 6; i++)
-						{
-							commandList->RSSetViewports(1, &shadowMapViewport.at(i));
-							commandList->RSSetScissorRects(1, &shadowMapScissorRect.at(i));
-							renderScene(i);
-						}
-					}
-					}
-				};
 
-				LightTypePass.at(lightType())();
 			}
 		);
+		*/
 	}
 
+	/*
 	void CreateShadowMapResources(SceneUnitId unit)
 	{
 		for (UINT i = 0; i < MaxLights; i++)
@@ -804,7 +1113,9 @@ namespace Scene
 			AllocCSUDescriptor(shadowMapSrvCpuDescriptorHandle[unit][i], shadowMapSrvGpuDescriptorHandle[unit][i]);
 		}
 	}
+	*/
 
+	/*
 	void DestroyShadowMapResources(SceneUnitId unit)
 	{
 		for (UINT i = 0; i < MaxLights; i++)
@@ -812,17 +1123,23 @@ namespace Scene
 			FreeCSUDescriptor(shadowMapSrvCpuDescriptorHandle[unit][i], shadowMapSrvGpuDescriptorHandle[unit][i]);
 		}
 	}
+	*/
 
+	/*
 	void AllocShadowMapSlot(SceneUnitId unit, unsigned int slot)
 	{
 		usedShadowMapSlots[unit].insert(slot);
 	}
+	*/
 
+	/*
 	void FreeShadowMapSlot(SceneUnitId unit, unsigned int slot)
 	{
 		usedShadowMapSlots[unit].erase(slot);
 	}
+	*/
 
+	/*
 	unsigned int GetNextAvailableShadowMapSlot(SceneUnitId unit)
 	{
 		for (unsigned int i = 0; i < MaxLights; i++)
@@ -833,14 +1150,19 @@ namespace Scene
 		assert(MaxLights != MaxLights);
 		return 0xFFFFFFFF;
 	}
+	*/
 
+	/*
 	CD3DX12_GPU_DESCRIPTOR_HANDLE GetShadowMapGpuDescriptorHandleStart(SceneUnitId unit)
 	{
 		return shadowMapSrvGpuDescriptorHandle[unit][0];
 	}
+	*/
 
+	/*
 	CD3DX12_GPU_DESCRIPTOR_HANDLE GetShadowMapGpuDescriptorHandle(SceneUnitId unit, unsigned int index)
 	{
 		return shadowMapSrvGpuDescriptorHandle[unit][index];
 	}
+	*/
 }

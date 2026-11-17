@@ -109,6 +109,7 @@ namespace Scene {
 #include "CameraAtt.h"
 #include <JEnd.h>
 
+		static std::string GetControllerName() { return "camera"; }
 		DEF_STRING2FLAGS_FUNC(Camera, Controller);
 
 		Camera(nlohmann::json& json);
@@ -167,7 +168,7 @@ namespace Scene {
 		bool ResolvesToSwapChain();
 		bool RenderReady();
 		void RenderReady(bool value);
-		void Render();
+		void Render(wgpu::CommandEncoder& encoder);
 
 		//Bounding Frustum
 		void CalculateBoundingFrustum();
@@ -192,16 +193,16 @@ namespace Scene {
 
 		//Lighting
 		void CreateLightsUniformBuffer();
-		// void DestroyLightsConstantsBuffer();
-		// ConstantsBufferID GetLightsConstantsBuffer() const { return lightsCB; }
+		void DestroyLightsUniformBuffer();
+		UniformBufferID GetLightsUniformBuffer() const { return lightsUb; }
 		void WriteLightsUniformBuffer(unsigned int frame);
 
-		// //ShadowMaps
-		// void CreateShadowMapsConstantsBuffer();
-		// void DestroyShadowMapsConstantsBuffer();
-		// ConstantsBufferID GetShadowMapsConstantsBuffer() const { return shadowMapsCB; }
-		// void WriteShadowMapsConstantsBuffer(unsigned int frame);
-		// bool SceneHasShadowMaps() const { return !lightsWithShadowMaps.empty(); }
+		//ShadowMaps
+		void CreateShadowMapsUniformBuffer();
+		void DestroyShadowMapsUniformBuffer();
+		UniformBufferID GetShadowMapsUniformBuffer() const { return shadowMapsUb; }
+		void WriteShadowMapsUniformBuffer(unsigned int frame);
+		bool SceneHasShadowMaps() const { return !lightsWithShadowMaps.empty(); }
 
 		//IBL
 		TextureUsageInstanceMap iblTextures;
@@ -241,7 +242,7 @@ namespace Scene {
 		UniformBufferID lightsUb;
 		std::vector<LightID> lights;
 		//lights shadowmaps
-		// ConstantsBufferID shadowMapsCB;
+		UniformBufferID shadowMapsUb;
 		std::set<LightID> lightsWithShadowMaps;
 		//projection
 		CameraProjections::Perspective perspectiveProjection;

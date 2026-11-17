@@ -12,22 +12,17 @@ namespace DeviceUtils
 		std::string name;
 		unsigned int width;
 		unsigned int height;
-		// D3D12_VIEWPORT screenViewport;
-		// D3D12_RECT scissorRect;
-		// DeviceUtils::DescriptorHeap* rtvDescriptorHeap;
-		// std::vector<CComPtr<ID3D12Resource>> renderTargets;
+		JViewport screenViewport;
+		JRect scissorRect;
 
-		// DXGI_FORMAT depthStencilFormat;
 		wgpu::TextureFormat depthStencilFormat;
 		wgpu::Texture depthTexture;
 		wgpu::TextureView depthTextureView;
-		// CComPtr<ID3D12DescriptorHeap> depthStencilViewDescriptorHeap;
-		// CComPtr<ID3D12Resource> depthStencilTexture;
 
-		void Pass(SceneUnitId unit, std::function<void(SceneUnitId, wgpu::RenderPassEncoder&)> renderCallback, bool clearRTV = true, XMVECTORF32 clearColor = DirectX::Colors::Black);
+		void Pass(SceneUnitId unit, wgpu::CommandEncoder& encoder, std::function<void(SceneUnitId, wgpu::RenderPassEncoder&)> renderCallback, bool clearRTV = true, XMVECTORF32 clearColor = DirectX::Colors::Black);
 		wgpu::RenderPassEncoder BeginRenderPass(SceneUnitId unit, wgpu::SurfaceTexture surfaceTexture, wgpu::CommandEncoder& encoder, bool clearRTV = true, XMVECTORF32 clearColor = DirectX::Colors::Black);
 		// void CopyFromRenderToTexture(SceneUnitId unit, JUUID RenderToTextureID);
-		void EndRenderPass(SceneUnitId unit, wgpu::CommandEncoder& encoder, wgpu::RenderPassEncoder &pass);
+		void EndRenderPass(SceneUnitId unit, wgpu::RenderPassEncoder &pass);
 		// void ReleaseResources();
 		// void Resize(unsigned int width, unsigned int height);
 	};

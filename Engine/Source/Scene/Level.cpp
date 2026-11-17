@@ -5,6 +5,7 @@
 #include <SceneUnit.h>
 #include <fstream>
 #include <SceneObject.h>
+#include <Light/ShadowMap.h>
 // #include <Physics.h>
 // #include <Yaml2Json.h>
 #if defined(_EDITOR)
@@ -12,17 +13,6 @@
 #include <DefaultLevel.h>
 // #include <BootLevel/BootLevel.h>
 
-// namespace Editor {
-// 	void MarkScenePanelAssetsAsDirty();
-// 	extern void CreateSceneUnitBoundingBox(SceneUnitId id);
-// 	extern void CreateSceneUnitBillboards(SceneUnitId id);
-// 	extern void CreateRegisteredBillboards(SceneUnitId id);
-	// extern void CreateSceneUnitEditorIndependentCamera(SceneUnitId id);
-	// extern void CopySceneUnitEditorCameraRenderPasses(SceneUnitId id);
-// 	extern void CreatePickingPass(SceneUnitId id);
-// 	extern void CreateSceneUnitPhysicsController(SceneUnitId id);
-// 	extern void SwitchToSceneUnitEditorCamera(SceneUnitId id);
-// }
 #endif
 
 namespace Scene
@@ -139,6 +129,7 @@ namespace Scene::Level
 // #endif
 
 		MapControllers(id);
+		CreateLightsShadowMaps(id);
 		BindSceneObjects(id);
 
 // 		if (initPhysX)

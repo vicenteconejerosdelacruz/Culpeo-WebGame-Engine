@@ -63,6 +63,7 @@ namespace Templates
 		inline static const std::string roughnessMap = "roughnessMap";
 		inline static const std::string metallicMap = "metallicMap";
 		inline static const std::string aoMap = "aoMap";
+		inline static const std::string shadowMapsTexture = "shadowMapsTexture";
 		inline static const std::string emissiveMap = "emissiveMap";
 		inline static const std::string lightsShadowMap = "lightsShadowMap";
 		inline static const std::string iblIrradiance = "iblIrradiance";
@@ -128,6 +129,7 @@ namespace Templates
 		// TextureInstance(CComPtr<ID3D12GraphicsCommandList2>& commandList, JUUID uuid, unsigned int startFrame);
 #endif
 		TextureInstance(JUUID uuid) { assert(!!!"do not use"); }
+		TextureInstance(wgpu::Texture texture, wgpu::TextureView view);
 		TextureInstance(SceneUnitId id, JUUID uuid);
 		TextureInstance(SceneUnitId id, JUUID uuid, unsigned int startFrame);
 		~TextureInstance() {}

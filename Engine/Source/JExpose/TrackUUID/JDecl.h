@@ -15,12 +15,14 @@
 #define JEXPOSE_VECTOR_OBJECT(TYPE, ATT,INITIAL,JEDVALUETYPE,UPDATEMASK,REQUIREDTOCREATE)
 #define JEXPOSE_FLAG(ATT, INITIAL, GETFLAGSVALUESFUNCTION,UPDATEMASK,REQUIREDTOCREATE)
 #define JPREVIEW(NAME,JEDVALUETYPE)
+//std::set<JUUID>& Get##NAME(SceneUnitId id);
 #define JTRACKUUID(CLASS,NAME,LIMIT,COND) \
 	size_t GetCountFrom##NAME(SceneUnitId id);\
-	std::set<JUUID>& Get##NAME(SceneUnitId id);\
+	std::set<CLASS##ID> Get##NAME(SceneUnitId id);\
 	CLASS* GetFrom##NAME(SceneUnitId id, JUUID uuid);\
 	std::vector<JNAME> GetNamesFrom##NAME(SceneUnitId id);\
 	std::vector<JUUIDName> GetUUIDNamesFrom##NAME(SceneUnitId id);\
+	bool Contains##Name(SceneUnitId id, JUUID uuid);\
 	void Insert##CLASS##Into##NAME(SceneUnitId id, JUUID uuid);\
 	void Erase##CLASS##From##NAME(SceneUnitId id, JUUID uuid);\
 /*

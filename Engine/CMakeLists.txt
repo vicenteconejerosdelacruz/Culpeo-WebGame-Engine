@@ -94,6 +94,8 @@ add_executable(CulpeoEngine
     "Source/Renderer/DeviceUtils/RenderPass/RenderToTexturePass.cpp"
     "Source/Renderer/DeviceUtils/RenderPass/SwapChainPass.h"
     "Source/Renderer/DeviceUtils/RenderPass/SwapChainPass.cpp"
+    "Source/Renderer/DeviceUtils/RenderToTexture/RenderToTexture.h"
+    "Source/Renderer/DeviceUtils/RenderToTexture/RenderToTexture.cpp"
     "Source/Renderer/DeviceUtils/VertexBuffer/VertexBuffer.h"
     "Source/Renderer/DeviceUtils/VertexBuffer/VertexBuffer.cpp"
     "Source/Renderer/DeviceUtils/UniformBuffer/UniformBuffer.h"
@@ -117,6 +119,8 @@ add_executable(CulpeoEngine
     "Source/Scene/Light/Light.h"
     "Source/Scene/Light/LightAtt.h"
     "Source/Scene/Light/Light.cpp"
+    "Source/Scene/Light/ShadowMap.h"
+    "Source/Scene/Light/ShadowMap.cpp"
     "Source/Scene/Camera/Camera.h"
     "Source/Scene/Camera/CameraAtt.h"
     "Source/Scene/Camera/Camera.cpp"
@@ -255,61 +259,50 @@ else()
 endif()
 
 # 5. Configuración específica para WebAssembly (Emscripten)
-if(EMSCRIPTEN)
-    target_link_libraries(CulpeoEngine PRIVATE 
-        # Dawn / WebGPU
-        emdawnwebgpu_cpp 
-        webgpu_glfw 
+target_link_libraries(CulpeoEngine PRIVATE 
+    # Dawn / WebGPU
+    emdawnwebgpu_cpp 
+    webgpu_glfw 
 
-        # Assimp, yaml-cpp y json (Usan el directorio estándar según Debug/Release)
-        "${SDK_BUILD_DIR_STANDARD}/lib/${LIB_SUBDIR_STANDARD}/${ASSIMP_LIB_NAME}"
-        #"${SDK_BUILD_DIR_STANDARD}/lib/${LIB_SUBDIR_STANDARD}/${YAMLCPP_LIB_NAME}"
-        "${SDK_BUILD_DIR_YAMLCPP}/lib/Release/${YAMLCPP_LIB_NAME}"
-        nlohmann_json::nlohmann_json
+    # Assimp, yaml-cpp y json (Usan el directorio estándar según Debug/Release)
+    "${SDK_BUILD_DIR_STANDARD}/lib/${LIB_SUBDIR_STANDARD}/${ASSIMP_LIB_NAME}"
+    #"${SDK_BUILD_DIR_STANDARD}/lib/${LIB_SUBDIR_STANDARD}/${YAMLCPP_LIB_NAME}"
+    "${SDK_BUILD_DIR_YAMLCPP}/lib/Release/${YAMLCPP_LIB_NAME}"
+    nlohmann_json::nlohmann_json
 
-        # PhysX (Con rutas profundas UNKNOWN, subcarpeta dinámica y sufijo _static)
-        "${SDK_BUILD_DIR_PHYSX}/physx_lib/${LIB_SUBDIR_PHYSX}/bin/UNKNOWN/${PHYSX_BIN_SUBDIR}/libPhysXFoundation_static.a"
-        "${SDK_BUILD_DIR_PHYSX}/physx_lib/${LIB_SUBDIR_PHYSX}/bin/UNKNOWN/${PHYSX_BIN_SUBDIR}/libPhysXCommon_static.a"
-        "${SDK_BUILD_DIR_PHYSX}/physx_lib/${LIB_SUBDIR_PHYSX}/bin/UNKNOWN/${PHYSX_BIN_SUBDIR}/libPhysX_static.a"
-        "${SDK_BUILD_DIR_PHYSX}/physx_lib/${LIB_SUBDIR_PHYSX}/bin/UNKNOWN/${PHYSX_BIN_SUBDIR}/libPhysXCooking_static.a"
-        "${SDK_BUILD_DIR_PHYSX}/physx_lib/${LIB_SUBDIR_PHYSX}/bin/UNKNOWN/${PHYSX_BIN_SUBDIR}/libPhysXExtensions_static.a"
-    )
+    # PhysX (Con rutas profundas UNKNOWN, subcarpeta dinámica y sufijo _static)
+    "${SDK_BUILD_DIR_PHYSX}/physx_lib/${LIB_SUBDIR_PHYSX}/bin/UNKNOWN/${PHYSX_BIN_SUBDIR}/libPhysXFoundation_static.a"
+    "${SDK_BUILD_DIR_PHYSX}/physx_lib/${LIB_SUBDIR_PHYSX}/bin/UNKNOWN/${PHYSX_BIN_SUBDIR}/libPhysXCommon_static.a"
+    "${SDK_BUILD_DIR_PHYSX}/physx_lib/${LIB_SUBDIR_PHYSX}/bin/UNKNOWN/${PHYSX_BIN_SUBDIR}/libPhysX_static.a"
+    "${SDK_BUILD_DIR_PHYSX}/physx_lib/${LIB_SUBDIR_PHYSX}/bin/UNKNOWN/${PHYSX_BIN_SUBDIR}/libPhysXCooking_static.a"
+    "${SDK_BUILD_DIR_PHYSX}/physx_lib/${LIB_SUBDIR_PHYSX}/bin/UNKNOWN/${PHYSX_BIN_SUBDIR}/libPhysXExtensions_static.a"
+)
 
-    # Flags condicionales según si es Editor o Debug puro
-    if(CULPEO_CONFIG MATCHES "Editor")
-        target_compile_definitions(CulpeoEngine PRIVATE "_EDITOR")
-    endif()
-
-    target_compile_options(CulpeoEngine PRIVATE
-        -msimd128
-        -pthread
-    )
-
-    target_link_options(CulpeoEngine PRIVATE 
-        -msimd128
-        $<$<CONFIG:Debug>:-g3>
-        $<$<CONFIG:Debug>:-sASSERTIONS=2>
-        -pthread
-        "-sPTHREAD_POOL_SIZE=4"
-        "-sFETCH=1"
-        "-sASYNCIFY=1" 
-        "-sUSE_GLFW=3" 
-        "-sALLOW_MEMORY_GROWTH=1"
-        "-sGROWABLE_ARRAYBUFFERS=2"
-    )
-else()
-    # Entorno nativo (si aplica)
-    target_link_libraries(CulpeoEngine PRIVATE 
-        webgpu_dawn 
-        webgpu_glfw 
-        glfw 
-        assimp
-        yaml-cpp
-        nlohmann_json::nlohmann_json
-        PhysXFoundation
-        PhysXCommon
-        PhysX
-        PhysXCooking
-        PhysXExtensions
-    )
+# Flags condicionales según si es Editor o Debug puro
+if(CULPEO_CONFIG MATCHES "Editor")
+    target_compile_definitions(CulpeoEngine PRIVATE "_EDITOR")
 endif()
+
+target_compile_options(CulpeoEngine PRIVATE
+    -msimd128
+    -pthread
+)
+
+target_link_options(CulpeoEngine PRIVATE 
+    -msimd128
+    $<$<CONFIG:Debug>:-g3>
+    $<$<CONFIG:Debug>:-sASSERTIONS=2>
+    $<$<CONFIG:Debug>:-sSAFE_HEAP=2>
+    $<$<CONFIG:Debug>:-sSTACK_OVERFLOW_CHECK=2>
+    $<$<CONFIG:Editor_Debug>:-g3>
+    $<$<CONFIG:Editor_Debug>:-sASSERTIONS=2>
+    $<$<CONFIG:Editor_Debug>:-sSAFE_HEAP=2>
+    $<$<CONFIG:Editor_Debug>:-sSTACK_OVERFLOW_CHECK=2>
+    -pthread
+    "-sPTHREAD_POOL_SIZE=4"
+    "-sFETCH=1"
+    "-sASYNCIFY=1" 
+    "-sUSE_GLFW=3" 
+    "-sALLOW_MEMORY_GROWTH=1"
+    "-sGROWABLE_ARRAYBUFFERS=2"
+)

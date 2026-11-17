@@ -86,7 +86,7 @@ namespace Templates {
   uuid: 5af4ba59-a09c-41ef-bc1f-13a51fc68439
 - name: Grid_ps
   mappedValues:
-    - value: [1.0, 0.0, 1.0]
+    - value: [0.502, 0.0, 0.502]
       variable: baseColor
       variableType: RGB
     - value: 1024.0
@@ -97,12 +97,12 @@ namespace Templates {
   type: PIXEL_SHADER
   uuid: 5929c8f6-e9b7-4680-8447-a430b5accdbf
 - name: ShadowMap_vs
-  path: ShadowMap.hlsl
+  path: ShadowMap.wgsl
   systemCreated: true
   type: VERTEX_SHADER
   uuid: 0069d1e9-45b0-4fd3-a28f-1f7508503a91
 - name: ShadowMap_ps
-  path: ShadowMap.hlsl
+  path: ShadowMap.wgsl
   systemCreated: true
   type: PIXEL_SHADER
   uuid: ed41913d-1a28-40ce-9c92-07549714f367

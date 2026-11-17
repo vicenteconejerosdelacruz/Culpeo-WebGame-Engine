@@ -86,6 +86,9 @@ void JRenderer::ConfigureSurface(uint32_t width, uint32_t height) {
     surface.GetCapabilities(adapter, &capabilities);
     format = capabilities.formats[0];
 
+    screenViewport = { 0.0f, 0.0f, static_cast<float>(width), static_cast<float>(height), 0.0f, 1.0f };
+	scissorRect = {0, 0, static_cast<long>(width), static_cast<long>(height) };
+
     wgpu::SurfaceConfiguration config{.device = device,
                                       .format = format,
                                       .width = width,
@@ -99,7 +102,7 @@ void JRenderer::ConfigureSurface(uint32_t width, uint32_t height) {
 void JRenderer::CreateSwapChainPass()
 {
 	using namespace Templates;
-	swapChainPass = CreateRenderPassInstance(CameraID(), GetRenderPassUUIDByName("simplePass"), 0);
+	swapChainPass = CreateRenderPassInstance(0ULL, CameraID(), GetRenderPassUUIDByName("simplePass"), 0);
 }
 
 unsigned int JRenderer::GetBackBufferIndex()

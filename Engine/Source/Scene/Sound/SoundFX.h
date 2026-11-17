@@ -54,6 +54,7 @@ namespace Scene
 #include "SoundFXAtt.h"
 #include <JEnd.h>
 
+		static std::string GetControllerName() { return "soundfx"; }
 		DEF_STRING2FLAGS_FUNC(SoundFX, Controller);
 
 		SoundFX(nlohmann::json& json);

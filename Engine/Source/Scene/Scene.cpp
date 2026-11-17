@@ -5,6 +5,7 @@
 // #include <DeviceUtils/ConstantsBuffer/ConstantsBuffer.h>
 #include <Level.h>
 #include <Camera/Camera.h>
+#include <Light/Light.h>
 #include <Renderer.h>
 // #include <unordered_map>
 // #include <Application.h>
@@ -778,8 +779,6 @@ namespace Scene
 
 	void WriteUniformBuffers(SceneUnitId id)
 	{
-// 		auto& scene = GetSceneUnit(id);
-// 		unsigned int frame = scene->Frame();
 		unsigned int frame = renderer->GetBackBufferIndex();
 
  		for (RenderableID r : GetRenderables(id))
@@ -788,94 +787,121 @@ namespace Scene
 
 			r->WriteUniformBuffer(renderer->GetBackBufferIndex());
 			r->WriteAnimationUniformBuffer(renderer->GetBackBufferIndex());
-// 			RenderableID r = MAKESUUUID(id, uuid);
-// 			if (!RenderableSceneObjectExist(r) || !r->RenderReady()) continue;
-
-// 			r->WriteAnimationConstantsBuffer(frame);
-// 			r->WriteConstantsBuffer(frame);
  		}
 
 		//write the constants buffers of the cameras which renders shadow maps
 		for (CameraID c : GetCameras(id))
-// 		{
-// 			CameraID c = MAKESUUUID(id, uuid);
-// 			if (!c->RenderReady() || !c->shadowMapLight().empty()) continue;
-
+		{
 			c->WriteLightsUniformBuffer(frame);
-// 			c->WriteShadowMapsConstantsBuffer(frame);
-// 		}
+			c->WriteShadowMapsUniformBuffer(frame);
+		}
+		WriteAtlasUniformBuffer(id, frame);
 	}
 
-// 	void RenderSceneShadowMaps(SceneUnitId id)
-// 	{
-// 		auto& commandList = GetSceneUnit(id)->GetCommandList();
-
-// 		for (JUUID uuid : GetLights(id))
-// 		{
-// 			LightID l = MAKESUUUID(id, uuid);
-
-// 			if (!l->RenderReady() || !l->hasShadowMaps()) continue;
-
-// 			auto renderSceneShadowMap = [&](unsigned int cameraIndex)
-// 				{
-// 					auto& camera = l->shadowMapCameras.at(cameraIndex);
-// 					auto& rp = camera->renderPassesUUID.at(0);
-// 					for (RenderableID r : camera->renderables)
-// 					{
-// 						if (r->castShadows())
-// 						{
-// 							r->Render(id, rp, camera);
-// 						}
-// 					}
-// 				};
-
-// #if defined(_DEVELOPMENT)
-// 			{
-// 				std::string shadowMapEvent = "ShadowMap:" + l->name();
-// 				PIXScopedEvent(commandList.p, 0, nostd::StringToWString(shadowMapEvent).c_str());
-// #endif
-
-// 				l->RenderShadowMap(renderSceneShadowMap);
-
-// #if defined(_DEVELOPMENT)
-// 			}
-// #endif
-
-// #if defined(_EDITOR)
-// 				if (l->shadowMapMinMaxChainRenderPass.empty() || l->destroySMChain) continue;
-
-// #if defined(_DEVELOPMENT)
-// 				{
-// 					std::string shadowMapMinMaxEvent = "ShadowMapMinMaxChain:" + l->name();
-// 					PIXScopedEvent(commandList.p, 0, nostd::StringToWString(shadowMapMinMaxEvent).c_str());
-// #endif
-
-// 					l->RenderShadowMapMinMaxChain();
-
-// #if defined(_DEVELOPMENT)
-// 				}
-// #endif
-
-// #endif
-// 		}
-// 	}
-
-	void RenderSceneCameras(SceneUnitId id)
+	void RenderSceneShadowMaps(SceneUnitId id, wgpu::CommandEncoder& encoder)
 	{
-		auto cameras(GetCameras(id));
+		RenderPassInstanceID rp = GetShadowMapAtlasRenderPass(id);
+		if(!rp) return;
+
+		auto drawAtlas = [rp](SceneUnitId id, wgpu::RenderPassEncoder& passEncoder)
+		{
+			// std::cout << "drawAtlas()" << std::endl;
+			for(LightID l : GetLights(id))
+			{
+				if(!l->hasShadowMaps()) continue;
+
+				// std::cout << "light:" << l->sceneObject->name() << std::endl;
+
+				auto renderSceneShadowMap = [&](unsigned int cameraIndex)
+				{
+					auto& camera = l->shadowMapCameras.at(cameraIndex);
+					// std::cout << "camera->renderables.size()==" << camera->renderables.size() << std::endl;
+					for (RenderableID r : camera->renderables)
+					{
+						// std::cout << "renderable " << r->sceneObject->name() << " castShadows:" << r->castShadows() << std::endl;
+						if (r->castShadows())
+						{
+							r->Render(id, passEncoder, camera->renderPassesUUID.at(0), camera);
+						}
+					}
+				};
+
+				l->RenderShadowMap(renderSceneShadowMap, passEncoder);
+			}
+		};
+
+		rp->Pass(id, encoder, drawAtlas);
+
+		/*
+		auto& commandList = GetSceneUnit(id)->GetCommandList();
+
+		for (JUUID uuid : GetLights(id))
+		{
+			LightID l = MAKESUUUID(id, uuid);
+
+			if (!l->RenderReady() || !l->hasShadowMaps()) continue;
+
+			auto renderSceneShadowMap = [&](unsigned int cameraIndex)
+				{
+					auto& camera = l->shadowMapCameras.at(cameraIndex);
+					auto& rp = camera->renderPassesUUID.at(0);
+					for (RenderableID r : camera->renderables)
+					{
+						if (r->castShadows())
+						{
+							r->Render(id, rp, camera);
+						}
+					}
+				};
+
+#if defined(_DEVELOPMENT)
+			{
+				std::string shadowMapEvent = "ShadowMap:" + l->name();
+				PIXScopedEvent(commandList.p, 0, nostd::StringToWString(shadowMapEvent).c_str());
+#endif
+
+				l->RenderShadowMap(renderSceneShadowMap);
+
+#if defined(_DEVELOPMENT)
+			}
+#endif
+
+#if defined(_EDITOR)
+				if (l->shadowMapMinMaxChainRenderPass.empty() || l->destroySMChain) continue;
+
+#if defined(_DEVELOPMENT)
+				{
+					std::string shadowMapMinMaxEvent = "ShadowMapMinMaxChain:" + l->name();
+					PIXScopedEvent(commandList.p, 0, nostd::StringToWString(shadowMapMinMaxEvent).c_str());
+#endif
+
+					l->RenderShadowMapMinMaxChain();
+
+#if defined(_DEVELOPMENT)
+				}
+#endif
+
+#endif
+		}
+		*/
+	}
+
+	void RenderSceneCameras(SceneUnitId id, wgpu::CommandEncoder& encoder)
+	{
+		auto cameras = GetCameras(id);
+
 		//get all the available cameras and start filtering thing we don't want to render
 		for (auto it = cameras.begin(); it != cameras.end();)
 		{
-			JUUID uuid = *it;
 			//filter out cameras which doesn't exists
-			if (!ControllerExists(uuid))
+			if (!ControllerExists((*it)->uuid()))
 			{
 				it = cameras.erase(it);
 				continue;
 			}
 
 			//filter out cameras used to render shadow maps
- 			CameraID cam(uuid);
+ 			CameraID cam = *it;
 			if (!cam->RenderReady() || !cam->shadowMapLight().empty())
 			{
 				it = cameras.erase(it);
@@ -885,11 +911,9 @@ namespace Scene
 		}
 
 		//create a vector of cameras rendering to rtt's
-		std::vector<JUUID> nonSwapChainCams;
-		std::copy_if(cameras.begin(), cameras.end(), std::back_inserter(nonSwapChainCams), [&](JUUID uuid)
+		std::vector<CameraID> nonSwapChainCams;
+		std::copy_if(cameras.begin(), cameras.end(), std::back_inserter(nonSwapChainCams), [&](CameraID cam)
 			{
-				CameraID cam(uuid);
-				//we skip swap chain cams
 				if (cam->useSwapChain()) return false;
 				//we skip cameras which resolves to the swapchain
 				if (cam->renderPassesUUID.size() > 0ULL && cam->renderPassesUUID.back()->type == RenderPassType_SwapChainPass) return false;
@@ -900,16 +924,14 @@ namespace Scene
 // 		auto& commandList = GetSceneUnit(id)->GetCommandList();
 
 // 		//render non swapchain buffer cameras(rtt stuff)
-		for (auto& uuid : nonSwapChainCams)
+		for (auto& cam : nonSwapChainCams)
 		{
-			CameraID cam(uuid);
-			cam->Render();
+			cam->Render(encoder);
 		}
 
 		//check if there is any camera with any render pass resolving to the swapchain
-		bool resolvedToSwapchain = std::any_of(nonSwapChainCams.begin(), nonSwapChainCams.end(), [&](JUUID uuid)
+		bool resolvedToSwapchain = std::any_of(nonSwapChainCams.begin(), nonSwapChainCams.end(), [&](CameraID cam)
 			{
-				CameraID cam(uuid);
 				return std::any_of(cam->renderPassesUUID.begin(), cam->renderPassesUUID.end(), [](RenderPassInstanceID& pass)
 					{
 						return pass->renderCallbackOverride == RenderPassRenderCallbackOverride_Resolve;
@@ -921,9 +943,8 @@ namespace Scene
 		//if there are cameras resolving to swapchain but there was nothing already resolving to one. we render with the swapchain cameras
 		if (GetCountFromSwapChainCameras(id) > 0ULL && !resolvedToSwapchain)
 		{
-			JUUID camUUID = *GetSwapChainCameras(id).begin();
-			CameraID cam(camUUID);
-			cam->Render();
+			CameraID cam(*GetSwapChainCameras(id).begin());
+			cam->Render(encoder);
 		}
 	}
 

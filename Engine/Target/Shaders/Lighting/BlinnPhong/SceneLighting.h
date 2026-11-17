@@ -3,21 +3,96 @@ fn DistanceAttenuation(distance: f32, attenuation: vec3<f32>) -> f32 {
     return dot(vec3<f32>(1.0, distance, distance * distance), attenuation);
 }
 
-// --- PLACEHOLDERS DE SOMBRAS (Se rellenarán más adelante) ---
-fn ComputeShadowDirectional(lightIndex: u32, worldPos: vec3<f32>) -> f32 {
-    // TODO: Implementar lógica de cascadas de sombras direccionales
-    return 1.0;
+#ifdef _HAS_SHADOWMAPS_TEXTURES
+fn ComputeShadowDirectional(worldPos: vec3<f32>, shadowIndex:u32) -> f32 {
+	
+	var shadowMapViewProjection = array<mat4x4<f32>, 3>(
+		shadowMaps.atts0[shadowIndex],//Near		
+		shadowMaps.atts1[shadowIndex],//Middle	
+		shadowMaps.atts2[shadowIndex] //Far
+	);
+	
+	var cascadePlaneDistances = array<f32, 3>(
+		shadowMaps.atts3[shadowIndex][0][0],//Near
+		shadowMaps.atts3[shadowIndex][0][1],//Middle		  
+		shadowMaps.atts3[shadowIndex][0][2] //Far
+	);
+	
+	let maxCascades = 3;
+
+	let viewPos = camera.view * vec4<f32>(worldPos, 1.0f);
+	let depthValue = abs(viewPos.z);
+
+	var layer: i32 = -1;
+	for (var i = 0; i < maxCascades; i = i + 1)
+	{
+		if (depthValue < cascadePlaneDistances[i])
+		{
+			layer = i;
+			break;
+		}
+	}
+	
+	//too far don't shadow
+	if (layer == -1)
+	{
+		return 1.0;
+	}
+	
+	
+	let layerIdx = u32(layer);
+	
+	var shadowMapCoords = shadowMapViewProjection[layerIdx] * vec4<f32>(worldPos, 1.0f);
+	shadowMapCoords.x = 0.5f + 0.5f * shadowMapCoords.x / shadowMapCoords.w;
+	shadowMapCoords.y = 0.5f - 0.5f * shadowMapCoords.y / shadowMapCoords.w;
+	shadowMapCoords.z /= shadowMapCoords.w;
+
+	if (shadowMapCoords.x < 0.0f || shadowMapCoords.x>1.0f || shadowMapCoords.y < 0.0f || shadowMapCoords.y > 1.0f)
+	{
+		return 1.0;
+	}
+
+	//readjust using the atlas normalized rect	
+	let atlasLayer = u32(layer + 1);
+	let left = shadowMaps.atts7[shadowIndex][atlasLayer][0];
+	let top = shadowMaps.atts7[shadowIndex][atlasLayer][1];
+	let right = shadowMaps.atts7[shadowIndex][atlasLayer][2];
+	let bottom = shadowMaps.atts7[shadowIndex][atlasLayer][3];
+	
+	//shadowMapCoords.x*=(right-left);
+	shadowMapCoords.x*=right;
+	shadowMapCoords.x+=left;
+	//shadowMapCoords.y*=(bottom-top);
+	shadowMapCoords.y*=bottom;
+	shadowMapCoords.y+=top;
+	
+	if (shadowMapCoords.x < 0.0f || shadowMapCoords.x>1.0f || shadowMapCoords.y < 0.0f || shadowMapCoords.y > 1.0f)
+	{
+		return 1.0;
+	}
+	
+	let zBias = shadowMaps.atts7[shadowIndex][0][0];
+	let biasedReferenceDepth = shadowMapCoords.z - zBias;
+	let shadowValue = textureSampleCompareLevel(
+        shadowMapsTexture, 
+        shadowSampler, 
+        shadowMapCoords.xy, 
+        biasedReferenceDepth
+    );
+	
+    return shadowValue;
 }
 
-fn ComputeShadowSpot(lightIndex: u32, worldPos: vec3<f32>) -> f32 {
+fn ComputeShadowSpot(worldPos: vec3<f32>, shadowIndex:u32) -> f32 {
     // TODO: Implementar lógica de sombras para luces spot
     return 1.0;
 }
 
-fn ComputeShadowPoint(lightIndex: u32, worldPos: vec3<f32>) -> f32 {
+fn ComputeShadowPoint(worldPos: vec3<f32>, shadowIndex:u32) -> f32 {
     // TODO: Implementar lógica de sombras omnidireccionales (cubemap) para point lights
     return 1.0;
 }
+#endif
 
 // --- 1. AMBIENT ---
 fn ComputeAmbient(lightIndex: u32, outDiffuse: ptr<function, vec3<f32>>, outSpecular: ptr<function, vec3<f32>>) {
@@ -106,7 +181,7 @@ fn SceneLighting(
     var accumSpecular = vec3<f32>(0.0);
 	
 	let lightCount = min(lights.numLights, 100u);
-	
+	var shadowIndex = u32(0);
     for (var i = 0u; i < lightCount; i = i + 1u) {
         var diffuseLightContribution = vec3<f32>(0.0);
         var specularLightContribution = vec3<f32>(0.0);
@@ -119,23 +194,32 @@ fn SceneLighting(
 			}
             case 1u: { // DIRECTIONAL
                 ComputeDirectional(i, normal, viewDir, specularExponent, &diffuseLightContribution, &specularLightContribution);
-                //if (light.hasShadowMap == 1u) {
-                //    shadowMapFactor = ComputeShadowDirectional(light, worldPos);
-                //}
+				#ifdef _HAS_SHADOWMAPS_TEXTURES
+                if (lights.hasShadowMap[i] == 1u) {
+					shadowMapFactor = ComputeShadowDirectional(worldPos, shadowIndex);
+					shadowIndex++;
+                }
+				#endif
 				break;
 			}
 			case 2u: { // SPOT
                 ComputeSpot(i, normal, viewDir, worldPos, specularExponent, &diffuseLightContribution, &specularLightContribution);
-                //if (light.hasShadowMap == 1u) {
-                //    shadowMapFactor = ComputeShadowSpot(light, worldPos);
-                //}
+				#ifdef _HAS_SHADOWMAPS_TEXTURES
+                if (lights.hasShadowMap[i] == 1u) {
+					shadowMapFactor = ComputeShadowSpot(worldPos, shadowIndex);
+					shadowIndex++;
+                }
+				#endif
 				break;
 			}
             case 3u: { // POINT
                 ComputePoint(i, normal, viewDir, worldPos, specularExponent, &diffuseLightContribution, &specularLightContribution);
-                //if (light.hasShadowMap == 1u) {
-                //    shadowMapFactor = ComputeShadowPoint(light, worldPos);
-                //}
+				#ifdef _HAS_SHADOWMAPS_TEXTURES
+                if (lights.hasShadowMap[i] == 1u) {
+					shadowMapFactor = ComputeShadowPoint(worldPos, shadowIndex);
+					shadowIndex++;
+                }
+				#endif
 				break;
 			}
             default: {

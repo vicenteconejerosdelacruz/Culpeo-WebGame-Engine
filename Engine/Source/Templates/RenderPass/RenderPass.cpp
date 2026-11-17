@@ -154,13 +154,13 @@ namespace Templates
 		}
 	}
 
-	RenderPassInstanceID CreateRenderPassInstance(CameraID camera, RenderPassJsonID renderPassTemplate, unsigned int renderPassIndex, unsigned int width, unsigned int height)
+	RenderPassInstanceID CreateRenderPassInstance(SceneUnitId id, CameraID camera, RenderPassJsonID renderPassTemplate, unsigned int renderPassIndex, unsigned int width, unsigned int height)
 	{
 		RenderPassInstanceID rpi = getUUID();
 		CreateRenderPassInstance(
 			renderPassTemplate(), rpi(), [&]()
 			{
-				std::unique_ptr<RenderPassInstance> instance = std::make_unique<RenderPassInstance>(camera, renderPassTemplate, rpi, renderPassIndex, width, height);
+				std::unique_ptr<RenderPassInstance> instance = std::make_unique<RenderPassInstance>(id, camera, renderPassTemplate, rpi, renderPassIndex, width, height);
 				return instance;
 			}
 		);
@@ -168,8 +168,18 @@ namespace Templates
 		return rpi;
 	}
 
-	RenderPassInstance::RenderPassInstance(CameraID camera, RenderPassJsonID renderPassTemplate, RenderPassInstanceID renderPassInstance, unsigned int renderPassIndex, unsigned int width, unsigned int height)
+	RenderPassInstanceID CloneRenderPassInstance(RenderPassInstanceID rp)
 	{
+		RenderPassInstanceID rpi = getUUID();
+		refTracker.AddRef(rpi(), [rp]{
+			return std::make_unique<RenderPassInstance>(rp);
+		});
+		return rpi;
+	}
+
+	RenderPassInstance::RenderPassInstance(SceneUnitId id, CameraID camera, RenderPassJsonID renderPassTemplate, RenderPassInstanceID renderPassInstance, unsigned int renderPassIndex, unsigned int width, unsigned int height)
+	{
+		this->unit = id;
 		this->camera = camera;
 		this->renderPassTemplate = renderPassTemplate;
 		this->renderPassInstance = renderPassInstance;
@@ -206,6 +216,23 @@ namespace Templates
 		overridePass = RenderCallbackOverriders.at(renderCallbackOverride)(camera, renderPassIndex, renderPassTemplate, renderPassInstance);
 	}
 
+	RenderPassInstance::RenderPassInstance(RenderPassInstanceID rp)
+	{
+		cloned = true;
+		renderPassIndex = rp->renderPassIndex;
+		width = rp->width;
+		height = rp->height;
+		unit = rp->unit;
+		camera = rp->camera;
+		renderPassTemplate = rp->renderPassTemplate;
+		renderPassInstance = rp->renderPassInstance;
+		type = rp->type;
+		materialOverride = rp->materialOverride;
+		renderCallbackOverride = rp->renderCallbackOverride;
+		swapChainPass = rp->swapChainPass;
+		renderToTexturePass = rp->renderToTexturePass;
+	}
+
 	void DestroyRenderPassInstance(RenderPassInstanceID renderPassInstanceID)
 	{
 		if (renderPassInstanceID.empty()) return;
@@ -226,7 +253,7 @@ namespace Templates
 		renderPassTemplatesInstances[renderPassTemplate].erase(renderPassInstance);
 	}
 
-	void RenderPassInstance::Pass(SceneUnitId unit, std::function<void(SceneUnitId, wgpu::RenderPassEncoder&)> renderCallback, bool clearRTV, XMVECTORF32 clearColor)
+	void RenderPassInstance::Pass(SceneUnitId unit, wgpu::CommandEncoder& encoder, std::function<void(SceneUnitId, wgpu::RenderPassEncoder&)> renderCallback, bool clearRTV, XMVECTORF32 clearColor)
 	{
 		if (overridePass) return overridePass->Pass(unit);
 
@@ -234,12 +261,12 @@ namespace Templates
 		{
 		case RenderPassType_RenderToTexturePass:
 		{
-			renderToTexturePass->Pass(unit, renderCallback, clearColor);
+			renderToTexturePass->Pass(unit, encoder, renderCallback, clearColor);
 		}
 		break;
 		case RenderPassType_SwapChainPass:
 		{
-			swapChainPass->Pass(unit, renderCallback, clearRTV, clearColor);
+			swapChainPass->Pass(unit, encoder, renderCallback, clearRTV, clearColor);
 		}
 		break;
 		}
@@ -370,7 +397,7 @@ namespace Templates
 		case RenderPassType_RenderToTexturePass:
 		{
 			assert(width != 0U); assert(height != 0U);
-			renderToTexturePass = DeviceUtils::CreateRenderToTexturePass(GetRenderPassName(renderPassTemplate()),
+			renderToTexturePass = DeviceUtils::CreateRenderToTexturePass(unit, GetRenderPassName(renderPassTemplate()),
 				renderPassTemplate->renderTargetFormats(), renderPassTemplate->depthStencilFormat(),
 				width, height
 			);

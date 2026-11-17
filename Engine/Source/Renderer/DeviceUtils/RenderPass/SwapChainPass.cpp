@@ -25,24 +25,13 @@ namespace DeviceUtils
 	SwapChainPassID CreateSwapChainPass(const std::string name, wgpu::TextureFormat depthStencilFormat)
 	{
 		SwapChainPassID swapChainPassId = getUUID();
-		// auto& d3dDevice = renderer->d3dDevice;
 
-		// unsigned int bufferCount = renderer->numFrames;
 		std::unique_ptr<SwapChainPass> swapChainPass = std::make_unique<SwapChainPass>();
 		swapChainPass->name = name;
-		// swapChainPass->rtvDescriptorHeap = descriptorHeap.get();
-		// nostd::VecN_push_back(bufferCount, swapChainPass->renderTargets);
-		// UpdateRenderTargetViews(d3dDevice, renderer->swapChain, descriptorHeap->descriptorHeap, swapChainPass->renderTargets.data(), bufferCount);
-		// for (unsigned int i = 0U; i < bufferCount; i++)
-		// {
-		// 	std::string passName = name + "[" + std::to_string(i) + "]";
-		// 	CCNAME_D3D12_OBJECT_N(swapChainPass->renderTargets[i], passName);
-		// 	LogCComPtrAddress(passName, swapChainPass->renderTargets[i]);
-		// }
-		// swapChainPass->screenViewport = renderer->screenViewport;
-		// swapChainPass->scissorRect = renderer->scissorRect;
-		// swapChainPass->width = static_cast<unsigned int>(abs(renderer->scissorRect.right - renderer->scissorRect.left));
-		// swapChainPass->height = static_cast<unsigned int>(abs(renderer->scissorRect.bottom - renderer->scissorRect.top));
+		swapChainPass->screenViewport = renderer->screenViewport;
+		swapChainPass->scissorRect = renderer->scissorRect;
+		swapChainPass->width = static_cast<unsigned int>(abs(renderer->scissorRect.right - renderer->scissorRect.left));
+		swapChainPass->height = static_cast<unsigned int>(abs(renderer->scissorRect.bottom - renderer->scissorRect.top));
 
 		// if (JRenderer::depthFallback.contains(depthStencilFormat) && !renderer->d32FSupported)
 		// 	depthStencilFormat = JRenderer::depthFallback.at(depthStencilFormat);
@@ -71,7 +60,7 @@ namespace DeviceUtils
 		swapChainPasses.erase(swapChainPassId);
 	}
 
-	void SwapChainPass::Pass(SceneUnitId unit, std::function<void(SceneUnitId, wgpu::RenderPassEncoder&)> renderCallback, bool clearRTV, XMVECTORF32 clearColor)
+	void SwapChainPass::Pass(SceneUnitId unit, wgpu::CommandEncoder& encoder, std::function<void(SceneUnitId, wgpu::RenderPassEncoder&)> renderCallback, bool clearRTV, XMVECTORF32 clearColor)
 	{
 		wgpu::SurfaceTexture surfaceTexture;
 		renderer->surface.GetCurrentTexture(&surfaceTexture);
@@ -81,10 +70,9 @@ namespace DeviceUtils
 			return;
 		}
 
-		wgpu::CommandEncoder encoder = renderer->GetDevice().CreateCommandEncoder();
 		wgpu::RenderPassEncoder pass = BeginRenderPass(unit, surfaceTexture, encoder, clearRTV, clearColor);
 		renderCallback(unit, pass);
-		EndRenderPass(unit, encoder, pass);
+		EndRenderPass(unit, pass);
 	}
 
 	wgpu::RenderPassEncoder SwapChainPass::BeginRenderPass(SceneUnitId unit, wgpu::SurfaceTexture surfaceTexture, wgpu::CommandEncoder& encoder, bool clearRTV, XMVECTORF32 clearColor)
@@ -115,7 +103,20 @@ namespace DeviceUtils
 			renderpass.depthStencilAttachment = &depthAttachment;
 		}
 
-		return encoder.BeginRenderPass(&renderpass);
+		wgpu::RenderPassEncoder passEncoder = encoder.BeginRenderPass(&renderpass);
+		passEncoder.PushDebugGroup(name.c_str());
+		passEncoder.SetViewport(
+			static_cast<float>(screenViewport.topLeftX), static_cast<float>(screenViewport.topLeftY),
+			static_cast<float>(screenViewport.width), static_cast<float>(screenViewport.height),
+			screenViewport.minDepth, screenViewport.maxDepth
+		);
+
+		// 2. Scissor Rect (recibe enteros uint32_t)
+		passEncoder.SetScissorRect(
+			static_cast<uint32_t>(scissorRect.left), static_cast<uint32_t>(scissorRect.top),
+			static_cast<uint32_t>(scissorRect.right), static_cast<uint32_t>(scissorRect.bottom)
+		);
+		return passEncoder;
 	}
 	
 	/*
@@ -149,11 +150,10 @@ namespace DeviceUtils
 	}
 	*/
 	
-	void SwapChainPass::EndRenderPass(SceneUnitId unit, wgpu::CommandEncoder& encoder, wgpu::RenderPassEncoder &pass)
+	void SwapChainPass::EndRenderPass(SceneUnitId unit, wgpu::RenderPassEncoder &pass)
 	{
+		pass.PopDebugGroup();
 		pass.End();
-		wgpu::CommandBuffer commands = encoder.Finish();
-  		renderer->GetDevice().GetQueue().Submit(1, &commands);
 	}
 	
 	/*
