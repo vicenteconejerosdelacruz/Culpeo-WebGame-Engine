@@ -17,7 +17,21 @@ struct ShadowMaps {
 //atts1 [cam1:viewProjection]
 //atts2 [cam2:viewProjection]
 //atts3 [[cam0.farPlane, cam1.farPlane, cam2.farPlane, 0.0f],...]
-//atts7 [[zBias(), shadowMapTexelInvSize.x, shadowMapTexelInvSize.y, 0.0f],...]
+//atts7 [[zBias(), shadowMapTexelInvSize.x, shadowMapTexelInvSize.y, 0.0f],
+//		[atlas0.left/shadowMapAtlasSize, atlas0.top/shadowMapAtlasSize, atlas0.right/shadowMapAtlasSize, atlas0.bottom/shadowMapAtlasSize ],
+//		[atlas1.left/shadowMapAtlasSize, atlas1.top/shadowMapAtlasSize, atlas1.right/shadowMapAtlasSize, atlas1.bottom/shadowMapAtlasSize ],
+//		[atlas2.left/shadowMapAtlasSize, atlas2.top/shadowMapAtlasSize, atlas2.right/shadowMapAtlasSize, atlas2.bottom/shadowMapAtlasSize ]
+//		]
+//PIX
+//matrix shadowMapViewProjectionNear[100]; //atts0
+//matrix shadowMapViewProjectionMiddle[100]; //atts1
+//matrix shadowMapViewProjectionFar[100]; //atts2
+//matrix farPlanes[100]; //atts3
+//matrix atts4; //atts4
+//matrix atts5; //atts5
+//matrix atts6; //atts6
+//matrix zBiasTexelInvAtlasRect; //atts6
+
 
 //for spot lights this is quite simple
 //atts0 [cam0:viewProjection]

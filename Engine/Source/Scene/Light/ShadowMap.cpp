@@ -134,6 +134,10 @@ namespace Scene
 		auto& lights = shadowAtlasSortedLights.at(id);
 		for (LightID light : lights)
 		{
+			if (light->lightType() == LT_Directional)
+			{
+				light->CreateDirectionalCascadeShadowMapViewProjectionMatrices();
+			}
 			for (CameraID cam : light->shadowMapCameras)
 			{
 				cam->WriteUniformsBuffer(frame);
@@ -595,29 +599,66 @@ namespace Scene
 		}
 	}
 
-	BoundingFrustum GetCascadeViewCameraBoundingFrustum(CameraID cam, unsigned int cascadeId, std::vector<std::tuple<float, float>>& shadowMapNearFarPlanes)
+	struct CascadeFrustumData
+	{
+		BoundingFrustum frustum;
+		XMFLOAT3 sphereCenter;
+		float sphereRadius;
+	};
+
+	CascadeFrustumData GetCascadeViewCameraBoundingFrustum(CameraID cam, unsigned int cascadeId, std::vector<std::tuple<float, float>>& shadowMapNearFarPlanes)
 	{
 		XMMATRIX camWorld = cam->world();
-		float nearFarRange = cam->projectionFarZ() - cam->projectionNearZ();
+		float cameraNear = cam->projectionNearZ();
+		float cameraFar = cam->projectionFarZ();
+		float cameraRange = cameraFar - cameraNear;
 
-		float nearPlane = cam->projectionNearZ();
-		if (cascadeId > 0)
-			nearPlane += (nearFarRange * cascadePartitionsZeroToOne[cascadeId - 1]);
-		float farPlane = cam->projectionFarZ() * cascadePartitionsZeroToOne[cascadeId];
+		// Calcular los planos near y far para esta cascada específica
+		float prevSplit = (cascadeId == 0) ? 0.0f : cascadePartitionsZeroToOne[cascadeId - 1];
+		float currSplit = cascadePartitionsZeroToOne[cascadeId];
 
+		float nearPlane = cameraNear + cameraRange * prevSplit;
+		float farPlane = cameraNear + cameraRange * currSplit;
+
+		// Actualizar la proyección perspectiva con los nuevos planos de la cascada
 		Perspective cascadePerspectiveProjection = cam->perspectiveProjection;
 		cascadePerspectiveProjection.nearZ = nearPlane;
 		cascadePerspectiveProjection.farZ = farPlane;
 		cascadePerspectiveProjection.updateProjectionMatrix();
-	
+
+		// Crear y transformar el frustum al espacio del mundo
 		BoundingFrustum boundingFrustum;
 		BoundingFrustum(cascadePerspectiveProjection.projectionMatrix).Transform(boundingFrustum, camWorld);
 
-		//store the near and far plane in the vector
+		// Obtener las 8 esquinas para calcular la esfera delimitadora inmediatamente
+		XMFLOAT3 corners[8];
+		boundingFrustum.GetCorners(corners);
+
+		// Calcular el centro de la esfera delimitadora (Bounding Sphere)
+		XMVECTOR sphereCenterVec = XMVectorZero();
+		for (int c = 0; c < 8; ++c)
+		{
+			sphereCenterVec = XMVectorAdd(sphereCenterVec, XMLoadFloat3(&corners[c]));
+		}
+		sphereCenterVec = XMVectorScale(sphereCenterVec, 1.0f / 8.0f);
+
+		XMFLOAT3 sphereCenter;
+		XMStoreFloat3(&sphereCenter, sphereCenterVec);
+
+		// Calcular el radio máximo desde el centro a cualquiera de las esquinas
+		float sphereRadius = 0.0f;
+		for (int c = 0; c < 8; ++c)
+		{
+			float dist = XMVectorGetX(XMVector3Length(XMVectorSubtract(XMLoadFloat3(&corners[c]), sphereCenterVec)));
+			sphereRadius = (std::max)(sphereRadius, dist);
+		}
+		// Redondear para evitar fluctuaciones por sub-píxel
+		sphereRadius = std::ceil(sphereRadius * 16.0f) / 16.0f;
+
+		// Guardar los planos en el vector (una única vez por cascada)
 		shadowMapNearFarPlanes.push_back(std::make_tuple(nearPlane, farPlane));
 
-		//the boundingFrustum is in world space
-		return boundingFrustum;
+		return CascadeFrustumData{ boundingFrustum, sphereCenter, sphereRadius };
 	}
 
 	void Light::CreateDirectionalCascadeShadowMapViewProjectionMatrices()
@@ -626,40 +667,53 @@ namespace Scene
 
 		shadowMapNearFarPlanes.clear();
 
-		SceneObjectID viewObj = SceneObjectID(unit,*cameras().begin());
+		SceneObjectID viewObj = SceneObjectID(unit, *cameras().begin());
 		CameraID viewCamera = CameraID(viewObj);
-#if defined(_EDITOR)
-		if (!Editor::IsPlaying(unit) && !SceneIsIsolated(unit))
+	// #if defined(_EDITOR)
+	// 	if (!Editor::IsPlaying(unit) && !SceneIsIsolated(unit))
+	// 	{
+	// 		viewObj = Editor::GetSceneUnitEditorCamera(unit);
+	// 		viewCamera = CameraID(viewObj);
+	// 	}
+	// #endif
+
+		unsigned int numCascades = static_cast<unsigned int>(ARRAYSIZE(cascadePartitionsZeroToOne) - 1ULL);
+
+		for (unsigned int i = 0U; i < numCascades; i++)
 		{
-			viewObj = Editor::GetSceneUnitEditorCamera(unit);
-			viewCamera = CameraID(viewObj);
-		}
-#endif
+			// Obtener frustum, centro de esfera y radio ya calculados y limpios
+			CascadeFrustumData cascadeData = GetCascadeViewCameraBoundingFrustum(viewCamera, i, shadowMapNearFarPlanes);
 
-		for (unsigned int i = 0U; i < (ARRAYSIZE(cascadePartitionsZeroToOne) - 1ULL); i++)
-		{
-			CameraID lightCamera(shadowMapCameras.at(i));
-			XMMATRIX lightViewMatrix = lightCamera->view();
-
-			BoundingFrustum worldSpaceBoundingFrustum = GetCascadeViewCameraBoundingFrustum(viewCamera, i, shadowMapNearFarPlanes);
-			BoundingFrustum lightViewSpaceBoundingFrustum;
-			worldSpaceBoundingFrustum.Transform(lightViewSpaceBoundingFrustum, lightViewMatrix);
-
-			XMFLOAT3 cornersLightViewSpace[8];
-			lightViewSpaceBoundingFrustum.GetCorners(cornersLightViewSpace);
-
-			BoundingBox lightSpaceCascadeAABB;
-			BoundingBox::CreateFromPoints(lightSpaceCascadeAABB, ARRAYSIZE(cornersLightViewSpace), cornersLightViewSpace, sizeof(cornersLightViewSpace[0]));
-
+			// Transformar el centro de la esfera al espacio de vista de la luz
 			CameraID cascadeLightCamera = shadowMapCameras.at(i);
+			XMMATRIX lightViewMatrix = cascadeLightCamera->view();
+			XMVECTOR lightSpaceSphereCenter = XMVector3TransformCoord(XMLoadFloat3(&cascadeData.sphereCenter), lightViewMatrix);
+
+			// Configurar la proyección ortográfica y aplicar Texel Snapping
 			auto& csmProj = cascadeLightCamera->orthographicProjection;
 
-			csmProj.viewLeft = lightSpaceCascadeAABB.Center.x - lightSpaceCascadeAABB.Extents.x;
-			csmProj.viewRight = lightSpaceCascadeAABB.Center.x + lightSpaceCascadeAABB.Extents.x;
-			csmProj.viewBottom = lightSpaceCascadeAABB.Center.y - lightSpaceCascadeAABB.Extents.y;
-			csmProj.viewTop = lightSpaceCascadeAABB.Center.y + lightSpaceCascadeAABB.Extents.y;
-			csmProj.nearZ = lightSpaceCascadeAABB.Center.z - lightSpaceCascadeAABB.Extents.z;
-			csmProj.farZ = lightSpaceCascadeAABB.Center.z + lightSpaceCascadeAABB.Extents.z;
+			float texelSize = (cascadeData.sphereRadius * 2.0f) / static_cast<float>(shadowMapSize());
+
+			float minX = XMVectorGetX(lightSpaceSphereCenter) - cascadeData.sphereRadius;
+			float maxX = XMVectorGetX(lightSpaceSphereCenter) + cascadeData.sphereRadius;
+			float minY = XMVectorGetY(lightSpaceSphereCenter) - cascadeData.sphereRadius;
+			float maxY = XMVectorGetY(lightSpaceSphereCenter) + cascadeData.sphereRadius;
+
+			// TEXEL SNAPPING (Alineación estricta a la cuadrícula)
+			minX = std::floor(minX / texelSize) * texelSize;
+			maxX = std::floor(maxX / texelSize) * texelSize;
+			minY = std::floor(minY / texelSize) * texelSize;
+			maxY = std::floor(maxY / texelSize) * texelSize;
+
+			csmProj.viewLeft = minX;
+			csmProj.viewRight = maxX;
+			csmProj.viewBottom = minY;
+			csmProj.viewTop = maxY;
+
+			// Ampliar el rango Z (Near/Far) para capturar shadow casters
+			csmProj.nearZ = -cascadeData.sphereRadius * 3.0f;
+			csmProj.farZ  =  cascadeData.sphereRadius * 3.0f;
+
 			csmProj.updateProjectionMatrix();
 		}
 	}
@@ -917,7 +971,7 @@ namespace Scene
 					static_cast<float>(smaRect.bottom)/static_cast<float>(shadowMapAtlasSize)
 				};
 
-				attsN++;
+				attsN+=ARRAYSIZE(atts.atts0);
 				i++;
 				atlasRect++;
 			}
@@ -1032,10 +1086,10 @@ namespace Scene
 		if (cameras().empty()) return;
 
 
-		if (lightType() == LT_Directional)
-		{
-			CreateDirectionalCascadeShadowMapViewProjectionMatrices();
-		}
+		// if (lightType() == LT_Directional)
+		// {
+		// 	CreateDirectionalCascadeShadowMapViewProjectionMatrices();
+		// }
 
 		std::unordered_map<LightType, std::function<void()>> LightTypePass =
 		{

@@ -1,165 +1,29 @@
 #include "DefaultLevel.h"
+#include <Utils/AssetStream.h>
 
 // #if defined(_EDITOR)
 
 namespace Editor::DefaultLevel {
 
-  const std::string floorYaml = R"(
-uuid: 31994be6-1fb5-4046-b101-6b83af3c61c4
-name: floor
-position:
-  - 0.0
-  - -1.0
-  - 0.0
-scale:
-  - 20.0
-  - 1.0
-  - 20.0
-controllers:
-  renderable:
-    cameras:
-      - 06de4a6c-0393-42b1-91ab-1d2389cb2cbd
-    castShadows: false
-    meshMaterial:
-      material: ecd1688c-73d6-49d0-870f-ca916a417c49
-      mesh:
-        primitive: d41e5c29-49bb-4f2c-aa2b-da781fbac512
-    shadowed: true
-  physicObject:
-    behavior: Static
-    geometry: 330c6bfd-2c71-4c6b-be42-b797d07ab5ba
-)";
-
-  const std::string femaleYaml = R"(
-uuid: fa0aad99-b46c-4dfc-b351-232dbf58a0db
-name: female
-position:
-  - 0.0
-  - -1.0
-  - 0.0
-scale:
-  - 0.0004
-  - -0.0004
-  - -0.0004
-controllers:
-  renderable:
-    cameras:
-      - 06de4a6c-0393-42b1-91ab-1d2389cb2cbd
-    castShadows: true
-    model: 8826c636-9ff2-456a-a905-90a8a8ad7d9e
-    shadowed: true
-    checkBoundingBox: false
-)";
-
-  const std::string cameraYaml = R"(
-uuid: 06de4a6c-0393-42b1-91ab-1d2389cb2cbd
-name: default.cam.0
-position:
-  - 0.0
-  - 0.0
-  - -5.0
-rotation:
-  - 0.0
-  - 0.0
-  - 0.0  
-controllers:
-  camera:
-    fitWindow: true
-    mouseController: true
-    perspective:
-      farZ: 600.0
-      fovAngleY: 70.0
-      nearZ: 0.0001
-    projectionType: Perspective
-    renderPasses: []
-    speed: 0.05000000074505806
-    useSwapChain: true
-)";
-
-  const std::string ambientLightYaml = R"(
-uuid: fa0f8e67-db28-411d-a042-de3a84f203f2
-name: light.0.amb
-controllers:
-  light:
-    cameras:
-      - 06de4a6c-0393-42b1-91ab-1d2389cb2cbd
-    color:
-      - 0.1000000074505806
-      - 0.1000000074505806
-      - 0.1000000074505806
-    lightType: Ambient
-)";
-
-  const std::string directionalLightYaml = R"(
-uuid: 9ec2714e-0184-45f2-aaee-b9b5d08e5763
-name: light.1.dir
-position:
-  - 1.0
-  - 0.0
-  - 0.0
-rotation:
-  - 63.0
-  - 0.0
-  - 0.0
-controllers:
-  light:
-    cameras:
-      - 06de4a6c-0393-42b1-91ab-1d2389cb2cbd
-    color:
-      - 0.75
-      - 0.75
-      - 0.75
-    farZ: 300.0
-    hasShadowMaps: true
-    lightType: Directional
-    nearZ: 0.01
-    shadowMapSize: 1024
-    viewBottom: 0.0
-    viewHeight: 16.0
-    viewRight: 0.0
-    viewWidth: 16.0
-    zBias: 0.01
-)";
-
-  const std::string soundFxYaml = R"(
-uuid: 8e453610-a972-42b2-a4dc-f33cff173ab4
-name: fireplace
-position:
-  - 2.0
-  - 0.0
-  - 0.0
-rotation:
-  - 0.0
-  - 0.0
-  - 0.0
-controllers:
-  soundfx:
-    autoPlay: true
-    destroyOnCompletion: false
-    hidden: false
-    instanceFlags: 0
-    loop: true
-    position:
-      - 0
-      - 0
-      - 0
-    rotation:
-      - 0
-      - 0
-      - 0
-    sound: 1e0c1716-ac41-4325-91ed-3ff087911687
-    volume: 1
-)";
-
   nlohmann::json GetDefaultLevel()
   {
-    nlohmann::json level = nlohmann::json::array({});
-    level.push_back(yaml_str_to_json(floorYaml));
-    level.push_back(yaml_str_to_json(femaleYaml));
-    level.push_back(yaml_str_to_json(cameraYaml));
-    level.push_back(yaml_str_to_json(ambientLightYaml));
-    level.push_back(yaml_str_to_json(directionalLightYaml));
-    // level.push_back(yaml_str_to_json(soundFxYaml));
+    nlohmann::json level;
+    // Lanzamos un hilo en segundo plano usando std::thread (se convierte en un Web Worker)
+    std::thread([&level]() {
+      try {
+
+        AssetStream assetStream(defaultLevelsFolder + "default_level.yaml");
+        auto& file = assetStream.get();
+        YAML::Node level_yaml = YAML::Load(file);
+        level = yaml_to_json(level_yaml);
+
+      } catch (const std::exception& e) {
+        std::cerr << "[CRITICAL] Excepción en hilo de default level: " << e.what() << std::endl;
+      } catch (...) {
+        std::cerr << "[CRITICAL] Excepción desconocida en hilo de default level." << std::endl;
+      }
+    }).join();
+
     return level;
   }
 }
