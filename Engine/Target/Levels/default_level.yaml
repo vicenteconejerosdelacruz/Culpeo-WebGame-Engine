@@ -72,40 +72,12 @@
         - 0.1000000074505806
         - 0.1000000074505806
       lightType: Ambient
-#- uuid: 9ec2714e-0184-45f2-aaee-b9b5d08e5763
-#  name: light.1.dir
-#  position:
-#    - 1.0
-#    - 0.0
-#    - 0.0
-#  rotation:
-#    - 63.0
-#    - 0.0
-#    - 0.0
-#  controllers:
-#    light:
-#      cameras:
-#        - 06de4a6c-0393-42b1-91ab-1d2389cb2cbd
-#      color:
-#        - 0.75
-#        - 0.75
-#        - 0.75
-#      farZ: 300.0
-#      hasShadowMaps: true
-#      lightType: Directional
-#      nearZ: 0.01
-#      shadowMapSize: 1024
-#      viewBottom: 0.0
-#      viewHeight: 16.0
-#      viewRight: 0.0
-#      viewWidth: 16.0
-#      zBias: 0.0008
-- uuid: f8719fcc-1259-42de-aa0f-a2be03d54cf6
-  name: light.1.spot
+- uuid: 9ec2714e-0184-45f2-aaee-b9b5d08e5763
+  name: light.1.dir
   position:
-    - 0.0
     - 1.0
-    - -1.0
+    - 0.0
+    - 0.0
   rotation:
     - 63.0
     - 0.0
@@ -115,13 +87,12 @@
       cameras:
         - 06de4a6c-0393-42b1-91ab-1d2389cb2cbd
       color:
-        - 0.25
-        - 0.25
-        - 0.25
+        - 0.1275
+        - 0.1275
+        - 0.1275
       farZ: 300.0
-  #    hasShadowMaps: true
-      hasShadowMaps: false
-      lightType: Spot
+      hasShadowMaps: true
+      lightType: Directional
       nearZ: 0.01
       shadowMapSize: 1024
       viewBottom: 0.0
@@ -129,6 +100,64 @@
       viewRight: 0.0
       viewWidth: 16.0
       zBias: 0.0008
+- uuid: f8719fcc-1259-42de-aa0f-a2be03d54cf6
+  name: light.2.spot
+  position:
+    - -1.0
+    - 2.0
+    - -2.0
+  rotation:
+    - 60.0
+    - 40.0
+    - 0.0
+  controllers:
+    light:
+      cameras:
+        - 06de4a6c-0393-42b1-91ab-1d2389cb2cbd
+      color:
+        - 0.125
+        - 0.125
+        - 0.125
+      farZ: 300.0
+      hasShadowMaps: true
+      lightType: Spot
+      nearZ: 0.01
+      shadowMapSize: 1024
+      viewBottom: 0.0
+      viewHeight: 16.0
+      viewRight: 0.0
+      viewWidth: 16.0
+      #zBias: 0.0001
+- uuid: d83936ce-b1dd-4264-b401-bacd74ee7076
+  name: light.3.point
+  position:
+    - 1.0
+    - 2.0
+    - -2.0
+  rotation:
+    - 60.0
+    - 40.0
+    - 0.0
+  controllers:
+    light:
+      cameras:
+        - 06de4a6c-0393-42b1-91ab-1d2389cb2cbd
+      color:
+        - 0.125
+        - 0.125
+        - 0.125
+      farZ: 300.0
+      hasShadowMaps: true
+      lightType: Point
+      nearZ: 0.01
+      shadowMapSize: 1024
+      viewBottom: 0.0
+      viewHeight: 16.0
+      viewRight: 0.0
+      viewWidth: 16.0
+      #zBias: 0.0001
+      zBias: 0.0001
+
 #- uuid: 8e453610-a972-42b2-a4dc-f33cff173ab4
 #  name: fireplace
 #  position:

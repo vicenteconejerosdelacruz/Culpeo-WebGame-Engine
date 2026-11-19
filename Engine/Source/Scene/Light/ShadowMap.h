@@ -4,7 +4,7 @@
 using namespace DeviceUtils;
 namespace Scene {
 
-	inline static const unsigned int shadowMapAtlasSize = 4096U;
+	inline static const unsigned int shadowMapAtlasSize = 8192U;
 
 	struct ShadowNode
 	{

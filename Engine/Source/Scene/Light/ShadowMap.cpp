@@ -579,15 +579,10 @@ namespace Scene
 	void Light::UpdateDirectionalShadowMapCameraProperties()
 	{
 		float fDim = static_cast<float>(shadowMapSize());
-		// long lDim = static_cast<long>(shadowMapWidth());
 
-		// shadowMapScissorRect.clear();
 		shadowMapViewport.clear();
 		for (unsigned int i = 0U; i < (ARRAYSIZE(cascadePartitionsZeroToOne) - 1ULL); i++)
 		{
-			// shadowMapScissorRect.push_back({ 0, static_cast<long>(i) * lDim, lDim, static_cast<long>(i + 1U) * lDim });
-			//shadowMapViewport.push_back({ 0.0f, static_cast<float>(i) * fDim, fDim, fDim, 0.0f, 1.0f });
-			//shadowMapViewport.push_back({ 0.0f, 0.0f, fDim, fDim, 0.0f, 1.0f });
 			JRect& rect = shadowMapAtlasRects.at(i);
 			shadowMapViewport.push_back({
 				static_cast<float>(rect.left),
@@ -722,7 +717,15 @@ namespace Scene
 	{
 		float spotDim = 2.0f * sinf(XMConvertToRadians(coneAngle())) * farZ();
 		// shadowMapScissorRect.push_back({ 0, 0, static_cast<long>(shadowMapWidth()), static_cast<long>(shadowMapHeight()) });
-		shadowMapViewport.push_back({ 0.0f , 0.0f, static_cast<float>(shadowMapSize()), static_cast<float>(shadowMapSize()), 0.0f, 1.0f });
+		//shadowMapViewport.push_back({ 0.0f , 0.0f, static_cast<float>(shadowMapSize()), static_cast<float>(shadowMapSize()), 0.0f, 1.0f });
+		JRect& rect = shadowMapAtlasRects.at(0);
+		shadowMapViewport.push_back({
+			static_cast<float>(rect.left),
+			static_cast<float>(rect.top),
+			static_cast<float>(rect.right),
+			static_cast<float>(rect.bottom),
+			0.0f, 1.0f
+		});
 		shadowMapTexelInvSize = { 1.0f / static_cast<float>(shadowMapSize()), 1.0f / static_cast<float>(shadowMapSize()) };
 		auto& cam = shadowMapCameras.at(0);
 		cam->perspectiveProjection.fovAngleY = coneAngle() * 2.0f;
@@ -739,7 +742,16 @@ namespace Scene
 		for (unsigned int i = 0U; i < 6U; i++)
 		{
 			// shadowMapScissorRect.push_back({ 0, static_cast<long>(i) * lDim, lDim, static_cast<long>(i + 1U) * lDim });
-			shadowMapViewport.push_back({ 0.0f, static_cast<float>(i) * fDim, fDim, fDim, 0.0f, 1.0f });
+			//shadowMapViewport.push_back({ 0.0f, static_cast<float>(i) * fDim, fDim, fDim, 0.0f, 1.0f });
+			// shadowMapViewport.push_back({ 0.0f , 0.0f, static_cast<float>(shadowMapSize()), static_cast<float>(shadowMapSize()), 0.0f, 1.0f });
+			JRect& rect = shadowMapAtlasRects.at(i);
+			shadowMapViewport.push_back({
+				static_cast<float>(rect.left),
+				static_cast<float>(rect.top),
+				static_cast<float>(rect.right),
+				static_cast<float>(rect.bottom),
+				0.0f, 1.0f
+			});
 		}
 
 		for (unsigned int i = 0U; i < 6U; i++)
@@ -1014,8 +1026,17 @@ namespace Scene
 					static_cast<float>(smaRect.bottom)/static_cast<float>(shadowMapAtlasSize)
 				};
 
-				attsN++;
-				atlasRect++;
+				// PrintXMVector(*atlasRect, std::string("atlasRect["+std::to_string(i)+"]"));
+
+				attsN+=ARRAYSIZE(atts.atts0);
+				if(i==2)
+				{
+					atlasRect = &atts.atts8[index].r[0];
+				}
+				else
+				{
+					atlasRect++;
+				}
 			}
 			atts.atts7[index].r[0] = { zBias(), 3.0f, 0.0f, 0.0f }; //ZBias, PartialDerivativeScale
 			index++;
@@ -1027,69 +1048,12 @@ namespace Scene
 		}
 		break;
 		}
-
-		/*
-		memset(&atts, 0, sizeof(atts));
-
-		switch (lightType()) {
-		case LT_Directional:
-		{
-			XMMATRIX* attsN = &atts.atts0;
-			int i = 0;
-			for (auto& cam : shadowMapCameras) {
-				XMMATRIX view = cam->view();
-				XMMATRIX projection = cam->projection();
-				*attsN = XMMatrixMultiply(view, projection);
-
-				atts.atts3.r[0].vector4_f32[i] = shadowMapNearFarPlanes.size() > i ? std::get<1>(shadowMapNearFarPlanes.at(i)) : 0.0f;
-
-				attsN++;
-				i++;
-			}
-			atts.atts7 = { zBias(), shadowMapTexelInvSize.x, shadowMapTexelInvSize.y, 0.0f }; //ZBias, TexelInvSize
-		}
-		break;
-		case LT_Spot:
-		{
-			auto& cam = shadowMapCameras[0];
-			XMMATRIX view = cam->view();
-			XMMATRIX projection = cam->perspectiveProjection.projectionMatrix;
-			atts.atts0 = XMMatrixMultiply(view, projection);
-			atts.atts7 = { zBias(), shadowMapTexelInvSize.x, shadowMapTexelInvSize.y, 0.0f }; //ZBias, TexelInvSize
-		}
-		break;
-		case LT_Point:
-		{
-			XMMATRIX* attsN = &atts.atts0;
-			for (UINT i = 0U; i < 6U; i++) {
-				auto& cam = shadowMapCameras[i];
-				XMMATRIX view = cam->view();
-				XMMATRIX projection = cam->perspectiveProjection.projectionMatrix;
-				*attsN = XMMatrixMultiply(view, projection);
-				attsN++;
-			}
-			atts.atts7 = { zBias(), 3.0f, 0.0f, 0.0f }; //ZBias, PartialDerivativeScale
-		}
-		break;
-		default:
-		{
-			assert(lightType() != LT_Directional || lightType() != LT_Spot || lightType() != LT_Point);
-		}
-		break;
-		}
-		*/
 	}
 
 	//Render
 	void Light::RenderShadowMap(std::function<void(unsigned int)> renderScene, wgpu::RenderPassEncoder& passEncoder)
 	{
 		if (cameras().empty()) return;
-
-
-		// if (lightType() == LT_Directional)
-		// {
-		// 	CreateDirectionalCascadeShadowMapViewProjectionMatrices();
-		// }
 
 		std::unordered_map<LightType, std::function<void()>> LightTypePass =
 		{
@@ -1128,6 +1092,7 @@ namespace Scene
 					static_cast<uint32_t>(scissorRect.left), static_cast<uint32_t>(scissorRect.top),
 					static_cast<uint32_t>(scissorRect.right), static_cast<uint32_t>(scissorRect.bottom)
 				);
+
 				renderScene(0);
 			}
 			},
@@ -1135,88 +1100,25 @@ namespace Scene
 			{
 				for (unsigned int i = 0; i < 6; i++)
 				{
-					// commandList->RSSetViewports(1, &shadowMapViewport.at(i));
-					// commandList->RSSetScissorRects(1, &shadowMapScissorRect.at(i));
-					// renderScene(i);
+					JViewport& viewport = shadowMapViewport.at(i);
+					passEncoder.SetViewport(
+						static_cast<float>(viewport.topLeftX), static_cast<float>(viewport.topLeftY),
+						static_cast<float>(viewport.width), static_cast<float>(viewport.height),
+						viewport.minDepth, viewport.maxDepth
+					);
+
+					JRect& scissorRect = shadowMapAtlasRects.at(i);
+					passEncoder.SetScissorRect(
+						static_cast<uint32_t>(scissorRect.left), static_cast<uint32_t>(scissorRect.top),
+						static_cast<uint32_t>(scissorRect.right), static_cast<uint32_t>(scissorRect.bottom)
+					);
+
+					renderScene(i);
 				}
 			}
 			}
 		};
 
 		LightTypePass.at(lightType())();
-
-		/*
-		auto& scene = GetSceneUnit(unit);
-		auto& commandList = scene->GetCommandList();
-		auto& smPass = shadowMapRenderPass;
-
-
-		smPass->Pass(unit, [&](SceneUnitId unit)
-			{
-
-			}
-		);
-		*/
 	}
-
-	/*
-	void CreateShadowMapResources(SceneUnitId unit)
-	{
-		for (UINT i = 0; i < MaxLights; i++)
-		{
-			AllocCSUDescriptor(shadowMapSrvCpuDescriptorHandle[unit][i], shadowMapSrvGpuDescriptorHandle[unit][i]);
-		}
-	}
-	*/
-
-	/*
-	void DestroyShadowMapResources(SceneUnitId unit)
-	{
-		for (UINT i = 0; i < MaxLights; i++)
-		{
-			FreeCSUDescriptor(shadowMapSrvCpuDescriptorHandle[unit][i], shadowMapSrvGpuDescriptorHandle[unit][i]);
-		}
-	}
-	*/
-
-	/*
-	void AllocShadowMapSlot(SceneUnitId unit, unsigned int slot)
-	{
-		usedShadowMapSlots[unit].insert(slot);
-	}
-	*/
-
-	/*
-	void FreeShadowMapSlot(SceneUnitId unit, unsigned int slot)
-	{
-		usedShadowMapSlots[unit].erase(slot);
-	}
-	*/
-
-	/*
-	unsigned int GetNextAvailableShadowMapSlot(SceneUnitId unit)
-	{
-		for (unsigned int i = 0; i < MaxLights; i++)
-		{
-			if (usedShadowMapSlots[unit].contains(i)) continue;
-			return i;
-		}
-		assert(MaxLights != MaxLights);
-		return 0xFFFFFFFF;
-	}
-	*/
-
-	/*
-	CD3DX12_GPU_DESCRIPTOR_HANDLE GetShadowMapGpuDescriptorHandleStart(SceneUnitId unit)
-	{
-		return shadowMapSrvGpuDescriptorHandle[unit][0];
-	}
-	*/
-
-	/*
-	CD3DX12_GPU_DESCRIPTOR_HANDLE GetShadowMapGpuDescriptorHandle(SceneUnitId unit, unsigned int index)
-	{
-		return shadowMapSrvGpuDescriptorHandle[unit][index];
-	}
-	*/
 }

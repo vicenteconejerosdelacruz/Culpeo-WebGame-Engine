@@ -59,10 +59,8 @@ fn ComputeShadowDirectional(worldPos: vec3<f32>, shadowIndex:u32) -> f32 {
 	let right = shadowMaps.atts7[shadowIndex][atlasLayer][2];
 	let bottom = shadowMaps.atts7[shadowIndex][atlasLayer][3];
 	
-	//shadowMapCoords.x*=(right-left);
 	shadowMapCoords.x*=right;
 	shadowMapCoords.x+=left;
-	//shadowMapCoords.y*=(bottom-top);
 	shadowMapCoords.y*=bottom;
 	shadowMapCoords.y+=top;
 	
@@ -84,13 +82,108 @@ fn ComputeShadowDirectional(worldPos: vec3<f32>, shadowIndex:u32) -> f32 {
 }
 
 fn ComputeShadowSpot(worldPos: vec3<f32>, shadowIndex:u32) -> f32 {
-    // TODO: Implementar lógica de sombras para luces spot
-    return 1.0;
+    
+	var shadowMapViewProjection = shadowMaps.atts0[shadowIndex];
+	
+	var shadowMapCoords = shadowMapViewProjection * vec4<f32>(worldPos, 1.0f);
+	shadowMapCoords.x = 0.5f + 0.5f * shadowMapCoords.x / shadowMapCoords.w;
+	shadowMapCoords.y = 0.5f - 0.5f * shadowMapCoords.y / shadowMapCoords.w;
+	shadowMapCoords.z /= shadowMapCoords.w;
+
+	if (shadowMapCoords.x < 0.0f || shadowMapCoords.x>1.0f || shadowMapCoords.y < 0.0f || shadowMapCoords.y > 1.0f)
+	{
+		return 1.0;
+	}
+	
+	let left = shadowMaps.atts7[shadowIndex][1][0];
+	let top = shadowMaps.atts7[shadowIndex][1][1];
+	let right = shadowMaps.atts7[shadowIndex][1][2];
+	let bottom = shadowMaps.atts7[shadowIndex][1][3];
+	
+	shadowMapCoords.x*=right;
+	shadowMapCoords.x+=left;
+	shadowMapCoords.y*=bottom;
+	shadowMapCoords.y+=top;
+	
+	if (shadowMapCoords.x < 0.0f || shadowMapCoords.x>1.0f || shadowMapCoords.y < 0.0f || shadowMapCoords.y > 1.0f)
+	{
+		return 1.0;
+	}
+	
+	let zBias = shadowMaps.atts7[shadowIndex][0][0];
+	let biasedReferenceDepth = shadowMapCoords.z - zBias;
+	let shadowValue = textureSampleCompareLevel(
+        shadowMapsTexture, 
+        shadowSampler, 
+        shadowMapCoords.xy, 
+        biasedReferenceDepth
+    );
+	
+    return shadowValue;
 }
 
-fn ComputeShadowPoint(worldPos: vec3<f32>, shadowIndex:u32) -> f32 {
-    // TODO: Implementar lógica de sombras omnidireccionales (cubemap) para point lights
-    return 1.0;
+fn ComputeShadowPoint(worldPos: vec3<f32>, shadowIndex: u32) -> f32 {
+	var shadowMapViewProjection = array<mat4x4<f32>, 6>(
+		shadowMaps.atts0[shadowIndex],
+		shadowMaps.atts1[shadowIndex],
+		shadowMaps.atts2[shadowIndex],
+		shadowMaps.atts3[shadowIndex],
+		shadowMaps.atts4[shadowIndex],
+		shadowMaps.atts5[shadowIndex],
+	);
+
+	var atlasRects = array<vec4<f32>, 6>(
+		shadowMaps.atts7[shadowIndex][1],
+		shadowMaps.atts7[shadowIndex][2],
+		shadowMaps.atts7[shadowIndex][3],
+		shadowMaps.atts8[shadowIndex][0],
+		shadowMaps.atts8[shadowIndex][1],
+		shadowMaps.atts8[shadowIndex][2],
+	);
+
+	for (var i = 0; i < 6; i = i + 1) {
+		var shadowMapCoords = shadowMapViewProjection[i] * vec4<f32>(worldPos, 1.0f);
+
+		if (shadowMapCoords.w <= 0.0f) {
+			continue;
+		}
+
+		shadowMapCoords.x = 0.5f + 0.5f * shadowMapCoords.x / shadowMapCoords.w;
+		shadowMapCoords.y = 0.5f - 0.5f * shadowMapCoords.y / shadowMapCoords.w;
+		shadowMapCoords.z = shadowMapCoords.z / shadowMapCoords.w;
+
+		if (shadowMapCoords.x < 0.0f || shadowMapCoords.x > 1.0f ||
+			shadowMapCoords.y < 0.0f || shadowMapCoords.y > 1.0f ||
+			shadowMapCoords.z < 0.0f || shadowMapCoords.z > 1.0f) {
+			continue;
+		}
+
+		let left = atlasRects[i][0];
+		let top = atlasRects[i][1];
+		let width = atlasRects[i][2];
+		let height = atlasRects[i][3];
+
+		let atlasX = left + shadowMapCoords.x * width;
+		let atlasY = top + shadowMapCoords.y * height;
+
+		let eps = 0.0005f;
+		let clampedUV = vec2<f32>(
+			clamp(atlasX, left + eps, left + width - eps),
+			clamp(atlasY, top + eps, top + height - eps)
+		);
+
+		let zBias = shadowMaps.atts7[shadowIndex][0][0];
+		let biasedReferenceDepth = shadowMapCoords.z - zBias;
+
+		return textureSampleCompareLevel(
+			shadowMapsTexture,
+			shadowSampler,
+			clampedUV,
+			biasedReferenceDepth
+		);
+	}
+
+	return 1.0;
 }
 #endif
 

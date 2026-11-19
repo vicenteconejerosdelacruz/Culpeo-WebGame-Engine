@@ -187,20 +187,20 @@ namespace Scene
 
 	XMVECTOR Camera::forward()
 	{
-		// if (!shadowMapLight().empty())
-		// {
-		// 	LightID lcam(shadowMapLight());
-		// 	if (lcam->lightType() == LT_Point)
-		// 	{
-		// 		unsigned int i = 0U;
-		// 		for (; i < 6U; i++) {
-		// 			if (lcam->shadowMapCameras[i] == SUuuid())
-		// 			{
-		// 				return Scene::PointLightDirection[i];
-		// 			}
-		// 		}
-		// 	}
-		// }
+		if (!shadowMapLight().empty())
+		{
+			LightID lcam(shadowMapLight());
+			if (lcam->lightType() == LT_Point)
+			{
+				unsigned int i = 0U;
+				for (; i < 6U; i++) {
+					if (lcam->shadowMapCameras[i] == uuid())
+					{
+						return PointLightDirection[i];
+					}
+				}
+			}
+		}
 
 		FXMVECTOR dir = { 0.0f, 0.0f, 1.0f,0.0f };
 		return XMVector3Normalize(XMVector3Rotate(dir, sceneObject->rotationQ()));
@@ -208,23 +208,21 @@ namespace Scene
 
 	XMVECTOR Camera::up()
 	{
-		/*
 		if (!shadowMapLight().empty())
 		{
-			LightID lcam = MAKESUUUID(unit, shadowMapLight());
+			LightID lcam(shadowMapLight());
 			if (lcam->lightType() == LT_Point)
 			{
 				unsigned int i = 0U;
 				for (; i < 6U; i++)
 				{
-					if (lcam->shadowMapCameras[i] == SUuuid())
+					if (lcam->shadowMapCameras[i] == uuid())
 					{
-						return Scene::PointLightUp[i];
+						return PointLightUp[i];
 					}
 				}
 			}
 		}
-		*/
 		FXMVECTOR up = { 0.0f, 1.0f, 0.0f,0.0f };
 		return XMVector3Normalize(XMVector3Rotate(up, sceneObject->rotationQ()));
 	}
@@ -260,7 +258,6 @@ namespace Scene
 		UpdateProjection();
 	}
 
-/*
 	std::tuple<unsigned int, unsigned int, bool> Camera::Project(XMVECTOR world_pos)
 	{
 		XMMATRIX viewM = view();
@@ -277,9 +274,8 @@ namespace Scene
 		float screenX = (XMVectorGetX(ndc) + 1.0f) * 0.5f * projWidth;
 		float screenY = (1.0f - XMVectorGetY(ndc)) * 0.5f * projHeight;
 
-		return std::make_tuple(static_cast<unsigned int>(screenX), static_cast<unsigned int>(screenY), clipSpacePos.m128_f32[3] < 0);
+		return std::make_tuple(static_cast<unsigned int>(screenX), static_cast<unsigned int>(screenY), clipSpacePos.vector4_f32[3] < 0);
 	}
-*/
 
 	float Camera::projectionWidth()
 	{
