@@ -144,7 +144,7 @@ namespace Templates {
 		};
 
 		const std::set<std::string> uniformsMultiframe = {
-			CameraUniformBufferName, LightUniformBufferName, ShadowMapUniformBufferName, ModelUniformBufferName, AnimationUniformBufferName
+			CameraUniformBufferName, LightUniformBufferName, /*ShadowMapUniformBufferName,*/ ModelUniformBufferName, AnimationUniformBufferName
 		};
 
 		const std::unordered_map<std::string, ShaderResourceBinding&> texturesBindingMap =

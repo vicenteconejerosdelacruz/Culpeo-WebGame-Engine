@@ -68,9 +68,9 @@
       cameras:
         - 06de4a6c-0393-42b1-91ab-1d2389cb2cbd
       color:
-        - 0.1000000074505806
-        - 0.1000000074505806
-        - 0.1000000074505806
+        - 0.3000000074505806
+        - 0.3000000074505806
+        - 0.3000000074505806
       lightType: Ambient
 - uuid: 9ec2714e-0184-45f2-aaee-b9b5d08e5763
   name: light.1.dir
@@ -87,9 +87,9 @@
       cameras:
         - 06de4a6c-0393-42b1-91ab-1d2389cb2cbd
       color:
-        - 0.1275
-        - 0.1275
-        - 0.1275
+        - 0.275
+        - 0.275
+        - 0.275
       farZ: 300.0
       hasShadowMaps: true
       lightType: Directional
@@ -157,7 +157,6 @@
       viewWidth: 16.0
       #zBias: 0.0001
       zBias: 0.0001
-
 #- uuid: 8e453610-a972-42b2-a4dc-f33cff173ab4
 #  name: fireplace
 #  position:

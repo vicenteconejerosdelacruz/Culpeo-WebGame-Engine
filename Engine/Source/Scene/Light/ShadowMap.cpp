@@ -601,56 +601,58 @@ namespace Scene
 		float sphereRadius;
 	};
 
-	CascadeFrustumData GetCascadeViewCameraBoundingFrustum(CameraID cam, unsigned int cascadeId, std::vector<std::tuple<float, float>>& shadowMapNearFarPlanes)
+	CascadeFrustumData GetCascadeViewCameraBoundingFrustum(
+		CameraID cam,
+		unsigned int cascadeId,
+		std::vector<std::tuple<float, float>>& shadowMapNearFarPlanes)
 	{
 		XMMATRIX camWorld = cam->world();
 		float cameraNear = cam->projectionNearZ();
 		float cameraFar = cam->projectionFarZ();
 		float cameraRange = cameraFar - cameraNear;
 
-		// Calcular los planos near y far para esta cascada específica
 		float prevSplit = (cascadeId == 0) ? 0.0f : cascadePartitionsZeroToOne[cascadeId - 1];
 		float currSplit = cascadePartitionsZeroToOne[cascadeId];
 
 		float nearPlane = cameraNear + cameraRange * prevSplit;
 		float farPlane = cameraNear + cameraRange * currSplit;
 
-		// Actualizar la proyección perspectiva con los nuevos planos de la cascada
 		Perspective cascadePerspectiveProjection = cam->perspectiveProjection;
 		cascadePerspectiveProjection.nearZ = nearPlane;
 		cascadePerspectiveProjection.farZ = farPlane;
 		cascadePerspectiveProjection.updateProjectionMatrix();
 
-		// Crear y transformar el frustum al espacio del mundo
 		BoundingFrustum boundingFrustum;
 		BoundingFrustum(cascadePerspectiveProjection.projectionMatrix).Transform(boundingFrustum, camWorld);
 
-		// Obtener las 8 esquinas para calcular la esfera delimitadora inmediatamente
 		XMFLOAT3 corners[8];
 		boundingFrustum.GetCorners(corners);
 
-		// Calcular el centro de la esfera delimitadora (Bounding Sphere)
-		XMVECTOR sphereCenterVec = XMVectorZero();
-		for (int c = 0; c < 8; ++c)
+		// Centro estable a partir del AABB de las esquinas del sub-frustum
+		XMVECTOR minCorner = XMLoadFloat3(&corners[0]);
+		XMVECTOR maxCorner = minCorner;
+		for (int c = 1; c < 8; ++c)
 		{
-			sphereCenterVec = XMVectorAdd(sphereCenterVec, XMLoadFloat3(&corners[c]));
+			XMVECTOR pt = XMLoadFloat3(&corners[c]);
+			minCorner = XMVectorMin(minCorner, pt);
+			maxCorner = XMVectorMax(maxCorner, pt);
 		}
-		sphereCenterVec = XMVectorScale(sphereCenterVec, 1.0f / 8.0f);
 
+		XMVECTOR sphereCenterVec = XMVectorScale(XMVectorAdd(minCorner, maxCorner), 0.5f);
 		XMFLOAT3 sphereCenter;
 		XMStoreFloat3(&sphereCenter, sphereCenterVec);
 
-		// Calcular el radio máximo desde el centro a cualquiera de las esquinas
 		float sphereRadius = 0.0f;
 		for (int c = 0; c < 8; ++c)
 		{
-			float dist = XMVectorGetX(XMVector3Length(XMVectorSubtract(XMLoadFloat3(&corners[c]), sphereCenterVec)));
+			XMVECTOR diff = XMVectorSubtract(XMLoadFloat3(&corners[c]), sphereCenterVec);
+			float dist = XMVectorGetX(XMVector3Length(diff));
 			sphereRadius = (std::max)(sphereRadius, dist);
 		}
-		// Redondear para evitar fluctuaciones por sub-píxel
+
+		// Cuantizar el radio para evitar micro-cambios constantes al rotar
 		sphereRadius = std::ceil(sphereRadius * 16.0f) / 16.0f;
 
-		// Guardar los planos en el vector (una única vez por cascada)
 		shadowMapNearFarPlanes.push_back(std::make_tuple(nearPlane, farPlane));
 
 		return CascadeFrustumData{ boundingFrustum, sphereCenter, sphereRadius };
@@ -676,36 +678,31 @@ namespace Scene
 
 		for (unsigned int i = 0U; i < numCascades; i++)
 		{
-			// Obtener frustum, centro de esfera y radio ya calculados y limpios
 			CascadeFrustumData cascadeData = GetCascadeViewCameraBoundingFrustum(viewCamera, i, shadowMapNearFarPlanes);
 
-			// Transformar el centro de la esfera al espacio de vista de la luz
 			CameraID cascadeLightCamera = shadowMapCameras.at(i);
 			XMMATRIX lightViewMatrix = cascadeLightCamera->view();
 			XMVECTOR lightSpaceSphereCenter = XMVector3TransformCoord(XMLoadFloat3(&cascadeData.sphereCenter), lightViewMatrix);
 
-			// Configurar la proyección ortográfica y aplicar Texel Snapping
 			auto& csmProj = cascadeLightCamera->orthographicProjection;
 
-			float texelSize = (cascadeData.sphereRadius * 2.0f) / static_cast<float>(shadowMapSize());
+			const float span = cascadeData.sphereRadius * 2.0f;
+			const float texelSize = span / static_cast<float>(shadowMapSize());
 
-			float minX = XMVectorGetX(lightSpaceSphereCenter) - cascadeData.sphereRadius;
-			float maxX = XMVectorGetX(lightSpaceSphereCenter) + cascadeData.sphereRadius;
-			float minY = XMVectorGetY(lightSpaceSphereCenter) - cascadeData.sphereRadius;
-			float maxY = XMVectorGetY(lightSpaceSphereCenter) + cascadeData.sphereRadius;
+			const float centerX = XMVectorGetX(lightSpaceSphereCenter);
+			const float centerY = XMVectorGetY(lightSpaceSphereCenter);
 
-			// TEXEL SNAPPING (Alineación estricta a la cuadrícula)
-			minX = std::floor(minX / texelSize) * texelSize;
-			maxX = std::floor(maxX / texelSize) * texelSize;
-			minY = std::floor(minY / texelSize) * texelSize;
-			maxY = std::floor(maxY / texelSize) * texelSize;
+			// Snap de esquina inferior-izquierda y span fijo para no alterar el tamaño de celda
+			const float minX = std::floor((centerX - cascadeData.sphereRadius) / texelSize) * texelSize;
+			const float minY = std::floor((centerY - cascadeData.sphereRadius) / texelSize) * texelSize;
+			const float maxX = minX + span;
+			const float maxY = minY + span;
 
-			csmProj.viewLeft = minX;
-			csmProj.viewRight = maxX;
+			csmProj.viewLeft   = minX;
+			csmProj.viewRight  = maxX;
 			csmProj.viewBottom = minY;
-			csmProj.viewTop = maxY;
+			csmProj.viewTop    = maxY;
 
-			// Ampliar el rango Z (Near/Far) para capturar shadow casters
 			csmProj.nearZ = -cascadeData.sphereRadius * 3.0f;
 			csmProj.farZ  =  cascadeData.sphereRadius * 3.0f;
 

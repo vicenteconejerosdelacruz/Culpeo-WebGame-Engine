@@ -785,17 +785,19 @@ namespace Scene
  		{
 			if(!ControllerExists(r())) continue;
 
-			r->WriteUniformBuffer(renderer->GetBackBufferIndex());
-			r->WriteAnimationUniformBuffer(renderer->GetBackBufferIndex());
+			r->WriteUniformBuffer(frame);
+			r->WriteAnimationUniformBuffer(frame);
  		}
+
+		WriteAtlasUniformBuffer(id, frame);
 
 		//write the constants buffers of the cameras which renders shadow maps
 		for (CameraID c : GetCameras(id))
 		{
+			if(!c->shadowMapLight().empty()) continue;
 			c->WriteLightsUniformBuffer(frame);
 			c->WriteShadowMapsUniformBuffer(frame);
 		}
-		WriteAtlasUniformBuffer(id, frame);
 	}
 
 	void RenderSceneShadowMaps(SceneUnitId id, wgpu::CommandEncoder& encoder)
@@ -831,59 +833,6 @@ namespace Scene
 		};
 
 		rp->Pass(id, encoder, drawAtlas);
-
-		/*
-		auto& commandList = GetSceneUnit(id)->GetCommandList();
-
-		for (JUUID uuid : GetLights(id))
-		{
-			LightID l = MAKESUUUID(id, uuid);
-
-			if (!l->RenderReady() || !l->hasShadowMaps()) continue;
-
-			auto renderSceneShadowMap = [&](unsigned int cameraIndex)
-				{
-					auto& camera = l->shadowMapCameras.at(cameraIndex);
-					auto& rp = camera->renderPassesUUID.at(0);
-					for (RenderableID r : camera->renderables)
-					{
-						if (r->castShadows())
-						{
-							r->Render(id, rp, camera);
-						}
-					}
-				};
-
-#if defined(_DEVELOPMENT)
-			{
-				std::string shadowMapEvent = "ShadowMap:" + l->name();
-				PIXScopedEvent(commandList.p, 0, nostd::StringToWString(shadowMapEvent).c_str());
-#endif
-
-				l->RenderShadowMap(renderSceneShadowMap);
-
-#if defined(_DEVELOPMENT)
-			}
-#endif
-
-#if defined(_EDITOR)
-				if (l->shadowMapMinMaxChainRenderPass.empty() || l->destroySMChain) continue;
-
-#if defined(_DEVELOPMENT)
-				{
-					std::string shadowMapMinMaxEvent = "ShadowMapMinMaxChain:" + l->name();
-					PIXScopedEvent(commandList.p, 0, nostd::StringToWString(shadowMapMinMaxEvent).c_str());
-#endif
-
-					l->RenderShadowMapMinMaxChain();
-
-#if defined(_DEVELOPMENT)
-				}
-#endif
-
-#endif
-		}
-		*/
 	}
 
 	void RenderSceneCameras(SceneUnitId id, wgpu::CommandEncoder& encoder)
@@ -920,8 +869,6 @@ namespace Scene
 				return true;
 			}
 		);
-
-// 		auto& commandList = GetSceneUnit(id)->GetCommandList();
 
 // 		//render non swapchain buffer cameras(rtt stuff)
 		for (auto& cam : nonSwapChainCams)

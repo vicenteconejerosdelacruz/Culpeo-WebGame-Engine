@@ -626,7 +626,6 @@ namespace Scene
 
 	void Camera::Render(wgpu::CommandEncoder& encoder)
 	{
-		//unsigned int frame = GetSceneUnit(unit)->Frame();
 		unsigned int frame = renderer->GetBackBufferIndex();
 		WriteUniformsBuffer(frame);
 		CalculateBoundingFrustum();
@@ -995,7 +994,7 @@ namespace Scene
 	//ShadowMaps
 	void Camera::CreateShadowMapsUniformBuffer()
 	{
-		shadowMapsUb = DeviceUtils::CreateUniformBuffer(unit, sizeof(ShadowMapAttributes), true, true, sceneObject->name() + "-shadowMapsCbv");
+		shadowMapsUb = DeviceUtils::CreateUniformBuffer(unit, sizeof(ShadowMapAttributes), false, true, sceneObject->name() + "-shadowMapsCbv");
 	}
 
 	// void Camera::DestroyShadowMapsUniformBuffer()
@@ -1018,8 +1017,9 @@ namespace Scene
 
 		if(!shadowMapsUb)
 			return;
-		size_t offset = shadowMapsUb->alignedBufferSize * frame;
-		ShadowMapAttributes* atts = (ShadowMapAttributes*)(shadowMapsUb->mappedBuffer.data() + offset);
+		//size_t offset = shadowMapsUb->alignedBufferSize * frame;
+		//ShadowMapAttributes* atts = (ShadowMapAttributes*)(shadowMapsUb->mappedBuffer.data() + offset);
+		ShadowMapAttributes* atts = (ShadowMapAttributes*)shadowMapsUb->mappedBuffer.data();
 		unsigned int lightIndex=0;
 		for (LightID light : lights)
 		{

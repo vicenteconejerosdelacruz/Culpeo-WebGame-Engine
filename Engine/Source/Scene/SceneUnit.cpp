@@ -184,11 +184,11 @@ namespace Scene
 // 		commandsProcessor->Next();
 // 	}
 
-	unsigned int SceneUnit::Frame() const
-	{
-		return frame;
+	// unsigned int SceneUnit::Frame() const
+	// {
+	// 	return frame;
 // 		return commandsProcessor->frame;
-	}
+	// }
 
 // 	void SceneUnit::CloseCommandList()
 // 	{
@@ -216,19 +216,13 @@ namespace Scene
 
 		wgpu::CommandEncoder encoder = renderer->GetDevice().CreateCommandEncoder();
 
-// #if defined(_DEVELOPMENT)
-// 		std::string RenderEvent = "SceneUnit::Render(" + unitName + ")";
-// 		PIXScopedEvent(0, nostd::StringToWString(RenderEvent).c_str());
-// #endif
 		if (processRendering)
 		{
-#if defined(_EDITOR)
-			if (!IsPlaying(id))
-				HandleEditorMouseMovements(id);
-#endif
+			#if defined(_EDITOR)
+				if (!IsPlaying(id))
+					HandleEditorMouseMovements(id);
+			#endif
 			WriteUniformBuffers(id);
-// 			ResetCommandList();
-// 			{
 // #if defined(_EDITOR)
 // 				if (GetCountFromSwapChainCameras(id) > 0 && editorCameraUUID.contains(id))
 // 				{
@@ -237,14 +231,12 @@ namespace Scene
 // 					RenderPickingPass(id, camera);
 // 				}
 // #endif
-				RenderSceneShadowMaps(id, encoder);
-				RenderSceneCameras(id, encoder);
-// 				RenderControllers(id);
-// 			}
-// 			CloseSubmitAndNextCommandList();
+			RenderSceneShadowMaps(id, encoder);
+			RenderSceneCameras(id, encoder);
 		}
+
 		wgpu::CommandBuffer commands = encoder.Finish();
-  		renderer->GetDevice().GetQueue().Submit(1, &commands);
+		renderer->GetDevice().GetQueue().Submit(1, &commands);
 	}
 
 	void SceneUnit::PushToPreRender(std::function<void()> cb)

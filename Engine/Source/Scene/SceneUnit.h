@@ -59,7 +59,7 @@ namespace Scene
 // 			SubmitCommandList();
 // 			NextCommandList();
 // 		}
-		unsigned int Frame() const;
+		// unsigned int Frame() const;
 		
 		// 		//Render
 		void Render();
