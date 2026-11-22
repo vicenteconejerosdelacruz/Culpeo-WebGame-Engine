@@ -32,6 +32,8 @@
 // #include <Modals/ScriptEditModal.h>
 // #include <Modals/ScriptBindingModal.h>
 // #include <Modals/BuildModal.h>
+#include <emscripten/bind.h>
+#include <emscripten/val.h>
 
 // extern HWND hWnd;
 // extern RECT hWndRect;
@@ -90,7 +92,7 @@ namespace Editor
 	EditorMouseCamera mouseCamera;
 
 	//SceneUnits/levels
-	SceneUnitId currentSceneUnitId;
+	SceneUnitId currentSceneUnitId=0ULL;
 	// std::vector<std::tuple<SceneUnitId, std::string>> currentLevelName;
 	// std::unordered_map<SceneUnitId, bool> levelModified;
 	// std::unordered_map<SceneUnitId, bool> defaultLevel;
@@ -112,6 +114,8 @@ namespace Editor
 // 	std::unordered_map<SceneUnitId, std::unique_ptr<std::atomic_bool>> editorCameraCreated;
 	//Billboards
 	std::unordered_map<SceneUnitId, BillboardRegistry> billboards;
+	std::unordered_map<SceneUnitId, nlohmann::json> hierarchy;
+	std::unordered_map<SceneUnitId, bool> hierarchy_modified;
 // 	//Physics Objects Draw
 // 	std::unordered_map<SceneUnitId, PhysicsDrawState> drawStaticBodies;
 // 	std::unordered_map<SceneUnitId, PhysicsDrawState> drawDynamicBodies;
@@ -461,6 +465,12 @@ namespace Editor
 		using namespace Scene;
 		// std::lock_guard<std::mutex> lock(levelLoadMutex);
 		currentSceneUnitId = id;
+		nlohmann::json h = WriteJson(id);
+
+		hierarchy[id] = h;
+		hierarchy_modified[id] = true;
+
+		
 		/*
 		currentLevelName.push_back(std::make_tuple(id, loadingProgress.levelName));
 		levelModified.insert_or_assign(id, false);
@@ -475,6 +485,30 @@ namespace Editor
 		CreateSceneUnitGameController(id);
 		loadingProgress.Reset();
 		*/
+	}
+
+	void UpdateSceneHierarchy(nlohmann::json hierarchy)
+	{
+		std::string hierarchyJson = hierarchy.dump();
+		emscripten::val ui = emscripten::val::global("CulpeoEditorUI");
+
+		if (ui.isUndefined() || ui.isNull())
+		{
+			std::cerr << "CulpeoEditorUI is undefined or null" << std::endl;
+			return;
+		}
+
+		emscripten::val fn = ui["UpdateSceneHierarchy"];
+		if (fn.isUndefined() || fn.isNull() || fn.typeOf().as<std::string>().compare("function") != 0)
+		{
+			std::cerr << "CulpeoEditorUI.UpdateSceneHierarchy is undefined or null" << std::endl;
+			return;
+		}
+
+		if (!fn.isUndefined() && !fn.isNull())
+		{
+			fn(hierarchyJson);
+		}
 	}
 
 	/*
@@ -736,13 +770,20 @@ namespace Editor
 	}
 	*/
 
-	/*
 	void EditorStep()
 	{
-		BuildAssetsTree();
-		DestroyPendingBillboards();
+		if(currentSceneUnitId==0ULL)
+			return;
+
+		if(hierarchy.contains(currentSceneUnitId) && hierarchy_modified.contains(currentSceneUnitId) && hierarchy_modified.at(currentSceneUnitId)==true)
+		{
+			UpdateSceneHierarchy(hierarchy[currentSceneUnitId]);
+			hierarchy_modified[currentSceneUnitId] = false;
+		}
+
+		// BuildAssetsTree();
+		// DestroyPendingBillboards();
 	}
-	*/
 
 	/*
 	std::set<std::string> GetOpenedScenes(bool skipDefault)
@@ -3320,6 +3361,26 @@ namespace Editor
 		return isPlaying.contains(id) && isPlaying.at(id);
 	}
 
+	void OnEditorPlay()
+	{
+
+	}
+
+	void OnEditorPause()
+	{
+
+	}
+
+	void OnEditorStop()
+	{
+
+	}
+
+	void OnCanvasResize(int width, int height)
+	{
+
+	}
+
 	/*
 	bool IsPaused(SceneUnitId id)
 	{
@@ -3945,5 +4006,12 @@ namespace Editor
 		buildModal.Init();
 	}
 	*/
+
+	EMSCRIPTEN_BINDINGS(CulpeoEditorBindings) {
+		emscripten::function("OnEditorPlay", &Editor::OnEditorPlay);
+		emscripten::function("OnEditorPause", &Editor::OnEditorPause);
+		emscripten::function("OnEditorStop", &Editor::OnEditorStop);
+		emscripten::function("OnCanvasResize", &Editor::OnCanvasResize);
+	}
 };
 

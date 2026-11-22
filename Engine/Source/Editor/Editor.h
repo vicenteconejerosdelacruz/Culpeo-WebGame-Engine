@@ -80,6 +80,7 @@ namespace Editor {
 	// void SaveWorkbench(std::string topItem = "");
 	// void LevelLoadingProgress(std::string asset, unsigned int count, unsigned int total);
 	void OnLevelLoaded(SceneUnitId id);
+	void UpdateSceneHierarchy(nlohmann::json hierarchy);
 	// void CloseScene(SceneUnitId id, std::function<void()> onCloseScene = [] {});
 	// void LoadGameLevel(std::string levelName,
 	// 	std::function<void(SceneUnitId id)> onLevelLoaded,
@@ -90,7 +91,7 @@ namespace Editor {
 	// void SetupImGuiStyle();
 	// void DestroyEditor();
 	// bool WndProcHandlerEditor(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
-	// void EditorStep();
+	void EditorStep();
 	// std::set<std::string> GetOpenedScenes(bool skipDefault = true);
 	// std::set<SceneUnitId> GetOpenedSceneUnitIds(bool skipDefault = true);
 	// void ResizeEditorResources(unsigned int width, unsigned int height);
@@ -214,8 +215,12 @@ namespace Editor {
 	void HideBillboard(RenderableID billboard);
 	void UpdateBillboards();
 
-	// //Game Mode Activation
+	//Game Mode Activation
 	bool IsPlaying(SceneUnitId id);
+	void OnEditorPlay();
+	void OnEditorPause();
+	void OnEditorStop();
+	void OnCanvasResize(int width, int height);
 	// bool IsPaused(SceneUnitId id);
 	// void SwitchToPlayMode(SceneUnitId id);
 	// void SwitchToPauseMode(SceneUnitId id);

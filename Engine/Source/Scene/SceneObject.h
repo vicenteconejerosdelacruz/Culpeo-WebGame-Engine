@@ -203,6 +203,7 @@ namespace Scene
 
 	void CreateSceneObject(SceneUnitId id, nlohmann::json& json);
 	std::unique_ptr<SceneObject>& GetSceneObject(SceneUnitId id, JUUID uuid);
+	nlohmann::json WriteJson(SceneUnitId id);
 };
 
 // using namespace Scene;

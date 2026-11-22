@@ -154,4 +154,25 @@ namespace Scene
 		auto& uuidSceneObjects = SUSceneObjects.at(id);
 		return std::get<1>(uuidSceneObjects.at(uuid));
 	}
+
+	nlohmann::json WriteJson(SceneUnitId id)
+	{
+		nlohmann::json j = nlohmann::json::array();
+
+		if(!SUSceneObjects.contains(id)) return j;
+		auto& uuidSceneObjects = SUSceneObjects.at(id);
+
+		for(auto& [uuid, tup]:uuidSceneObjects)
+		{
+			std::unique_ptr<SceneObject>& so = std::get<1>(tup);
+			if(so->contains("hidden") && so->at("hidden")==true)
+				continue;
+
+			nlohmann::json soJ;
+			so->WriteJson(soJ);
+			j.push_back(soJ);
+		}
+
+		return j;
+	}
 }

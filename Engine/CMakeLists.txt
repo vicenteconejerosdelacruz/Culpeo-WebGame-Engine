@@ -290,6 +290,7 @@ target_compile_options(CulpeoEngine PRIVATE
 
 target_link_options(CulpeoEngine PRIVATE 
     -msimd128
+    "--bind"
     $<$<CONFIG:Debug>:-g3>
     $<$<CONFIG:Debug>:-sASSERTIONS=2>
     $<$<CONFIG:Debug>:-sSAFE_HEAP=2>

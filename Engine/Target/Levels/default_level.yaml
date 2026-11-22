@@ -1,5 +1,5 @@
 - uuid: 31994be6-1fb5-4046-b101-6b83af3c61c4
-  name: floor
+  name: renderables/floor
   position:
     - 0.0
     - -1.0
@@ -18,11 +18,11 @@
         mesh:
           primitive: d41e5c29-49bb-4f2c-aa2b-da781fbac512
       shadowed: true
-    physicObject:
-      behavior: Static
-      geometry: 330c6bfd-2c71-4c6b-be42-b797d07ab5ba
+#    physicObject:
+#      behavior: Static
+#      geometry: 330c6bfd-2c71-4c6b-be42-b797d07ab5ba
 - uuid: fa0aad99-b46c-4dfc-b351-232dbf58a0db
-  name: female
+  name: renderables/female
   position:
     - 0.0
     - -1.0
@@ -40,7 +40,7 @@
       shadowed: true
       checkBoundingBox: false
 - uuid: 06de4a6c-0393-42b1-91ab-1d2389cb2cbd
-  name: default.cam.0
+  name: cameras/default.cam.0
   position:
     - 0.0
     - 0.0
@@ -62,7 +62,7 @@
       speed: 0.05000000074505806
       useSwapChain: true
 - uuid: fa0f8e67-db28-411d-a042-de3a84f203f2
-  name: light.0.amb
+  name: lights/light.0.amb
   controllers:
     light:
       cameras:
@@ -73,7 +73,7 @@
         - 0.3000000074505806
       lightType: Ambient
 - uuid: 9ec2714e-0184-45f2-aaee-b9b5d08e5763
-  name: light.1.dir
+  name: lights/light.1.dir
   position:
     - 1.0
     - 0.0
@@ -101,7 +101,7 @@
       viewWidth: 16.0
       zBias: 0.0008
 - uuid: f8719fcc-1259-42de-aa0f-a2be03d54cf6
-  name: light.2.spot
+  name: lights/light.2.spot
   position:
     - -1.0
     - 2.0
@@ -129,7 +129,7 @@
       viewWidth: 16.0
       #zBias: 0.0001
 - uuid: d83936ce-b1dd-4264-b401-bacd74ee7076
-  name: light.3.point
+  name: lights/light.3.point
   position:
     - 1.0
     - 2.0
@@ -158,7 +158,7 @@
       #zBias: 0.0001
       zBias: 0.0001
 #- uuid: 8e453610-a972-42b2-a4dc-f33cff173ab4
-#  name: fireplace
+#  name: soundfx/fireplace
 #  position:
 #    - 2.0
 #    - 0.0

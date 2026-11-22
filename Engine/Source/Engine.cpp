@@ -28,6 +28,9 @@ namespace Scene
 using namespace Templates;
 using namespace Game;
 using namespace AudioSystem;
+#if defined(_EDITOR)
+using namespace Editor;
+#endif
 
 RECT hWndRect = { 0L, 0L, 0L, 0L };
 
@@ -45,7 +48,7 @@ bool InitInstance()
   InitAudio();
 
   #if defined(_EDITOR)
-  Editor::InitEditor();
+  InitEditor();
   #endif
   return true;
 }
@@ -67,6 +70,10 @@ void Render() {
   renderer->executionCallback.clear();
   
   SceneRender();
+
+  #if defined(_EDITOR)
+  EditorStep();
+  #endif
 
   renderer->MoveToNextBuffer();
 
