@@ -150,6 +150,17 @@ namespace Templates
 		#include "SoundAtt.h"
 		#include <JEnd.h>
 	}
+
+	void SoundJson::WriteEditorJson(nlohmann::json& j)
+	{
+		#include <Editor/JWriteEditorJson.h>
+		#include "SoundAtt.h"
+		#include <JEnd.h>
+
+		#include <Editor/JWriteMeta.h>
+		#include "SoundAtt.h"
+		#include <JEnd.h>
+	}
 // 	void SoundJson::GatherFiles(std::set<std::filesystem::path>& filesToCopy, std::set<JUUID>& templates, ThreadSafeStream& logStream)
 // 	{
 // 		nlohmann::json json = this->json();

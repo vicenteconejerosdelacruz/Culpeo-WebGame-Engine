@@ -93,6 +93,10 @@ namespace Scene
 		// );
 	}
 
+	Renderable::~Renderable()
+	{
+	}
+
     void Renderable::Map(SUUUID so)
     {
 		using namespace Animation;
@@ -119,9 +123,13 @@ namespace Scene
 
     void Renderable::Unmap()
     {
+		DestroyAnimationThread();
+		UnbindFromScene();
+
 #include <TrackUUID/JErase.h>
 #include "RenderableAtt.h"
 #include <JEnd.h>
+		
 		Controller::Unmap();
     }
 
@@ -131,7 +139,25 @@ namespace Scene
 		#include <Editor/JWriteJson.h>
 		#include "RenderableAtt.h"
 		#include <JEnd.h>
+
+		#include <Editor/JWriteMeta.h>
+		#include "RenderableAtt.h"
+		#include <JEnd.h>
+
 		Controller::WriteJson(j);
+	}
+
+	void Renderable::WriteEditorJson(nlohmann::json& j)
+	{
+		#include <Editor/JWriteEditorJson.h>
+		#include "RenderableAtt.h"
+		#include <JEnd.h>
+
+		#include <Editor/JWriteMeta.h>
+		#include "RenderableAtt.h"
+		#include <JEnd.h>
+
+		Controller::WriteEditorJson(j);
 	}
 #endif
 
@@ -263,6 +289,7 @@ namespace Scene
 #include <JEnd.h>
 
 		UnbindCameras();
+		UnbindShadowMapCameras();
 		Scene::UnbindFromScene(unit, uuid());
 		// //if (!boundingBoxCompute.empty())
 		// //{
@@ -283,12 +310,23 @@ namespace Scene
 	void Renderable::UnbindCameras()
 	{
 		auto cams = cameras();
-		for (auto& uuid : cams)
+
+		for (auto& suuid : cams)
 		{
-			if (!bindedCameras.contains(uuid))
+			SceneObjectID cam(unit,suuid);
+			JUUID uuid = cam->controllers_get("camera");
+			if (uuid.empty() || !bindedCameras.contains(uuid))
 				continue;
 			UnbindCamera(uuid);
 		}
+
+		// for (auto& uuid : cams)
+		// {
+		// 	std::cout << __PRETTY_FUNCTION__ << "cam.uuid(" << uuid << ") contains(" << bindedCameras.contains(uuid) << ")" << std::endl;
+		// 	if (!bindedCameras.contains(uuid))
+		// 		continue;
+		// 	UnbindCamera(uuid);
+		// }
 
 		// if (castShadows())
 		// {
@@ -306,6 +344,21 @@ namespace Scene
 		CameraID cam(cuuid);
 		cam->UnbindRenderable(uuid());
 		Scene::UnbindFromScene(unit, uuid(), cuuid);
+	}
+
+	void Renderable::UnbindShadowMapCameras()
+	{
+		auto cams = GetShadowMapCameras(unit);
+		for(auto cuuid:cams)
+		{
+			UnbindShadowMapCamera(cuuid());
+		}
+	}
+
+	void Renderable::UnbindShadowMapCamera(JUUID cuuid)
+	{
+		CameraID cam(cuuid);
+		cam->UnbindRenderable(uuid());
 	}
 
 /*
@@ -893,6 +946,7 @@ namespace Scene
 
 		return setters;
 	}
+
 /*
 #if defined(_EDITOR)
 	std::vector<std::vector<DescriptorTableSetter>> Renderable::CreateEditorCameraRenderPassRenderMethods(CameraID edCam, CameraID cam, RenderPassInstanceID rp)
@@ -1280,31 +1334,63 @@ namespace Scene
 
 		// Guardamos la hebra SIN hacer detach()
 		animationThread = std::thread([r]()
+		{
+			while (r->animationThreadAlive->load(std::memory_order_acquire))
 			{
-				while (r->animationThreadAlive->load(std::memory_order_relaxed))
+				using namespace Animation;
+
+				while (!r->animationStepLock->load(std::memory_order_acquire) &&
+					r->animationThreadAlive->load(std::memory_order_acquire))
 				{
-					using namespace Animation;
-
-					// Espera activa/suspendida MIENTRAS sea false (esperando trabajo)
-					while (!r->animationStepLock->load(std::memory_order_acquire) &&
-						r->animationThreadAlive->load(std::memory_order_relaxed))
-					{
-						r->animationStepLock->wait(false, std::memory_order_relaxed);
-					}
-
-					if (!r->animationThreadAlive->load(std::memory_order_relaxed))
-						break;
-
-					auto& animations = r->animable->animations;
-
-					TraverseMultiplycationQueue(r->animationTime(), r->animation(), animations, r->bonesTransformation, r->sequenceBoneTransformations, r->globalNodeTransforms);
-
-					// Tarea completada: volvemos a false y notificamos a los consumidores
-					r->animationStepLock->store(false, std::memory_order_release);
-					r->animationStepLock->notify_all(); // notify_all en caso de que SequencePlayer y el hilo principal esperen
+					r->animationStepLock->wait(false, std::memory_order_acquire);
 				}
+
+				if (!r->animationThreadAlive->load(std::memory_order_acquire))
+				{
+					break;
+				}
+
+				auto& animations = r->animable->animations;
+				TraverseMultiplycationQueue(
+					r->animationTime(),
+					r->animation(),
+					animations,
+					r->bonesTransformation,
+					r->sequenceBoneTransformations,
+					r->globalNodeTransforms
+				);
+
+				r->animationStepLock->store(false, std::memory_order_release);
+				r->animationStepLock->notify_all();
 			}
-		);
+		});
+	}
+
+	void Renderable::DestroyAnimationThread()
+	{
+		if (animationThreadAlive)
+		{
+			animationThreadAlive->store(false, std::memory_order_release);
+		}
+
+		if (animationStepLock)
+		{
+			// Si estaba en wait(false), cambiar a true y notificar fuerza a salir de wait(false)
+			animationStepLock->store(true, std::memory_order_release);
+			animationStepLock->notify_all();
+		}
+
+		if (animationThread.joinable())
+		{
+			if (animationThread.get_id() == std::this_thread::get_id())
+			{
+				animationThread.detach();
+			}
+			else
+			{
+				animationThread.join();
+			}
+		}
 	}
 
 	void Renderable::StepAnimation(double elapsedSeconds)

@@ -50,9 +50,20 @@ namespace Templates
 #if defined(_EDITOR)
 	void MoldJson::WriteJson(nlohmann::json& j)
 	{
-// #include <Editor/JWriteJson.h>
-// #include "MoldAtt.h"
-// #include <JEnd.h>
+		#include <Editor/JWriteJson.h>
+		#include "MoldAtt.h"
+		#include <JEnd.h>
+	}
+
+	void MoldJson::WriteEditorJson(nlohmann::json& j)
+	{
+		#include <Editor/JWriteEditorJson.h>
+		#include "MoldAtt.h"
+		#include <JEnd.h>
+
+		#include <Editor/JWriteMeta.h>
+		#include "MoldAtt.h"
+		#include <JEnd.h>
 	}
 // 	void MoldJson::GatherFiles(std::set<std::filesystem::path>& filesToCopy, std::set<JUUID>& templates, ThreadSafeStream& logStream)
 // 	{

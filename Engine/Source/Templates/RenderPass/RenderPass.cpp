@@ -61,9 +61,20 @@ namespace Templates
 #if defined(_EDITOR)
 	void RenderPassJson::WriteJson(nlohmann::json& j)
 	{
-// #include <Editor/JWriteJson.h>
-// #include "RenderPassAtt.h"
-// #include <JEnd.h>
+		#include <Editor/JWriteJson.h>
+		#include "RenderPassAtt.h"
+		#include <JEnd.h>
+	}
+
+	void RenderPassJson::WriteEditorJson(nlohmann::json& j)
+	{
+		#include <Editor/JWriteEditorJson.h>
+		#include "RenderPassAtt.h"
+		#include <JEnd.h>
+
+		#include <Editor/JWriteMeta.h>
+		#include "RenderPassAtt.h"
+		#include <JEnd.h>
 	}
 // 	void RenderPassJson::GatherFiles(std::set<std::filesystem::path>& filesToCopy, std::set<JUUID>& templates, ThreadSafeStream& logStream)
 // 	{

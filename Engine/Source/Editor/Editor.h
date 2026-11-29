@@ -1,11 +1,12 @@
 #pragma once
-//#include <Scene.h>
-// #include <wrl.h>
+#include <iostream>
+#include <string>
+#include <string_view>
+#include <utility>
 #include <JObject.h>
 #include <Templates.h>
-// #include <SimpleMath.h>
-// #include <SceneUnitId.h>
 #include <emscripten/html5.h>
+#include <emscripten/val.h>
 
 #define _EDITOR_BOUNDINGBOX
 #define _EDITOR_PICKINGPASS
@@ -53,6 +54,29 @@ inline const std::map<MouseGameAreaMode, std::string> MouseGameAreaModeToString 
 
 namespace Editor {
 
+	template <class... Types>
+	void Call(std::string_view methodName, Types&&... args)
+	{
+		emscripten::val ui = emscripten::val::global("CulpeoEditorUI");
+
+		if (ui.isUndefined() || ui.isNull())
+		{
+			std::cerr << "CulpeoEditorUI is undefined or null" << std::endl;
+			return;
+		}
+
+		std::string key(methodName);
+		emscripten::val fn = ui[key.c_str()];
+
+		if (fn.isUndefined() || fn.isNull() || fn.typeOf().as<std::string>() != "function")
+		{
+			std::cerr << "CulpeoEditorUI." << key << " is not a function or is undefined/null" << std::endl;
+			return;
+		}
+
+		fn(std::forward<Types>(args)...);
+	}
+
 	// static const LONG ApplicationBarBottom = 19L;
 	// static const LONG RightPanelWidth = 400L;
 	static const float cameraEditorDistance = -10.0f;
@@ -80,7 +104,6 @@ namespace Editor {
 	// void SaveWorkbench(std::string topItem = "");
 	// void LevelLoadingProgress(std::string asset, unsigned int count, unsigned int total);
 	void OnLevelLoaded(SceneUnitId id);
-	void UpdateSceneHierarchy(nlohmann::json hierarchy);
 	// void CloseScene(SceneUnitId id, std::function<void()> onCloseScene = [] {});
 	// void LoadGameLevel(std::string levelName,
 	// 	std::function<void(SceneUnitId id)> onLevelLoaded,
@@ -217,10 +240,6 @@ namespace Editor {
 
 	//Game Mode Activation
 	bool IsPlaying(SceneUnitId id);
-	void OnEditorPlay();
-	void OnEditorPause();
-	void OnEditorStop();
-	void OnCanvasResize(int width, int height);
 	// bool IsPaused(SceneUnitId id);
 	// void SwitchToPlayMode(SceneUnitId id);
 	// void SwitchToPauseMode(SceneUnitId id);
@@ -269,4 +288,16 @@ namespace Editor {
 	// void StartScriptEdition(std::string att, std::string script, std::function<void(std::string)> writer);
 	// void OpenScriptBindingSelector(JObject* object, std::string attribute, int index, ScriptBinding sb);
 	// void OpenBuildModal();
+
+	//Backend<->Html
+	void MarkSceneHierarchyModified(SceneUnitId id);
+	void UpdateSceneHierarchy(nlohmann::json hierarchy);
+	void UpdateTemplates();
+	void OnEditorPlay();
+	void OnEditorPause();
+	void OnEditorStop();
+	void OnCanvasResize(int width, int height);
+	void OpenSceneObject(JUUID uuid);
+	void OnObjectAttributeUpdate(JUUID uuid, JNAME attName, std::string payload);
+	void OnDeleteController(JUUID uuid);
 }

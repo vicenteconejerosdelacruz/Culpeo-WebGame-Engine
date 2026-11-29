@@ -64,6 +64,25 @@ namespace Templates {
 			}
 		);
 	}
+
+	void WriteEditorJsonTemplate(nlohmann::json& json, auto& Ts)
+	{
+		for (auto& t : Ts)
+		{
+			auto& tup = std::get<1>(t);
+			auto& j = std::get<1>(tup);
+			if (j->contains("systemCreated") && j->at("systemCreated") == true) continue;
+			
+			nlohmann::json jsave;
+			j->WriteEditorJson(jsave);
+			json.push_back(jsave);
+		}
+		std::sort(json.begin(), json.end(), [](auto j1, auto j2)
+			{
+				return j1.at("uuid") < j2.at("uuid");
+			}
+		);
+	}
 	
 	JTemplate* GetJTemplatePointer(JUUID uuid);
 

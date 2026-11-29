@@ -61,6 +61,16 @@ json.push_back(obj); });
 #undef JEXPOSE_EDITOR_WRITE_JSON
 #endif
 
+#ifdef JEXPOSE_EDITOR_WRITE_EDITOR_JSON
+#undef JEXPOSE_EDITOR_WRITE_EDITOR_JSON
+#endif
+
+#ifdef JEXPOSE_EDITOR_WRITE_META
+if (j.contains("_meta") && j.at("_meta").contains("uuid"))
+    j.at("_meta").erase("uuid");
+#undef JEXPOSE_EDITOR_WRITE_META
+#endif
+
 #ifdef JEXPOSE_EDITOR_RELEASE_BUILDER
 #undef JEXPOSE_EDITOR_RELEASE_BUILDER
 #endif

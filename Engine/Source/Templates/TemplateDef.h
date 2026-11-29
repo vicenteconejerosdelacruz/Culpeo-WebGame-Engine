@@ -42,6 +42,11 @@
 	WriteJsonTemplate(json, TemplateName##templates);\
 }
 
+#define TEMPDEF_WRITE_EDITOR_JSON(TemplateName) void Write##TemplateName##sEditorJson(nlohmann::json& json)\
+{\
+	WriteEditorJsonTemplate(json, TemplateName##templates);\
+}
+
 #define TEMPDEF_RELEASE(TemplateName) void Release##TemplateName##Templates()\
 {\
 	TemplateName##templates.clear();\
@@ -79,6 +84,7 @@
 	TEMPDEF_GETNAME(TemplateName);\
 	TEMPDEF_GETUUIDBYNAME(TemplateName);\
 	TEMPDEF_WRITEJSON(TemplateName);\
+	TEMPDEF_WRITE_EDITOR_JSON(TemplateName);\
 	TEMPDEF_RELEASE(TemplateName);\
 	TEMPDEF_EXIST(TemplateName);\
 	TEMPDEF_RENAME(TemplateName);\

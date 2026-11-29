@@ -58,33 +58,44 @@ namespace Primitives
 #if defined(_EDITOR)
 
 // #include <Editor/JDrawersDef.h>
-// #include <CubeAtt.h>
+// #include "CubeAtt.h"
 // #include <JEnd.h>
 
 #endif
 
 	Cube::Cube(nlohmann::json& json) : Primitive(json)
 	{
-#include <Attributes/JInit.h>
-#include <CubeAtt.h>
-#include <JEnd.h>
+		#include <Attributes/JInit.h>
+		#include "CubeAtt.h"
+		#include <JEnd.h>
 
-#include <Attributes/JUpdate.h>
-#include <CubeAtt.h>
-#include <JEnd.h>
+		#include <Attributes/JUpdate.h>
+		#include "CubeAtt.h"
+		#include <JEnd.h>
 
 // #include <Attributes/JV8Att.h>
-// #include <CubeAtt.h>
+// #include "CubeAtt.h"
 // #include <JEnd.h>
 	}
 
 #if defined(_EDITOR)
 	void Cube::WriteJson(nlohmann::json& j)
 	{
-// #include <Editor/JWriteJson.h>
-// #include <CubeAtt.h>
-// #include <JEnd.h>
+		#include <Editor/JWriteJson.h>
+		#include "CubeAtt.h"
+		#include <JEnd.h>
 		j.erase("uuid");
+	}
+
+	void Cube::WriteEditorJson(nlohmann::json& j)
+	{
+		#include <Editor/JWriteEditorJson.h>
+		#include "CubeAtt.h"
+		#include <JEnd.h>
+
+		#include <Editor/JWriteMeta.h>
+		#include "CubeAtt.h"
+		#include <JEnd.h>
 	}
 #endif
 

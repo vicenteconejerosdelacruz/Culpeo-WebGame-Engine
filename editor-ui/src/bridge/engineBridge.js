@@ -11,6 +11,7 @@ function run(fn) {
 
 export const EngineBridge = {
     init() {
+        console.log('calling EngineBridge.init()')
         const mod = (window.Module = window.Module || {});
 
         const prevInit = mod.onRuntimeInitialized;
@@ -48,4 +49,37 @@ export const EngineBridge = {
             }
         });
     },
+    notifyObjectAttributeUpdate(uuid, attName, attValue) {
+        run(() => {
+            const mod = window.Module;
+            const fn = mod?.OnObjectAttributeUpdate;
+            if (typeof fn === "function") {
+                fn.call(mod, uuid, attName, JSON.stringify(attValue));
+            } else {
+                console.log("bad mod");
+            }
+        });
+    },
+    notifyDeleteController(uuid) {
+        run(() => {
+            const mod = window.Module;
+            const fn = mod?.OnDeleteController;
+            if (typeof fn === "function") {
+                fn.call(mod, uuid);
+            } else {
+                console.log("bad mod");
+            }
+        })
+    },
+    OpenSceneObject(uuid)
+    {
+        run(()=>
+        {
+            const mod = window.Module;
+            const fn = mod?.OpenSceneObject;
+            if (typeof fn === "function") {
+                fn.call(mod, uuid);
+            }
+        })
+    }
 };

@@ -49,7 +49,7 @@ namespace Primitives
 #if defined(_EDITOR)
 
 // #include <Editor/JDrawersDef.h>
-// #include <SphereAtt.h>
+// #include "SphereAtt.h"
 // #include <JEnd.h>
 
 #endif
@@ -57,15 +57,15 @@ namespace Primitives
 	Sphere::Sphere(nlohmann::json& json) : Primitive(json)
 	{
 #include <Attributes/JInit.h>
-#include <SphereAtt.h>
+#include "SphereAtt.h"
 #include <JEnd.h>
 
 #include <Attributes/JUpdate.h>
-#include <SphereAtt.h>
+#include "SphereAtt.h"
 #include <JEnd.h>
 
 // #include <Attributes/JV8Att.h>
-// #include <SphereAtt.h>
+// #include "SphereAtt.h"
 // #include <JEnd.h>
 
 		teselationPoints = icosahedronNNPoints;
@@ -76,10 +76,22 @@ namespace Primitives
 #if defined(_EDITOR)
 	void Sphere::WriteJson(nlohmann::json& j)
 	{
-// #include <Editor/JWriteJson.h>
-// #include <SphereAtt.h>
-// #include <JEnd.h>
+		#include <Editor/JWriteJson.h>
+		#include "SphereAtt.h"
+		#include <JEnd.h>
+
 		j.erase("uuid");
+	}
+
+	void Sphere::WriteEditorJson(nlohmann::json& j)
+	{
+		#include <Editor/JWriteEditorJson.h>
+		#include "SphereAtt.h"
+		#include <JEnd.h>
+
+		#include <Editor/JWriteMeta.h>
+		#include "SphereAtt.h"
+		#include <JEnd.h>
 	}
 #endif
 

@@ -51,9 +51,20 @@ namespace Templates
 #if defined(_EDITOR)
 	void HtmlUIJson::WriteJson(nlohmann::json& j)
 	{
-// #include <Editor/JWriteJson.h>
-// #include "HtmlUIAtt.h"
-// #include <JEnd.h>
+		#include <Editor/JWriteJson.h>
+		#include "HtmlUIAtt.h"
+		#include <JEnd.h>
+	}
+
+	void HtmlUIJson::WriteEditorJson(nlohmann::json& j)
+	{
+		#include <Editor/JWriteEditorJson.h>
+		#include "HtmlUIAtt.h"
+		#include <JEnd.h>
+
+		#include <Editor/JWriteMeta.h>
+		#include "HtmlUIAtt.h"
+		#include <JEnd.h>
 	}
 // 	void HtmlUIJson::GatherFiles(std::set<std::filesystem::path>& filesToCopy, std::set<JUUID>& templates, ThreadSafeStream& logStream)
 // 	{

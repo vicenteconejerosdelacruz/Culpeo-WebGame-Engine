@@ -8,33 +8,45 @@ namespace Primitives
 #if defined(_EDITOR)
 
 // #include <Editor/JDrawersDef.h>
-// #include <ConeAtt.h>
+// #include "ConeAtt.h"
 // #include <JEnd.h>
 
 #endif
 
 	Cone::Cone(nlohmann::json& json) : Primitive(json)
 	{
-#include <Attributes/JInit.h>
-#include <ConeAtt.h>
-#include <JEnd.h>
+		#include <Attributes/JInit.h>
+		#include "ConeAtt.h"
+		#include <JEnd.h>
 
-#include <Attributes/JUpdate.h>
-#include <ConeAtt.h>
-#include <JEnd.h>
+		#include <Attributes/JUpdate.h>
+		#include "ConeAtt.h"
+		#include <JEnd.h>
 
-// #include <Attributes/JV8Att.h>
-// #include <ConeAtt.h>
-// #include <JEnd.h>
+		// #include <Attributes/JV8Att.h>
+		// #include "ConeAtt.h"
+		// #include <JEnd.h>
 	}
 
 #if defined(_EDITOR)
 	void Cone::WriteJson(nlohmann::json& j)
 	{
-// #include <Editor/JWriteJson.h>
-// #include <ConeAtt.h>
-// #include <JEnd.h>
+		#include <Editor/JWriteJson.h>
+		#include "ConeAtt.h"
+		#include <JEnd.h>
+
 		j.erase("uuid");
+	}
+
+	void Cone::WriteEditorJson(nlohmann::json& j)
+	{
+		#include <Editor/JWriteEditorJson.h>
+		#include "ConeAtt.h"
+		#include <JEnd.h>
+
+		#include <Editor/JWriteMeta.h>
+		#include "ConeAtt.h"
+		#include <JEnd.h>
 	}
 #endif
 

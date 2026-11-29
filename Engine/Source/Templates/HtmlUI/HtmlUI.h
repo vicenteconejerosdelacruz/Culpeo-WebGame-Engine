@@ -67,6 +67,7 @@ namespace Templates
 
 #if defined(_EDITOR)
 		void WriteJson(nlohmann::json& j) override;
+		void WriteEditorJson(nlohmann::json& j) override;
 		// void GatherFiles(std::set<std::filesystem::path>& filesToCopy, std::set<JUUID>& templates, ThreadSafeStream& logStream) override;
 #endif
 	};

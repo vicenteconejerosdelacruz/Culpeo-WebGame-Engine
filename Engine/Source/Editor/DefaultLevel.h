@@ -5,6 +5,7 @@
 
 namespace Editor::DefaultLevel {
 	nlohmann::json GetDefaultLevel();
+	void GetDefaultLevelAsync(std::function<void(nlohmann::json)> onComplete);
 }
 
 // #endif

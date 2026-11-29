@@ -2,12 +2,8 @@
 #include <memory>
 #include <mutex>
 #include <SimpleMath.h>
-
 #if defined(_EDITOR)
-namespace Editor
-{
-	// void MarkSceneUnitAsModified(SceneUnitId id);
-};
+#include <Editor.h>
 #endif
 
 namespace Scene
@@ -36,12 +32,25 @@ namespace Scene
 		// #include <JEnd.h>
 	}
 
+#if defined(_EDITOR)
 	void SceneObject::WriteJson(nlohmann::json& j)
 	{
 		#include <Editor/JWriteJson.h>
 		#include "SceneObjectAtt.h"
 		#include <JEnd.h>
 	}
+
+	void SceneObject::WriteEditorJson(nlohmann::json& j)
+	{
+		#include <Editor/JWriteEditorJson.h>
+		#include "SceneObjectAtt.h"
+		#include <JEnd.h>
+
+		#include <Editor/JWriteMeta.h>
+		#include "SceneObjectAtt.h"
+		#include <JEnd.h>
+	}
+#endif
 
 	void SceneObject::create_rotation(XMFLOAT3 v)
 	{
@@ -149,13 +158,30 @@ namespace Scene
 		std::get<1>(uuidSceneObjects.at(uuid))->Initialize();
 	}
 
+	bool SceneObjectExists(SUUUID suid)
+	{
+		return SceneObjectExists(std::get<0>(suid), std::get<1>(suid));
+	}
+
+	bool SceneObjectExists(SceneObjectID so)
+	{
+		return SceneObjectExists(so.unit(), so.uuid());
+	}
+
+	bool SceneObjectExists(SceneUnitId id, JUUID uuid)
+	{
+		if(!SUSceneObjects.contains(id)) return false;
+		auto& uuidSceneObjects = SUSceneObjects.at(id);
+		return uuidSceneObjects.contains(uuid);
+	}
+
 	std::unique_ptr<SceneObject>& GetSceneObject(SceneUnitId id, JUUID uuid)
 	{
 		auto& uuidSceneObjects = SUSceneObjects.at(id);
 		return std::get<1>(uuidSceneObjects.at(uuid));
 	}
 
-	nlohmann::json WriteJson(SceneUnitId id)
+	nlohmann::json WriteEditorJson(SceneUnitId id)
 	{
 		nlohmann::json j = nlohmann::json::array();
 
@@ -169,10 +195,59 @@ namespace Scene
 				continue;
 
 			nlohmann::json soJ;
-			so->WriteJson(soJ);
+			so->WriteEditorJson(soJ);
 			j.push_back(soJ);
 		}
 
 		return j;
+	}
+
+	nlohmann::json WriteSceneHierarchy(SceneUnitId id)
+	{
+		nlohmann::json j = nlohmann::json::array();
+
+		if(!SUSceneObjects.contains(id)) return j;
+		auto& uuidSceneObjects = SUSceneObjects.at(id);
+
+		for(auto& [uuid, tup]:uuidSceneObjects)
+		{
+			auto& so = std::get<1>(tup);
+			if(so->contains("hidden") && so->at("hidden")==true) continue;
+
+			nlohmann::json p;
+			p["uuid"] = uuid;
+			p["name"] = std::get<0>(tup);
+			j.push_back(p);
+		}
+		return j;
+	}
+
+	void SceneUnitsSteps()
+	{
+		for(auto& [id,_]:SUSceneObjects)
+		{
+			SceneObjectStep(id);
+		}
+	}
+
+	void SceneObjectStep(SceneUnitId id)
+	{
+		auto& uuidSceneObjects = SUSceneObjects.at(id);
+
+		for(auto& [uuid, tup]:uuidSceneObjects)
+		{
+			std::unique_ptr<SceneObject>& so = std::get<1>(tup);
+			if(so->dirty(SceneObject::SceneObject_UpdateFlags::Update_rotation))
+			{
+				so->updateRotationQ();
+				so->clean(SceneObject::SceneObject_UpdateFlags::Update_rotation);
+			}
+
+			if(so->dirty(SceneObject::SceneObject_UpdateFlags::Update_name))
+			{
+				Editor::Call("UpdateSceneHierarchySceneObjectName",so->uuid(), so->name());
+				so->clean(SceneObject::SceneObject_UpdateFlags::Update_name);
+			}
+		}
 	}
 }

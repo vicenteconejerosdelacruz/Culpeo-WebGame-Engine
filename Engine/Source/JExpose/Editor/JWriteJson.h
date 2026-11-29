@@ -1,6 +1,6 @@
 #define JEXPOSE_EDITOR_WRITE_JSON
 
-#define JCLASS(CLASS,GETJOBJECTS) j = nlohmann::json(get_ref<nlohmann::json::object_t&>());
+#define JCLASS(CLASS,GETJOBJECTS) if(j.empty()) j = nlohmann::json(get_ref<nlohmann::json::object_t&>());
 #define JTYPE(TYPE,VALUE)
 #define JEXPOSE(TYPE,ATT,INITIAL,JEDVALUETYPE,UPDATEMASK,REQUIREDTOCREATE)
 #define JEXPOSE_CALLBACK(TYPE,ATT,INITIAL,JEDVALUETYPE,UPDATEMASK,REQUIREDTOCREATE)

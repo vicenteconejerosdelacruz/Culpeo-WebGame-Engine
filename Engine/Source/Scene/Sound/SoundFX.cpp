@@ -100,7 +100,25 @@ namespace Scene
 		#include <Editor/JWriteJson.h>
 		#include "SoundFXAtt.h"
 		#include <JEnd.h>
+
+		#include <Editor/JWriteMeta.h>
+		#include "SoundFXAtt.h"
+		#include <JEnd.h>
+
 		Controller::WriteJson(j);
+	}
+
+	void SoundFX::WriteEditorJson(nlohmann::json& j)
+	{
+		#include <Editor/JWriteEditorJson.h>
+		#include "SoundFXAtt.h"
+		#include <JEnd.h>
+
+		#include <Editor/JWriteMeta.h>
+		#include "SoundFXAtt.h"
+		#include <JEnd.h>
+
+		Controller::WriteEditorJson(j);
 	}
 // 	void SoundFX::GatherFiles(nlohmann::json& json, std::set<std::filesystem::path>& filesToCopy, std::set<JUUID>& templates, ThreadSafeStream& logStream)
 // 	{

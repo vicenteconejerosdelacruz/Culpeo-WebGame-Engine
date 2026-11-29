@@ -106,7 +106,21 @@ namespace Scene
 		#include <Editor/JWriteJson.h>
 		#include "CameraAtt.h"
 		#include <JEnd.h>
+
 		Controller::WriteJson(j);
+	}
+
+	void Camera::WriteEditorJson(nlohmann::json& j)
+	{
+		#include <Editor/JWriteEditorJson.h>
+		#include "CameraAtt.h"
+		#include <JEnd.h>
+
+		#include <Editor/JWriteMeta.h>
+		#include "CameraAtt.h"
+		#include <JEnd.h>
+
+		Controller::WriteEditorJson(j);
 	}
 #endif
 /*
@@ -574,15 +588,17 @@ namespace Scene
 
 	void Camera::UnbindRenderable(RenderableID renderable)
 	{
-		/*
 		if (!renderables.contains(renderable)) return;
 		renderables.erase(renderable);
 
-		renderable->DestroyMaterialsInstances(SUuuid());
-		renderable->DestroyConstantsBuffersInstances(SUuuid());
-		renderable->DestroyRootSignatures(SUuuid());
-		renderable->DestroyPipelineStates(SUuuid());
-		*/
+		renderable->DestroyMaterialsInstances(uuid());
+		renderable->DestroyUniformBuffersInstances(uuid());
+		renderable->DestroyBindGroups(uuid());
+		renderable->DestroyPipelines(uuid());
+
+		// renderable->DestroyConstantsBuffersInstances(SUuuid());
+		// renderable->DestroyRootSignatures(SUuuid());
+		// renderable->DestroyPipelineStates(SUuuid());
 	}
 
 	void Camera::UnbindLight(LightID light)
@@ -670,6 +686,7 @@ namespace Scene
 		std::function<void(RenderableID)> addToRenderablesVecSet;
 		addToRenderablesVecSet = [&](RenderableID r)
 			{
+				// std::cout << "addToRenderablesVecSet(" << r() << ")" << std::endl;
 				if (!r->visible()) return;
 				renVecSet.insert(r);
 				for (auto& uuid : r->renderNext())

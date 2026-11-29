@@ -69,6 +69,7 @@ namespace Templates
 
 #if defined(_EDITOR)
 		void WriteJson(nlohmann::json& j) override;
+		void WriteEditorJson(nlohmann::json& j) override;
 		// void ListenUpdate(Model3D_UpdateFlags flag, SUUUID suuuid, std::function<void()> callback);
 		// void RemoveUpdateListener(Model3D_UpdateFlags flag, SUUUID suuuid);
 		// void GatherFiles(std::set<std::filesystem::path>& filesToCopy, std::set<JUUID>& templates, ThreadSafeStream& logStream) override;

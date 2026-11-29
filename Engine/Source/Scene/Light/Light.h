@@ -259,6 +259,7 @@ namespace Scene {
 		// //Gizmo
 		// virtual bool CanInteractWithGizmo(ImGuizmo::OPERATION operation);
 		void WriteJson(nlohmann::json& j) override;
+		void WriteEditorJson(nlohmann::json& j) override;
 		// static void GatherFiles(nlohmann::json& json, std::set<std::filesystem::path>& filesToCopy, std::set<JUUID>& templates, ThreadSafeStream& logStream);
 #endif
 

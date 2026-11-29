@@ -99,9 +99,7 @@ namespace Scene
 
 		//lifecycle
 		Renderable(nlohmann::json& json);
-		~Renderable() {
-			// Destroy();
-		}
+		~Renderable();
 		
 		void Map(SUUUID so) override;
 		void Unmap() override;
@@ -123,6 +121,8 @@ namespace Scene
 		void Unbind(JUUID uuid) override;
 		void UnbindCameras();
 		void UnbindCamera(JUUID cuuid);
+		void UnbindShadowMapCameras();
+		void UnbindShadowMapCamera(JUUID cuuid);
 
 		//Render Passes
 		std::vector<RenderPassInstanceID> GetCameraRenderPasses(CameraID cam);
@@ -167,6 +167,7 @@ namespace Scene
 
 		//Animation
 		void CreateAnimationSequences();
+		void DestroyAnimationThread();
 		// void RebuildAnimationSequences();
 		void SetCurrentAnimation(SequencePlayer* sequencePlayer);
 		void SetCurrentAnimation(std::string anim, float startTime = 0.0f, float timeFactor = 1.0f, bool play = true, bool loop = false);
@@ -193,6 +194,7 @@ namespace Scene
 		//Gizmo
 		// virtual bool CanInteractWithGizmo(ImGuizmo::OPERATION operation) { return true; }
 		void WriteJson(nlohmann::json& j) override;
+		void WriteEditorJson(nlohmann::json& j) override;
 #endif
 
 		//State

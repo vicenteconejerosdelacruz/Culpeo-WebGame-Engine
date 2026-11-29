@@ -8,13 +8,16 @@ export default function App() {
     // "stopped" | "playing" | "paused"
     const [playState, setPlayState] = useState("stopped");
 
+    //scene objects
     const [sceneObjects, setSceneObjects] = useState([]);
-    const [selectedObject, setSelectedObject] = useState(null);
+    const [selectedSceneObject, setSelectedSceneObject] = useState(null);
+    const [openedSceneObjects, setOpenedSceneObjects] = useState([])
+    
+    //templates
+    const [templates, setTemplates] = useState([]);
 
     useEffect(() => {
         window.CulpeoEditorUI = window.CulpeoEditorUI || {};
-        console.log('defining window.CulpeoEditorUI')
-        console.log(window.CulpeoEditorUI);
         const ui = window.CulpeoEditorUI;
 
         // C++ puede avisar si el estado de simulación cambió internamente
@@ -29,46 +32,120 @@ export default function App() {
             try {
                 const parsed = typeof jsonString === "string" ? JSON.parse(jsonString) : jsonString;
                 const list = Array.isArray(parsed) ? parsed : (parsed?.objects ?? []);
+                // console.log(list)
                 setSceneObjects(list);
             } catch (err) {
-                console.error("Error parseando jerarquía desde C++:", err);
+                console.error("Error parseando jerarquía de escena desde C++:", err);
             }
         };
+        
+        ui.UpdateSceneHierarchySceneObjectName = (uuid, name) => 
+        {
+            setSceneObjects(values=>
+                values.map(o=>{
+                    if(o.uuid !== uuid)
+                        return o;
+                    return {uuid, name}
+                })
+            );
+            setOpenedSceneObjects(values=>
+                values.map(o=>{
+                    if(o.uuid !== uuid)
+                        return o;
+                    return {...o, name}
+                })
+            )
+        }
+
+        // C++ puede enviar el JSON de jerarquía cuando cambie la escena
+        ui.UpdateTemplates = (jsonString) => {
+            try {
+                const parsed = typeof jsonString === "string" ? JSON.parse(jsonString) : jsonString;
+                const list = Array.isArray(parsed) ? parsed : (parsed?.objects ?? []);
+                // console.log(list)
+                setTemplates(list);
+            } catch (err) {
+                console.error("Error parseando jerarquía de templates desde C++:", err);
+            }
+        };
+
+        ui.OpenSceneObject = (jsonString) => {
+            try {
+                const parsed = typeof jsonString === "string" ? JSON.parse(jsonString) : jsonString;
+                let index = openedSceneObjects.findIndex(sceneObject => {
+                    return sceneObject.uuid === parsed.uuid
+                })
+                if(index === -1)
+                {
+                    setOpenedSceneObjects(values=>[...values, parsed ])
+                }
+                else
+                {
+                    let newValues = [...openedSceneObjects]
+                    newValues.splice(index, 1, parsed)
+                    setOpenedSceneObjects(newValues)
+                }
+                setSelectedSceneObject(parsed.uuid)
+
+            } catch (err) {
+                console.error("Error parseando scene object desde C++:", err);
+            }
+        }
+
 
         return () => {
             delete ui.onPlayStateChanged;
             delete ui.onHierarchyUpdated;
         };
-    }, []);
+    }, [
+        openedSceneObjects,
+        setSelectedSceneObject,
+        setSelectedSceneObject
+    ]);
 
     const changeState = (nextState) => {
-        setPlayState(nextState);
-        EngineBridge.setPlayState(nextState);
+        // setPlayState(nextState);
+        // EngineBridge.setPlayState(nextState);
     };
 
     const handlePlay = () => {
+        /*
         if (playState !== "playing") {
             changeState("playing");
         }
+        */
     };
 
     const handlePause = () => {
+        /*
         if (playState === "playing") {
             changeState("paused");
         } else if (playState === "paused") {
             changeState("playing");
         }
+        */
     };
 
     const handleStop = () => {
+        /*
         if (playState !== "stopped") {
             changeState("stopped");
         }
+        */
     };
 
     const handleFileAction = (actionId) => {
         console.log("Acción de menú:", actionId);
     };
+
+    const closeSceneObject = (uuid) => {
+        if(selectedSceneObject === uuid)
+        {
+            setSelectedSceneObject(null)
+        }
+        let newSceneObjects = openedSceneObjects.filter(o=>o.uuid !== uuid)
+        setOpenedSceneObjects(newSceneObjects)
+    }
 
     return (
         <div className="editor-shell">
@@ -82,7 +159,14 @@ export default function App() {
 
             <div className="editor-main">
                 <ViewportCanvas />
-                <RightPanel sceneObjects={sceneObjects} />
+                <RightPanel
+                    sceneObjects={sceneObjects}
+                    selectedSceneObject={selectedSceneObject}
+                    setSelectedSceneObject={setSelectedSceneObject}
+                    openedSceneObjects={openedSceneObjects}
+                    closeSceneObject={closeSceneObject}
+                    
+                    templates={templates} />
             </div>
         </div>
     );

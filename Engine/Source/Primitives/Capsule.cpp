@@ -24,7 +24,7 @@ namespace Primitives
 #if defined(_EDITOR)
 
 // #include <Editor/JDrawersDef.h>
-// #include <CapsuleAtt.h>
+// #include "CapsuleAtt.h"
 // #include <JEnd.h>
 
 #endif
@@ -32,15 +32,15 @@ namespace Primitives
 	Capsule::Capsule(nlohmann::json& json) : Primitive(json)
 	{
 #include <Attributes/JInit.h>
-#include <CapsuleAtt.h>
+#include "CapsuleAtt.h"
 #include <JEnd.h>
 
 #include <Attributes/JUpdate.h>
-#include <CapsuleAtt.h>
+#include "CapsuleAtt.h"
 #include <JEnd.h>
 
 // #include <Attributes/JV8Att.h>
-// #include <CapsuleAtt.h>
+// #include "CapsuleAtt.h"
 // #include <JEnd.h>
 
 		teselationPoints = capsuleBasePoints;
@@ -51,10 +51,25 @@ namespace Primitives
 #if defined(_EDITOR)
 	void Capsule::WriteJson(nlohmann::json& j)
 	{
-// #include <Editor/JWriteJson.h>
-// #include <CapsuleAtt.h>
-// #include <JEnd.h>
+		#include <Editor/JWriteJson.h>
+		#include "CapsuleAtt.h"
+		#include <JEnd.h>
+
 		j.erase("uuid");
+	}
+
+	void Capsule::WriteEditorJson(nlohmann::json& j)
+	{
+		#include <Editor/JWriteEditorJson.h>
+		#include "CapsuleAtt.h"
+		#include <JEnd.h>
+
+		#include <Editor/JWriteMeta.h>
+		#include "CapsuleAtt.h"
+		#include <JEnd.h>
+
+		if (j.contains("_meta") && j.at("_meta").contains("uuid"))
+			j.at("_meta").erase("uuid");
 	}
 #endif
 

@@ -63,6 +63,21 @@ namespace Game
 		using namespace Editor::DefaultLevel;
 		#endif
 		
+		GetDefaultLevelAsync([](nlohmann::json level)
+		{
+			LoadLevelIntoSceneUnit(
+				"default",
+				[&level](){ return level;},
+				[](SceneUnitId id){
+					EnableSceneUnitRendering(id);
+					#if defined(_EDITOR)
+					OnLevelLoaded(id);
+					#endif
+				},
+				[](std::string asset, unsigned int count, unsigned int total) {}
+			);
+		});
+		/*
 		LoadLevelIntoSceneUnit(
 			"default",
 			GetDefaultLevel,
@@ -74,6 +89,7 @@ namespace Game
 			},
 			[](std::string asset, unsigned int count, unsigned int total) {}
 		);
+		*/
 
 		// std::string bootLevelName = "boot.yaml"; // Nivel por defecto si falla la lectura
 		// std::filesystem::path bootIniPath = "boot.ini"; // O "../Build/boot.ini" según dónde se ejecute el binario

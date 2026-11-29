@@ -114,6 +114,7 @@ namespace Editor
 // 	std::unordered_map<SceneUnitId, std::unique_ptr<std::atomic_bool>> editorCameraCreated;
 	//Billboards
 	std::unordered_map<SceneUnitId, BillboardRegistry> billboards;
+	//scene hierarchy
 	std::unordered_map<SceneUnitId, nlohmann::json> hierarchy;
 	std::unordered_map<SceneUnitId, bool> hierarchy_modified;
 // 	//Physics Objects Draw
@@ -465,11 +466,7 @@ namespace Editor
 		using namespace Scene;
 		// std::lock_guard<std::mutex> lock(levelLoadMutex);
 		currentSceneUnitId = id;
-		nlohmann::json h = WriteJson(id);
-
-		hierarchy[id] = h;
-		hierarchy_modified[id] = true;
-
+		MarkSceneHierarchyModified(id);
 		
 		/*
 		currentLevelName.push_back(std::make_tuple(id, loadingProgress.levelName));
@@ -487,29 +484,13 @@ namespace Editor
 		*/
 	}
 
-	void UpdateSceneHierarchy(nlohmann::json hierarchy)
+	void MarkSceneHierarchyModified(SceneUnitId id)
 	{
-		std::string hierarchyJson = hierarchy.dump();
-		emscripten::val ui = emscripten::val::global("CulpeoEditorUI");
-
-		if (ui.isUndefined() || ui.isNull())
-		{
-			std::cerr << "CulpeoEditorUI is undefined or null" << std::endl;
-			return;
-		}
-
-		emscripten::val fn = ui["UpdateSceneHierarchy"];
-		if (fn.isUndefined() || fn.isNull() || fn.typeOf().as<std::string>().compare("function") != 0)
-		{
-			std::cerr << "CulpeoEditorUI.UpdateSceneHierarchy is undefined or null" << std::endl;
-			return;
-		}
-
-		if (!fn.isUndefined() && !fn.isNull())
-		{
-			fn(hierarchyJson);
-		}
+		nlohmann::json h = WriteSceneHierarchy(id);
+		hierarchy[id] = h;
+		hierarchy_modified[id] = true;
 	}
+
 
 	/*
 	void CloseScene(SceneUnitId id, std::function<void()> onCloseScene)
@@ -779,6 +760,7 @@ namespace Editor
 		{
 			UpdateSceneHierarchy(hierarchy[currentSceneUnitId]);
 			hierarchy_modified[currentSceneUnitId] = false;
+			//UpdateTemplates();
 		}
 
 		// BuildAssetsTree();
@@ -3361,26 +3343,6 @@ namespace Editor
 		return isPlaying.contains(id) && isPlaying.at(id);
 	}
 
-	void OnEditorPlay()
-	{
-
-	}
-
-	void OnEditorPause()
-	{
-
-	}
-
-	void OnEditorStop()
-	{
-
-	}
-
-	void OnCanvasResize(int width, int height)
-	{
-
-	}
-
 	/*
 	bool IsPaused(SceneUnitId id)
 	{
@@ -4007,11 +3969,131 @@ namespace Editor
 	}
 	*/
 
+	void OnEditorPlay()
+	{
+
+	}
+
+	void OnEditorPause()
+	{
+
+	}
+
+	void OnEditorStop()
+	{
+
+	}
+
+	void OnCanvasResize(int width, int height)
+	{
+
+	}
+
+	void OpenSceneObject(JUUID uuid)
+	{
+		SceneObjectID so(currentSceneUnitId, uuid);
+		nlohmann::json j;
+		so->WriteEditorJson(j);
+		std::string dump = j.dump();
+
+		Call("OpenSceneObject", dump);
+	}
+
+	void OnObjectAttributeUpdate(JUUID uuid, JNAME attName, std::string payload)
+	{
+		using namespace Scene;
+		using namespace Game;
+		using namespace Templates;
+
+		nlohmann::json patch;
+		patch[attName] = nlohmann::json::parse(payload);
+
+		if(SceneObjectExists(currentSceneUnitId, uuid))
+		{
+			SceneObjectID so(currentSceneUnitId, uuid);
+			so->merge_patch(patch);
+			so->flag(attName);
+		}
+		else if(ControllerExists(uuid))
+		{
+			std::unique_ptr<Controller>& controller = GetController(uuid);
+			controller->merge_patch(patch);
+			controller->flag(attName);
+		}
+		else if(TemplateExists(uuid))
+		{
+
+		}
+	}
+
+	void OnDeleteController(JUUID uuid)
+	{
+		if(!ControllerExists(uuid))
+			return;
+
+		std::unique_ptr<Controller>& controller = GetController(uuid);
+		SceneObjectID so(controller->sceneObject);
+
+		if(!so->contains("controllers"))
+			return;
+
+		for(auto it = so->at("controllers").begin() ; it != so->at("controllers").end(); )
+		{
+			if(it.value() != uuid)
+				it++;
+			else
+			{
+				so->at("controllers").erase(it);
+				break;
+			}
+		}
+
+		DestroyController(uuid);
+		OpenSceneObject(so.uuid());
+	}
+
+	void UpdateSceneHierarchy(nlohmann::json hierarchy)
+	{
+		std::string hierarchyJson = hierarchy.dump();
+		Call("UpdateSceneHierarchy", hierarchyJson);
+	}
+
+	void UpdateTemplates()
+	{
+		nlohmann::json templatesWithPath = nlohmann::json::array({});
+		
+		auto writeTemplates = [&templatesWithPath](std::string templateName, auto fn)
+		{
+			nlohmann::json templates;
+			templates[templateName] = nlohmann::json::array({});
+			fn(templates[templateName]);
+			std::transform(templates[templateName].begin(), templates[templateName].end(), std::back_inserter(templatesWithPath), [templateName](auto j)
+			{
+				j["name"] = templateName + "/" + std::string(j["name"]);
+				return j;
+			});
+		};
+
+		writeTemplates("Textures", WriteTexturesEditorJson);
+		writeTemplates("HtmlUIs", WriteHtmlUIsEditorJson);
+		writeTemplates("Sounds", WriteSoundsEditorJson);
+		writeTemplates("Shaders", WriteShadersEditorJson);
+		writeTemplates("RenderPasses", WriteRenderPasssEditorJson);
+		writeTemplates("Molds", WriteMoldsEditorJson);
+		writeTemplates("Model3Ds", WriteModel3DsEditorJson);
+		writeTemplates("Materials", WriteMaterialsEditorJson);
+
+		Call("UpdateTemplates", templatesWithPath.dump());
+	}
+
 	EMSCRIPTEN_BINDINGS(CulpeoEditorBindings) {
 		emscripten::function("OnEditorPlay", &Editor::OnEditorPlay);
 		emscripten::function("OnEditorPause", &Editor::OnEditorPause);
 		emscripten::function("OnEditorStop", &Editor::OnEditorStop);
 		emscripten::function("OnCanvasResize", &Editor::OnCanvasResize);
+		emscripten::function("OpenSceneObject", &Editor::OpenSceneObject);
+		emscripten::function("OnDeleteController", &Editor::OnDeleteController);
+		emscripten::function("OnObjectAttributeUpdate", &Editor::OnObjectAttributeUpdate);
 	}
 };
 

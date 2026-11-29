@@ -90,26 +90,23 @@ void JObject::clear()
 }
 
 // #if defined(_EDITOR)
-// void JObject::WriteJson(nlohmann::json& j)
-// {}
-
 // std::function<bool(JObject*)> JObject::GetAssetsConditioner()
 // {
 // 	return [](JObject*) { return true; };
 // }
-
+//
 // void JObject::EditorPreview(size_t flags)
 // {}
-
+//
 // void JObject::DestroyEditorPreview()
 // {}
-
+//
 // std::map<std::string, ScriptBinding> JObject::GetScriptBindingOptions()
 // {
 // 	return { {"",ScriptBinding()} };
 // }
 // #endif
-
+//
 // const JPropertyMeta* JObject::GetMeta(const std::string& name) const
 // {
 // 	auto it = propertyRegistry.find(name);

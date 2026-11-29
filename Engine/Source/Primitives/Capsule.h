@@ -11,11 +11,11 @@ namespace Primitives
 #if defined(_EDITOR)
 
 #include <Attributes/JOrder.h>
-#include <CapsuleAtt.h>
+#include "CapsuleAtt.h"
 #include <JEnd.h>
 
 // #include <Editor/JDrawersDecl.h>
-// #include <CapsuleAtt.h>
+// #include "CapsuleAtt.h"
 // #include <JEnd.h>
 
 #endif
@@ -23,15 +23,15 @@ namespace Primitives
 	struct Capsule : Primitive
 	{
 #include <Attributes/JFlags.h>
-#include <CapsuleAtt.h>
+#include "CapsuleAtt.h"
 #include <JEnd.h>
 
 #include <Attributes/JStr2Flag.h>
-#include <CapsuleAtt.h>
+#include "CapsuleAtt.h"
 #include <JEnd.h>
 
 #include <Attributes/JDecl.h>
-#include <CapsuleAtt.h>
+#include "CapsuleAtt.h"
 #include <JEnd.h>
 
 		DEF_STRING2FLAGS_FUNC(Capsule, Primitive);
@@ -42,6 +42,7 @@ namespace Primitives
 		Capsule(nlohmann::json& json);
 #if defined(_EDITOR)
 		void WriteJson(nlohmann::json& j) override;
+		void WriteEditorJson(nlohmann::json& j) override;
 #endif
 		void PrepareMesh() override;
 

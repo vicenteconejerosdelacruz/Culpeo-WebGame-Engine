@@ -202,7 +202,6 @@ target_include_directories(CulpeoEngine PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/Source/Editor
     ${CMAKE_CURRENT_SOURCE_DIR}/Source/Game
     ${CMAKE_CURRENT_SOURCE_DIR}/Source/JExpose
-    ${CMAKE_CURRENT_SOURCE_DIR}/Source/JExpose/Primitives
     ${CMAKE_CURRENT_SOURCE_DIR}/Source/Renderer
     ${CMAKE_CURRENT_SOURCE_DIR}/Source/Shaders/Compiler
     ${CMAKE_CURRENT_SOURCE_DIR}/Source/Scene

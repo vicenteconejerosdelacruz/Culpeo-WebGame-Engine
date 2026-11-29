@@ -50,13 +50,25 @@ namespace Templates
 // #include <JEnd.h>
 	}
 
-// #if defined(_EDITOR)
-// 	void MaterialJson::WriteJson(nlohmann::json& j)
-// 	{
-// #include <Editor/JWriteJson.h>
-// #include "MaterialAtt.h"
-// #include <JEnd.h>
-// 	}
+#if defined(_EDITOR)
+	void MaterialJson::WriteJson(nlohmann::json& j)
+	{
+		#include <Editor/JWriteJson.h>
+		#include "MaterialAtt.h"
+		#include <JEnd.h>
+	}
+
+	void MaterialJson::WriteEditorJson(nlohmann::json& j)
+	{
+		#include <Editor/JWriteEditorJson.h>
+		#include "MaterialAtt.h"
+		#include <JEnd.h>
+
+		#include <Editor/JWriteMeta.h>
+		#include "MaterialAtt.h"
+		#include <JEnd.h>
+	}
+
 // 	void MaterialJson::GatherFiles(std::set<std::filesystem::path>& filesToCopy, std::set<JUUID>& templates, ThreadSafeStream& logStream)
 // 	{
 // 		nlohmann::json json = this->json();
@@ -64,7 +76,7 @@ namespace Templates
 // #include "MaterialAtt.h"
 // #include <JEnd.h>
 // 	}
-// #endif
+#endif
 
 	void MaterialJson::SetPipelineStateCallback(size_t hash, std::function<void()> callback)
 	{

@@ -89,7 +89,21 @@ namespace Scene
 		#include <Editor/JWriteJson.h>
 		#include "LightAtt.h"
 		#include <JEnd.h>
+
 		Controller::WriteJson(j);
+	}
+
+	void Light::WriteEditorJson(nlohmann::json& j)
+	{
+		#include <Editor/JWriteEditorJson.h>
+		#include "LightAtt.h"
+		#include <JEnd.h>
+
+		#include <Editor/JWriteMeta.h>
+		#include "LightAtt.h"
+		#include <JEnd.h>
+
+		Controller::WriteEditorJson(j);
 	}
 // 	void Light::GatherFiles(nlohmann::json& json, std::set<std::filesystem::path>& filesToCopy, std::set<JUUID>& templates, ThreadSafeStream& logStream)
 // 	{

@@ -38,6 +38,7 @@ struct JObject : nlohmann::json
 
 #if defined(_EDITOR)
 	virtual void WriteJson(nlohmann::json& j){};
+	virtual void WriteEditorJson(nlohmann::json& j){};
 // 	virtual std::function<bool(JObject*)> GetAssetsConditioner();
 // 	virtual void EditorPreview(size_t flags);
 // 	virtual void DestroyEditorPreview();

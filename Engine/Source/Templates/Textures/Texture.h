@@ -96,7 +96,8 @@ namespace Templates
 		DEF_STRING2FLAGS_FUNC(TextureJson, JTemplate);
 
 #if defined(_EDITOR)
-		// virtual void WriteJson(nlohmann::json& j);
+		void WriteJson(nlohmann::json& j) override;
+		void WriteEditorJson(nlohmann::json& j) override;
 		// void GatherFiles(std::set<std::filesystem::path>& filesToCopy, std::set<JUUID>& templates, ThreadSafeStream& logStream) override;
 		// virtual void EditorPreview(size_t flags);
 		// virtual void DestroyEditorPreview();

@@ -7,29 +7,29 @@ namespace Primitives
 {
 #if defined(_EDITOR)
 
-#include <Attributes/JOrder.h>
-#include <SphereAtt.h>
-#include <JEnd.h>
+	#include <Attributes/JOrder.h>
+	#include "SphereAtt.h"
+	#include <JEnd.h>
 
-// #include <Editor/JDrawersDecl.h>
-// #include <SphereAtt.h>
-// #include <JEnd.h>
+	// #include <Editor/JDrawersDecl.h>
+	// #include "SphereAtt.h"
+	// #include <JEnd.h>
 
 #endif
 
 	struct Sphere : Primitive
 	{
-#include <Attributes/JFlags.h>
-#include <SphereAtt.h>
-#include <JEnd.h>
+		#include <Attributes/JFlags.h>
+		#include "SphereAtt.h"
+		#include <JEnd.h>
 
-#include <Attributes/JStr2Flag.h>
-#include <SphereAtt.h>
-#include <JEnd.h>
+		#include <Attributes/JStr2Flag.h>
+		#include "SphereAtt.h"
+		#include <JEnd.h>
 
-#include <Attributes/JDecl.h>
-#include <SphereAtt.h>
-#include <JEnd.h>
+		#include <Attributes/JDecl.h>
+		#include "SphereAtt.h"
+		#include <JEnd.h>
 
 		DEF_STRING2FLAGS_FUNC(Sphere, Primitive);
 
@@ -39,6 +39,7 @@ namespace Primitives
 		Sphere(nlohmann::json& json);
 #if defined(_EDITOR)
 		void WriteJson(nlohmann::json& j) override;
+		void WriteEditorJson(nlohmann::json& j) override;
 #endif
 		void PrepareMesh() override;
 

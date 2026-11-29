@@ -90,11 +90,23 @@ namespace Game
 #if defined(_EDITOR)
 	void Controller::WriteJson(nlohmann::json& j)
 	{
-#include <Editor/JWriteJson.h>
-#include <ControllerAtt.h>
-#include <JEnd.h>
+		#include <Editor/JWriteJson.h>
+		#include "ControllerAtt.h"
+		#include <JEnd.h>
+
 		if (j.contains("uuid"))
 			j.erase("uuid");
+	}
+
+	void Controller::WriteEditorJson(nlohmann::json& j)
+	{
+		#include <Editor/JWriteEditorJson.h>
+		#include "ControllerAtt.h"
+		#include <JEnd.h>
+
+		#include <Editor/JWriteMeta.h>
+		#include "ControllerAtt.h"
+		#include <JEnd.h>
 	}
 #endif
 

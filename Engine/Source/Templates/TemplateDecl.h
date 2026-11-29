@@ -8,6 +8,7 @@ typedef TemplatesContainer<TemplateName##JsonTuple> TemplateName##Templates
 #define TEMPDECL_GETNAME(TemplateName) JNAME Get##TemplateName##Name(JUUID uuid)
 #define TEMPDECL_GETUUIDBYNAME(TemplateName) JUUID Get##TemplateName##UUIDByName(JNAME name)
 #define TEMPDECL_WRITEJSON(TemplateName) void Write##TemplateName##sJson(nlohmann::json& json)
+#define TEMPDECL_WRITE_EDITOR_JSON(TemplateName) void Write##TemplateName##sEditorJson(nlohmann::json& json)
 #define TEMPDECL_RELEASE(TemplateName) void Release##TemplateName##Templates()
 #define TEMPDECL_EXIST(TemplateName) bool TemplateName##TemplateExist(JUUID uuid)
 #define TEMPDECL_RENAME(TemplateName) void Rename##TemplateName##Template(JUUID uuid, std::string newName)
@@ -23,6 +24,7 @@ typedef TemplatesContainer<TemplateName##JsonTuple> TemplateName##Templates
 	TEMPDECL_GETNAME(TemplateName);\
 	TEMPDECL_GETUUIDBYNAME(TemplateName);\
 	TEMPDECL_WRITEJSON(TemplateName);\
+	TEMPDECL_WRITE_EDITOR_JSON(TemplateName);\
 	TEMPDECL_RELEASE(TemplateName);\
 	TEMPDECL_EXIST(TemplateName);\
 	TEMPDECL_RENAME(TemplateName);\

@@ -14,6 +14,7 @@
 #include <Renderer.h>
 #include <Templates.h>
 #include <AudioSystem.h>
+#include <SceneObject.h>
 #if defined(_EDITOR)
 #include <Editor.h>
 #endif
@@ -60,7 +61,8 @@ void Render() {
         // Opcional: Renderizar un frame vacío, color plano o pantalla de carga
         return; 
     }
-    
+  
+  SceneUnitsSteps();
   // 1. Polling de eventos de GLFW (resize, teclado, mouse)
 
   for(auto& cb:renderer->executionCallback)

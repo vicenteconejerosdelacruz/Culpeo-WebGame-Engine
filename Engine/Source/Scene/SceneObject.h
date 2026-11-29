@@ -127,6 +127,7 @@ namespace Scene
 
 #if defined(_EDITOR)
 		void WriteJson(nlohmann::json& j) override;
+		void WriteEditorJson(nlohmann::json& j) override;
 #endif
 
 		//static std::string GetClassName() { return "SceneObject"; }
@@ -202,8 +203,14 @@ namespace Scene
 	};
 
 	void CreateSceneObject(SceneUnitId id, nlohmann::json& json);
+	bool SceneObjectExists(SUUUID suid);
+	bool SceneObjectExists(SceneObjectID so);
+	bool SceneObjectExists(SceneUnitId, JUUID uuid);
 	std::unique_ptr<SceneObject>& GetSceneObject(SceneUnitId id, JUUID uuid);
-	nlohmann::json WriteJson(SceneUnitId id);
+	nlohmann::json WriteEditorJson(SceneUnitId id);
+	nlohmann::json WriteSceneHierarchy(SceneUnitId id);
+	void SceneUnitsSteps();
+	void SceneObjectStep(SceneUnitId id);
 };
 
 // using namespace Scene;

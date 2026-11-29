@@ -66,11 +66,21 @@ namespace Templates
 #if defined(_EDITOR)
 	void Model3DJson::WriteJson(nlohmann::json& j)
 	{
-#include <Editor/JWriteJson.h>
-#include "Model3DAtt.h"
-#include <JEnd.h>
+		#include <Editor/JWriteJson.h>
+		#include "Model3DAtt.h"
+		#include <JEnd.h>
 	}
 
+	void Model3DJson::WriteEditorJson(nlohmann::json& j)
+	{
+		#include <Editor/JWriteEditorJson.h>
+		#include "Model3DAtt.h"
+		#include <JEnd.h>
+
+		#include <Editor/JWriteMeta.h>
+		#include "Model3DAtt.h"
+		#include <JEnd.h>
+	}
 	/*
 	void Model3DJson::ListenUpdate(Model3D_UpdateFlags flag, SUUUID suuuid, std::function<void()> callback)
 	{

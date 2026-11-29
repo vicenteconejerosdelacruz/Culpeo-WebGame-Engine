@@ -8,8 +8,5 @@ namespace Primitives
 	{
 		Primitive(nlohmann::json& json) : JObject(json) {}
 		virtual void PrepareMesh() {}
-#if defined(_EDITOR)
-		virtual void WriteJson(nlohmann::json& j) {};
-#endif
 	};
 }
