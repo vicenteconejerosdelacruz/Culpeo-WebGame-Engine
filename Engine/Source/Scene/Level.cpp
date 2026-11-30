@@ -146,7 +146,6 @@ namespace Scene::Level
 		if (!scene->IsIsolated())
 		{
 			CreateSceneUnitEditorIndependentCamera(id);
-			CopySceneUnitEditorCameraRenderPasses(id);
 			CreateSceneUnitGameController(id);
 // 			CreateSceneUnitBoundingBox(id);
 			CreateRegisteredBillboards(id);

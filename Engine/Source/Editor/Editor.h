@@ -87,8 +87,13 @@ namespace Editor {
 	void CreateSceneUnitGameController(SceneUnitId id);
 	// void CreateSceneUnitPhysicsController(SceneUnitId id);
 	// void CreateSceneUnitBoundingBox(SceneUnitId id);
+
+	//Editor Camera
 	void CreateSceneUnitEditorIndependentCamera(SceneUnitId id);
-	// CameraID GetLevelCamera(SceneUnitId id);
+	void DeleteSceneUnitEditorIndependentCamera(SceneUnitId id);
+	void SwitchToSceneUnitEditorCamera(SceneUnitId id);
+	void SwitchToSceneUnitEditorPlayCamera(SceneUnitId id);
+
 	// void DeleteSceneUnitLevel(SceneUnitId id);
 	// void DeleteSceneUnitGizmos(SceneUnitId id);
 	// void DeleteSceneUnitSelection(SceneUnitId id);
@@ -96,8 +101,6 @@ namespace Editor {
 	// void DeleteSceneUnitPhysicsController(SceneUnitId id);
 	// void DeleteSceneUnitBoundingBox(SceneUnitId id);
 	// void DeleteSceneUnitBillboards(SceneUnitId id);
-	void DeleteSceneUnitEditorIndependentCamera(SceneUnitId id);
-	void CopySceneUnitEditorCameraRenderPasses(SceneUnitId id);
 	// void MarkSceneUnitAsModified(SceneUnitId id);
 	void InitEditor();
 	// void LoadWorkbench();
@@ -119,17 +122,11 @@ namespace Editor {
 	// std::set<SceneUnitId> GetOpenedSceneUnitIds(bool skipDefault = true);
 	// void ResizeEditorResources(unsigned int width, unsigned int height);
 	
-	// //Editor Drawing
+	//Editor Drawing
 	// void AddSceneUnitToEditor(SceneUnitId id);
 	// void SetCurrentSceneUnit(SceneUnitId id);
 	// void DrawEditor();
-	// void WriteSceneUnitEditorPlayCameraConstantsBuffer(SceneUnitId id);
-	// void WriteSceneUnitDirectionalShadowMapAttributes(SceneUnitId id);
-	SceneObjectID GetSceneUnitEditorCamera(SceneUnitId id);
-	// void SwitchToSceneUnitEditorCamera(SceneUnitId id);
-	// void SwitchToSceneUnitEditorPlayCamera(SceneUnitId id);
-	// void RemoveSceneUnitEditorCameraFromWindowCameras(SceneUnitId id);
-	// void AddSceneUnitEditorCameraToWindowCameras(SceneUnitId id);
+
 	// void DrawApplicationBar();
 	// void DrawLevelSelectorModal();
 	// void HandleApplicationDragTitleBar(RECT& dragRect);

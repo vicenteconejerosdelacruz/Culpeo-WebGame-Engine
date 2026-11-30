@@ -666,13 +666,6 @@ namespace Scene
 
 		SceneObjectID viewObj = SceneObjectID(unit, *cameras().begin());
 		CameraID viewCamera = CameraID(viewObj);
-	// #if defined(_EDITOR)
-	// 	if (!Editor::IsPlaying(unit) && !SceneIsIsolated(unit))
-	// 	{
-	// 		viewObj = Editor::GetSceneUnitEditorCamera(unit);
-	// 		viewCamera = CameraID(viewObj);
-	// 	}
-	// #endif
 
 		unsigned int numCascades = static_cast<unsigned int>(ARRAYSIZE(cascadePartitionsZeroToOne) - 1ULL);
 

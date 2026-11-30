@@ -8,44 +8,12 @@
 #include <Light/Light.h>
 #include <Renderer.h>
 // #include <unordered_map>
-// #include <Application.h>
+#if defined(_EDITOR)
+#include <Editor.h>
+#endif
 
 extern std::unique_ptr<JRenderer> renderer;
 extern std::atomic<bool> g_EngineReady;
-#if defined(_EDITOR)
-namespace Editor
-{
-	// extern bool IsPlaying(SceneUnitId id);
-	// extern bool IsPaused(SceneUnitId id);
-	// extern void DrawEditor();
-	// extern void EraseSceneObjectFromSelection(SceneUnitId unit, JUUID uuid);
-	// extern void MarkSceneUnitAsModified(SceneUnitId id);
-	// extern void MarkScenePanelAssetsAsDirty();
-	// extern void UpdateBoundingBox(SceneUnitId id);
-	// extern void WriteSceneUnitEditorPlayCameraConstantsBuffer(SceneUnitId id);
-	// extern void SwitchToSceneUnitEditorCamera(SceneUnitId id);
-	// extern void SwitchToSceneUnitEditorPlayCamera(SceneUnitId id);
-	// extern void RemoveSceneUnitEditorCameraFromWindowCameras(SceneUnitId id);
-	// extern void AddSceneUnitEditorCameraToWindowCameras(SceneUnitId id);
-	// extern void HandleEditorMouseMovements(SceneUnitId id);
-	// extern void CreateRegisteredBillboards(SceneUnitId id);
-	// extern void UpdateBillboards();
-	// extern void BindRenderableToPickingPass(RenderableID uuid);
-	// extern void DeleteSceneUnitLevel(SceneUnitId id);
-	// extern void DeleteSceneUnitGizmos(SceneUnitId id);
-	// extern void DeleteSceneUnitSelection(SceneUnitId id);
-	// extern void DeleteSceneUnitGameController(SceneUnitId id);
-	// extern void DeleteSceneUnitPhysicsController(SceneUnitId id);
-	// extern void DeleteSceneUnitBoundingBox(SceneUnitId id);
-	// extern void DeleteSceneUnitBillboards(SceneUnitId id);
-	// extern void DeleteSceneUnitEditorIndependentCamera(SceneUnitId id);
-	// extern std::string GetLevelString(SceneUnitId id);
-	// extern CameraID GetLevelCamera(SceneUnitId id);
-	// extern void SelectRenderable(RenderableID renderable);
-	// extern void SelectTrigger(TriggerID trigger);
-	// extern void SelectBoundary(BoundaryID boundary);
-};
-#endif
 
 namespace Game
 {
@@ -919,36 +887,25 @@ namespace Scene
 
 	void SceneRender()
 	{
-// #if defined(_EDITOR)
-// 		using namespace Editor;
+#if defined(_EDITOR)
+		using namespace Editor;
 // 		UpdateBillboards();
-// #endif
-// #if defined(_DEVELOPMENT)
-// 		PIXScopedEvent(0, L"SceneRender");
-// #endif
+#endif
 		for (auto& [id, scene] : scenesUnits)
 		{
 			if (!SceneUnitExits(id) || !SceneUnitRenderingExists(id) || scene->MarkedForDelete()) continue;
 
 // 			//scene->Loading();
-// #if defined(_EDITOR)
-// 			if (!Editor::IsPlaying(id) && !scene->IsIsolated())
-// 			{
-// 				WriteSceneUnitEditorPlayCameraConstantsBuffer(id);
-// 				SwitchToSceneUnitEditorCamera(id);
-// 			}
-// #endif
+#if defined(_EDITOR)
+			if (!IsPlaying(id) && !scene->IsIsolated())
+				SwitchToSceneUnitEditorCamera(id);
+#endif
 			scene->Render();
-// #if defined(_EDITOR)
-// 			if (!Editor::IsPlaying(id) && !scene->IsIsolated())
-// 			{
-// 				SwitchToSceneUnitEditorPlayCamera(id);
-// 			}
-// #endif
+#if defined(_EDITOR)
+			if (!IsPlaying(id) && !scene->IsIsolated())
+				SwitchToSceneUnitEditorPlayCamera(id);
+#endif
 		}
-// #if defined(_EDITOR)
-// 		DrawEditor();
-// #endif
 	}
 
 // 	void ScenePostRender()

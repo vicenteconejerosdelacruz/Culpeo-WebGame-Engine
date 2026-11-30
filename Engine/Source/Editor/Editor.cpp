@@ -111,7 +111,6 @@ namespace Editor
 	// //Editor Camera
 	std::unordered_map<SceneUnitId, SceneObjectID> levelCameraUUID;
 	std::unordered_map<SceneUnitId, SceneObjectID> editorCameraUUID;
-// 	std::unordered_map<SceneUnitId, std::unique_ptr<std::atomic_bool>> editorCameraCreated;
 	//Billboards
 	std::unordered_map<SceneUnitId, BillboardRegistry> billboards;
 	//scene hierarchy
@@ -205,8 +204,6 @@ namespace Editor
 // 		loading.cmd.LoadingPoolInsert(SO_Renderables, boundingBox[id]());
 // 	}
 
-
-
 	void CreateSceneUnitEditorIndependentCamera(SceneUnitId id)
 	{
 		if (GetCountFromMouseCameras(id) > 0ULL)
@@ -222,8 +219,8 @@ namespace Editor
 			//this should be done and reversed later in the same function.
 			//the purpose is to allow to create the editor camera
 			//switching will be performed by switching functions later so we undo this in a few lines below
-			EraseCameraFromMouseCameras(id, levelCam());
-			EraseCameraFromSwapChainCameras(id, levelCam());
+			// EraseCameraFromMouseCameras(id, levelCam());
+			// EraseCameraFromSwapChainCameras(id, levelCam());
 		
 			//make a patch for the uuid and clone the camera
 			nlohmann::json parameters = {
@@ -231,40 +228,46 @@ namespace Editor
 				{ "name", "editorCamera" },
 				{ "hidden", true },
 				{ "systemCreated", true },
-				{ "controllers",
-					{
-						{ "camera",
-							{
-								{ "mouseController", true },
-								{ "renderPasses", {} },
-							}
-						}
+				// { "controllers",
+				// 	{
+				// 		{ "camera",
+				// 			{
+				// 				{ "mouseController", true },
+				// 				{ "renderPasses", {} },
+				// 			}
+				// 		}
 						
-					}
-				}
+				// 	}
+				// }
 			};
-			CloneSceneObject(levelCameraUUID[id], parameters);
+			CreateSceneObject(id, parameters);
 
+			// CloneSceneObject(levelCameraUUID[id], parameters);
 			
-			MapControllers(id);
+			// MapControllers(id);
+			editorCameraUUID[id]->controllers_insert("camera", levelCam());
 			CameraID editorCam(editorCameraUUID[id]->at("controllers").at("camera"));
-			editorCam->BindToScene();
+			// editorCam->BindToScene();
 			
 			//step out a little bit of the scene, we can came up with a better number eventually
+			editorCam->sceneObject = editorCameraUUID[id];
 			editorCam->MoveForward(cameraEditorDistance);
+			editorCam->sceneObject = levelCameraUUID[id];
+			/*
 			// 	editorCameraUUID[id]->WriteConstantsBuffer(scene->Frame());
 
 			//we also need the constants buffers of the lights and the shadow maps of the original camera
 			editorCam->lightsUb = levelCam->lightsUb;
 			editorCam->lights = levelCam->lights;
-		// 	editorCam->shadowMapsUb = levelCam->shadowMapsUb;
+			editorCam->shadowMapsUb = levelCam->shadowMapsUb;
 			editorCam->lightsWithShadowMaps = levelCam->lightsWithShadowMaps;
-		
+			
 			//restore cameras mapping
 			EraseCameraFromMouseCameras(id, editorCam());
 			EraseCameraFromSwapChainCameras(id, editorCam());
 			InsertCameraIntoMouseCameras(id, levelCam());
 			InsertCameraIntoSwapChainCameras(id, levelCam());
+			*/
 		}
 		else
 		{
@@ -272,10 +275,23 @@ namespace Editor
 		}
 	}
 
-	// CameraID GetLevelCamera(SceneUnitId id)
-	// {
-	// 	return levelCameraUUID.at(id);
-	// }
+	void DeleteSceneUnitEditorIndependentCamera(SceneUnitId id)
+	{
+		levelCameraUUID.erase(id);
+		editorCameraUUID.erase(id);
+	}
+
+	void SwitchToSceneUnitEditorCamera(SceneUnitId id)
+	{
+		CameraID editorCam(editorCameraUUID[id]->at("controllers").at("camera"));
+		editorCam->sceneObject = editorCameraUUID[id];
+	}
+
+	void SwitchToSceneUnitEditorPlayCamera(SceneUnitId id)
+	{
+		CameraID editorCam(editorCameraUUID[id]->at("controllers").at("camera"));
+		editorCam->sceneObject = levelCameraUUID[id];
+	}
 
 	// void DeleteSceneUnitLevel(SceneUnitId id)
 	// {
@@ -327,19 +343,6 @@ namespace Editor
 	// {
 	// 	billboards.erase(id);
 	// }
-
-	void DeleteSceneUnitEditorIndependentCamera(SceneUnitId id)
-	{
-		// levelCameraUUID.erase(id);
-		// editorCameraUUID.erase(id);
-		// editorCameraCreated.erase(id);
-	}
-
-	void CopySceneUnitEditorCameraRenderPasses(SceneUnitId id)
-	{
-		// editorCameraUUID[id]->renderPasses(levelCameraUUID[id]->renderPasses());
-		// editorCameraUUID[id]->renderPassesUUID = levelCameraUUID[id]->renderPassesUUID;
-	}
 
 	// void MarkSceneUnitAsModified(SceneUnitId id)
 	// {
@@ -950,88 +953,6 @@ namespace Editor
 		commandListProcessor->Next();
 	}
 	*/
-
-	void WriteSceneUnitEditorPlayCameraConstantsBuffer(SceneUnitId id)
-	{
-		// if (!levelCameraUUID.contains(id) || !CameraSceneObjectExist(levelCameraUUID.at(id))) return;
-		// auto& scene = GetSceneUnit(id);
-		// levelCameraUUID[id]->WriteConstantsBuffer(scene->Frame());
-	}
-
-	void WriteSceneUnitDirectionalShadowMapAttributes(SceneUnitId id)
-	{
-		// auto& scene = GetSceneUnit(id);
-		// for (auto uuid : GetShadowMapLights(id))
-		// {
-		// 	LightID l = MAKESUUUID(id, uuid);
-		// 	if (l->lightType() != LT_Directional) continue;
-
-		// 	l->CreateDirectionalCascadeShadowMapViewProjectionMatrices();
-		// }
-		// CameraID c = MAKESUUUID(id, *GetSwapChainCameras(id).begin());
-		// c->WriteShadowMapsUniformBuffer(scene->Frame());
-	}
-
-	SceneObjectID GetSceneUnitEditorCamera(SceneUnitId id)
-	{
-		return editorCameraUUID[id];
-	}
-
-	void SwitchToSceneUnitEditorCamera(SceneUnitId id)
-	{
-		// if (!editorCameraCreated.contains(id)) return;
-		// if (editorCameraCreated.at(id)->load() == true)
-		// 	editorCameraCreated.at(id)->wait(true);
-		// if (!levelCameraUUID.contains(id) || !editorCameraUUID.contains(id)) return;
-
-		// auto& scene = GetSceneUnit(id);
-		// if (CameraSceneObjectExist(levelCameraUUID.at(id)) && CameraSceneObjectExist(editorCameraUUID.at(id)))
-		// {
-		// 	editorCameraUUID[id]->renderables = levelCameraUUID[id]->renderables;
-		// 	editorCameraUUID[id]->iblTextures = levelCameraUUID[id]->iblTextures;
-		// 	editorCameraUUID[id]->lightsCB = levelCameraUUID[id]->lightsCB;
-		// 	editorCameraUUID[id]->lights = levelCameraUUID[id]->lights;
-		// 	editorCameraUUID[id]->shadowMapsCB = levelCameraUUID[id]->shadowMapsCB;
-		// 	editorCameraUUID[id]->lightsWithShadowMaps = levelCameraUUID[id]->lightsWithShadowMaps;
-		// 	editorCameraUUID[id]->CopyProjection(levelCameraUUID[id]);
-		// 	editorCameraUUID[id]->WriteLightsConstantsBuffer(scene->Frame());
-		// 	editorCameraUUID[id]->WriteShadowMapsUniformBuffer(scene->Frame());
-		// 	editorCameraUUID[id]->RenderReady(true);
-		// 	CopySceneUnitEditorCameraRenderPasses(id);
-		// }
-		// EraseCameraFromMouseCameras(id, levelCameraUUID[id].uuid());
-		// EraseCameraFromSwapChainCameras(id, levelCameraUUID[id].uuid());
-		// InsertCameraIntoMouseCameras(id, editorCameraUUID[id].uuid());
-		// InsertCameraIntoSwapChainCameras(id, editorCameraUUID[id].uuid());
-	}
-
-	void SwitchToSceneUnitEditorPlayCamera(SceneUnitId id)
-	{
-		// if (!editorCameraCreated.contains(id)) return;
-		// if (editorCameraCreated.at(id)->load() == true)
-		// 	editorCameraCreated.at(id)->wait(true);
-
-		// if (!levelCameraUUID.contains(id) || !editorCameraUUID.contains(id)) return;
-
-		// EraseCameraFromMouseCameras(id, editorCameraUUID[id].uuid());
-		// EraseCameraFromSwapChainCameras(id, editorCameraUUID[id].uuid());
-		// InsertCameraIntoMouseCameras(id, levelCameraUUID[id].uuid());
-		// InsertCameraIntoSwapChainCameras(id, levelCameraUUID[id].uuid());
-		// if (CameraSceneObjectExist(levelCameraUUID.at(id)) && CameraSceneObjectExist(editorCameraUUID.at(id)))
-		// {
-		// 	editorCameraUUID[id]->RenderReady(false);
-		// }
-	}
-
-	void RemoveSceneUnitEditorCameraFromWindowCameras(SceneUnitId id)
-	{
-		// EraseCameraFromWindowCameras(id, editorCameraUUID[id].uuid());
-	}
-
-	void AddSceneUnitEditorCameraToWindowCameras(SceneUnitId id)
-	{
-		// InsertCameraIntoWindowCameras(id, editorCameraUUID[id].uuid());
-	}
 
 	/*
 	void DrawApplicationBar()
@@ -2797,7 +2718,6 @@ namespace Editor
 					// if (!io.WantCaptureMouse)
 					// {
 						camera->MoveAlongFwAxis(fwMovement);
-					//	WriteSceneUnitDirectionalShadowMapAttributes(camera.unit());
 					// }
 					mouseCamera.CaptureWheel(0.0);
 				// }
@@ -2838,7 +2758,6 @@ namespace Editor
 				}
 				*/
 				camera->Rotate(dx, dy);
-				//WriteSceneUnitDirectionalShadowMapAttributes(camera.unit());
 			}
 			else if(mouseCamera.RightButton())
 			{
@@ -2863,7 +2782,6 @@ namespace Editor
 				}
 				*/
 				camera->MovePerpendicularFwAxis(dx, dy);
-				// WriteSceneUnitDirectionalShadowMapAttributes(camera.unit());
 			}
 			else
 			{
