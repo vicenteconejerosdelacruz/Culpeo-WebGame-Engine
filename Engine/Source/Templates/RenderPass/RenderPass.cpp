@@ -379,19 +379,19 @@ namespace Templates
 
 	void RenderPassInstance::Resize(unsigned int width, unsigned int height)
 	{
-		// switch (type)
-		// {
-		// case RenderPassType_SwapChainPass:
-		// {
-		// 	swapChainPass->Resize(width, height);
-		// }
-		// break;
-		// case RenderPassType_RenderToTexturePass:
-		// {
-		// 	renderToTexturePass->Resize(width, height);
-		// }
-		// break;
-		// }
+		switch (type)
+		{
+		case RenderPassType_SwapChainPass:
+		{
+			swapChainPass->Resize(width, height);
+		}
+		break;
+		case RenderPassType_RenderToTexturePass:
+		{
+			renderToTexturePass->Resize(width, height);
+		}
+		break;
+		}
 	}
 
 	void RenderPassInstance::CreateRenderTargets()

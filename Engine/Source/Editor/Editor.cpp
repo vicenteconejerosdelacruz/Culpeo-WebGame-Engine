@@ -3986,7 +3986,7 @@ namespace Editor
 
 	void OnCanvasResize(int width, int height)
 	{
-
+		renderer->ResizeSwapChain(width, height);
 	}
 
 	void OpenSceneObject(JUUID uuid)

@@ -169,9 +169,9 @@ namespace DeviceUtils {
 	}
 	*/
 
-	/*
 	void RenderToTexturePass::Resize(unsigned int width, unsigned int height)
 	{
+		/*
 		auto& d3dDevice = renderer->d3dDevice;
 
 		screenViewport = {
@@ -213,6 +213,6 @@ namespace DeviceUtils {
 
 			d3dDevice->CreateShaderResourceView(depthStencilTexture, &depthStencilSRVDesc, cpuDepthStencilTextureHandle);
 		}
+		*/
 	}
-	*/
 }

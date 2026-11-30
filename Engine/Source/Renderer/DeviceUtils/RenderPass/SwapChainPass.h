@@ -24,7 +24,7 @@ namespace DeviceUtils
 		// void CopyFromRenderToTexture(SceneUnitId unit, JUUID RenderToTextureID);
 		void EndRenderPass(SceneUnitId unit, wgpu::RenderPassEncoder &pass);
 		// void ReleaseResources();
-		// void Resize(unsigned int width, unsigned int height);
+		void Resize(unsigned int width, unsigned int height);
 	};
 
 	std::unique_ptr<SwapChainPass>& GetSwapChainPass(JUUID uuid);

@@ -44,8 +44,11 @@ export const EngineBridge = {
     notifyCanvasResized(width, height) {
         run(() => {
             const mod = window.Module;
-            if (mod && typeof mod.onCanvasResize === "function") {
-                mod.OnCanvasResize(width, height);
+            const fn = mod?.OnCanvasResize;
+            if (typeof fn === "function") {
+                fn.call(mod, width, height);
+            } else {
+                console.log("bad mod");
             }
         });
     },

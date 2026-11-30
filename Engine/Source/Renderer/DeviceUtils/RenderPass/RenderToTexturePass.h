@@ -22,7 +22,7 @@ namespace DeviceUtils
 		void EndRenderPass(SceneUnitId unit, wgpu::RenderPassEncoder &pass);
 		void Destroy();
 		// void ReleaseResources();
-		// void Resize(unsigned int width, unsigned int height);
+		void Resize(unsigned int width, unsigned int height);
 	};
 
 	std::unique_ptr<RenderToTexturePass>& GetRenderToTexturePass(JUUID uuid);

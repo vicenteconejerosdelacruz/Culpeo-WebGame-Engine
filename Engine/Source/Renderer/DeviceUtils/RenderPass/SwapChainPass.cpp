@@ -163,9 +163,31 @@ namespace DeviceUtils
 	}
 	*/
 	
-	/*
 	void SwapChainPass::Resize(unsigned int width, unsigned int height)
 	{
+		screenViewport = renderer->screenViewport;
+		scissorRect = renderer->scissorRect;
+		width = static_cast<unsigned int>(abs(renderer->scissorRect.right - renderer->scissorRect.left));
+		height = static_cast<unsigned int>(abs(renderer->scissorRect.bottom - renderer->scissorRect.top));
+
+		if (depthStencilFormat != wgpu::TextureFormat::Undefined)
+		{
+			std::cout << "Resizing depth texture for swap chain pass " << name << " with format " << static_cast<int>(depthStencilFormat) << std::endl;
+
+			depthTextureView = nullptr;
+			depthTexture = nullptr;
+
+			wgpu::TextureDescriptor depthDesc = {};
+			depthDesc.usage = wgpu::TextureUsage::RenderAttachment;
+			depthDesc.dimension = wgpu::TextureDimension::e2D;
+			depthDesc.size = {static_cast<uint32_t>(renderer->windowWidth), static_cast<uint32_t>(renderer->windowHeight), 1};
+			depthDesc.format = depthStencilFormat;
+
+			depthTexture = renderer->GetDevice().CreateTexture(&depthDesc);
+			depthTextureView = depthTexture.CreateView();
+		}
+
+		/*
 		using namespace std;
 		this->width = width;
 		this->height = height;
@@ -183,6 +205,6 @@ namespace DeviceUtils
 		scissorRect = renderer->scissorRect;
 		scissorRect.right = min(static_cast<LONG>(width), scissorRect.right);
 		scissorRect.bottom = min(static_cast<LONG>(height), scissorRect.bottom);
+		*/
 	}
-	*/
 }

@@ -69,8 +69,10 @@ void JRenderer::ResizeSwapChain(int width, int height)
     windowHeight = height;
     hWndRect.right = width;
     hWndRect.bottom = height;
-    PrintRect("hWndRect", hWndRect);
+    // PrintRect("hWndRect", hWndRect);
     ConfigureSurface(windowWidth, windowHeight);
+    if(swapChainPass)
+        swapChainPass->Resize(width,height);
 }
 
 void JRenderer::CreateSurface()
@@ -80,7 +82,7 @@ void JRenderer::CreateSurface()
 }
 
 void JRenderer::ConfigureSurface(uint32_t width, uint32_t height) {
-    if (width == 0 || height == 0) return; // Evitar tamaños inválidos si se minimiza
+    if (width == 0 || height == 0 || !surface) return; // Evitar tamaños inválidos si se minimiza
 
     wgpu::SurfaceCapabilities capabilities;
     surface.GetCapabilities(adapter, &capabilities);
