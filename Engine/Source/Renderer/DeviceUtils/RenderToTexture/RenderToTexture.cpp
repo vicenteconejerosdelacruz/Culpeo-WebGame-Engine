@@ -33,7 +33,7 @@ namespace DeviceUtils {
 		textureDesc.mipLevelCount = 1;
 		textureDesc.sampleCount = 1;
 		textureDesc.format = format;
-		textureDesc.usage = wgpu::TextureUsage::RenderAttachment | wgpu::TextureUsage::TextureBinding;
+		textureDesc.usage = wgpu::TextureUsage::RenderAttachment | wgpu::TextureUsage::TextureBinding | wgpu::TextureUsage::CopySrc;
 
 		texture = renderer->GetDevice().CreateTexture(&textureDesc);
 

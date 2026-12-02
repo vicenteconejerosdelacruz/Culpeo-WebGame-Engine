@@ -177,12 +177,12 @@ namespace Templates {
   type: PIXEL_SHADER
   uuid: b5ef5d53-2174-4d12-b231-5e07a7f5a7f8
 - name: Picking_vs
-  path: Picking.hlsl
+  path: Picking.wgsl
   systemCreated: true
   type: VERTEX_SHADER
   uuid: 79568541-34c8-4464-bec1-77debde975e0
 - name: Picking_ps
-  path: Picking.hlsl
+  path: Picking.wgsl
   systemCreated: true
   type: PIXEL_SHADER
   uuid: e32c5e9c-26a5-4f2b-8d0c-5899c67f1def

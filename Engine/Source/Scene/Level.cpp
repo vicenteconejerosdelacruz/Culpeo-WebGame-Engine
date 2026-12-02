@@ -1,24 +1,16 @@
-// #include "pch.h"
 #include <Level.h>
-//scene objects
-// #include <Scene.h>
 #include <SceneUnit.h>
 #include <fstream>
 #include <SceneObject.h>
 #include <Light/ShadowMap.h>
-// #include <Physics.h>
-// #include <Yaml2Json.h>
 #if defined(_EDITOR)
 #include <Editor.h>
 #include <DefaultLevel.h>
-// #include <BootLevel/BootLevel.h>
-
 #endif
 
 namespace Scene
 {
 	extern void BindSceneObjects(SceneUnitId id);
-	// extern std::set<SceneUnitId> pendingPhysicsCreation;
 };
 
 namespace Scene::Level
@@ -67,20 +59,6 @@ namespace Scene::Level
 		return level;
 	}
 
-	/*
-	void LoadSceneObjects(std::unique_ptr<SceneUnit>& scene, nlohmann::json& j, std::string type, std::function<void(nlohmann::json&)> loader)
-	{
-		if (j.contains(type))
-		{
-			std::for_each(j.at(type).begin(), j.at(type).end(), [&scene, loader](nlohmann::json& json)
-				{
-					loader(json);
-					// scene->AddSceneObjectToUnboundPool(json.at("uuid"));
-				}
-			);
-		}
-	}
-	*/
 
 	void LoadSceneObjects(std::unique_ptr<SceneUnit>& scene, nlohmann::json& data, std::function<void(std::string, unsigned int, unsigned int)> progress)
 	{
@@ -94,74 +72,58 @@ namespace Scene::Level
 	void LoadLevel(std::unique_ptr<SceneUnit>& scene, std::string filename, nlohmann::json data, std::function<void(std::string, unsigned int, unsigned int)> progress, bool initPhysX)
 	{
 
-#if defined(_EDITOR)
+		#if defined(_EDITOR)
 		using namespace Editor;
-#endif
+		#endif
 		std::lock_guard<std::mutex> lock(loadLevelMutex);
 		using namespace Scene;
 		SceneUnitId id = scene->Id();
 
-#if defined(_EDITOR)
-// 		scene->SetCanBuildAssetsTree(false);
-
+		#if defined(_EDITOR)
 		if (!scene->IsIsolated())
 		{
 			CreateSceneUnitBillboards(id);
-// 			CreateSceneUnitPhysicsController(id);
-// 			AttachPhysicsAvatars(id, data);
+ 			// CreateSceneUnitPhysicsController(id);
+ 			// AttachPhysicsAvatars(id, data);
 		}
-// #elif defined(_DEVELOPMENT)
-// 		AttachPhysicsAvatars(id, data);
-#endif
-
-// 		auto loading = CreateLoadingProcessor();
-
-// 		CreateSceneUnitSceneObjects(id);
+		// #elif defined(_DEVELOPMENT)
+ 		//AttachPhysicsAvatars(id, data);
+		#endif
 
 		LoadSceneObjects(scene, data, progress);
 
-// #if defined(_EDITOR)
-// 		if (!scene->IsIsolated())
-// 		{
-// // 			CreatePickingPass(id);
-// 			CreateSceneUnitEditorIndependentCamera(id);
-// 		}
-// #endif
-
 		MapControllers(id);
 		CreateLightsShadowMaps(id);
-		BindSceneObjects(id);
 
-// 		if (initPhysX)
-// 		{
-// 			CreatePhysicsObjectsBehaviors(id);
-// 		}
-// 		else
-// 		{
-// 			pendingPhysicsCreation.insert(id);
-// 		}
-		//leave this to last
-		//MapControllers(id);
-#if defined(_EDITOR)
+		#if defined(_EDITOR)
 		if (!scene->IsIsolated())
 		{
 			CreateSceneUnitEditorIndependentCamera(id);
+			CreatePickingPass(id);
+		}
+		#endif
+		
+		BindSceneObjects(id);
+	
+		// if (initPhysX)
+		// {
+		//		CreatePhysicsObjectsBehaviors(id);
+		// }
+		// else
+		// {
+		// 		pendingPhysicsCreation.insert(id);
+		// }
+		//leave this to last
+
+		#if defined(_EDITOR)
+		if (!scene->IsIsolated())
+		{
+			// CreateSceneUnitEditorIndependentCamera(id);
+			// CreatePickingPass(id);
 			CreateSceneUnitGameController(id);
-// 			CreateSceneUnitBoundingBox(id);
+			// CreateSceneUnitBoundingBox(id);
 			CreateRegisteredBillboards(id);
 		}
-#endif
-
-// 		for (auto& intoThePool : objectsToLoad)
-// 		{
-// 			loading.cmd.LoadingPoolInsert(
-// 				std::get<0>(intoThePool),
-// 				std::get<1>(intoThePool)
-// 			);
-// 		}
-
-// #if defined(_EDITOR)
-// 		scene->SetCanBuildAssetsTree(true);
-// #endif
+		#endif
 	}
 }

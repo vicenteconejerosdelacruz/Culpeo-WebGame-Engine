@@ -152,7 +152,7 @@ namespace Scene
 		void DestroyRenderPassBindGroups(RenderPassInstanceID rp);
 		//Render Methods
 		void CreateRenderMethods(CameraID cam);
-		std::vector<std::vector<BindGroupSetter>> CreateRenderPassRenderMethods(CameraID cam, RenderPassInstanceID rp);
+		std::vector<std::vector<BindGroupSetter>> CreateRenderPassRenderMethods(RenderPassInstanceID rp);
 #if defined(_EDITOR)
 		// std::vector<std::vector<DescriptorTableSetter>> CreateEditorCameraRenderPassRenderMethods(CameraID edCam, CameraID cam, RenderPassInstanceID rp);
 #endif
@@ -164,6 +164,9 @@ namespace Scene
 		// void WriteConstantsBuffer(std::string constantName, void* data, unsigned int backbufferIndex, unsigned int slot = 0U, size_t offset = 0ULL);
 		void WriteAnimationUniformBuffer(unsigned int frame);
 		void WriteUniformBuffer(unsigned int frame);
+		#if defined(_EDITOR)
+		void WriteUniformObjectId(RenderPassInstanceID pass, unsigned int objectId, unsigned int frame);
+		#endif
 
 		//Animation
 		void CreateAnimationSequences();
@@ -190,7 +193,7 @@ namespace Scene
 #endif
 
 #if defined(_EDITOR)
-		// std::function<void()> OnPick;
+		std::function<void()> OnPick;
 		//Gizmo
 		// virtual bool CanInteractWithGizmo(ImGuizmo::OPERATION operation) { return true; }
 		void WriteJson(nlohmann::json& j) override;
@@ -211,7 +214,7 @@ namespace Scene
 		RenderablePipelines pipelines;
 		RenderableUniformBuffer uniformBuffers;
 		// std::unique_ptr<std::atomic_bool> constantsBuffersLock[JRenderer::numFrames];
-		std::unordered_map<std::string, std::vector<UniformBufferBufferWritter>> uniformsWriter;
+		// std::unordered_map<std::string, std::vector<UniformBufferBufferWritter>> uniformsWriter;
 		// std::unordered_map<std::string, std::vector<ConstantsBufferReader>> constantsReader;
 		RenderableShaderBinding shaderBindings;
 		RenderableBindGroupLayout bindGroupsLayout;

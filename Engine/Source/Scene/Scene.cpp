@@ -442,103 +442,12 @@ namespace Scene
 		return renderableSceneUnits.contains(id);
 	}
 
-// #if defined(_EDITOR)
-// 	bool SceneCanBuildAssetsTree(SceneUnitId id)
-// 	{
-// 		if (SceneUnitRenderingExists(id))
-// 		{
-// 			return GetSceneUnit(id)->CanBuildAssetsTree();
-// 		}
-// 		return false;
-// 	}
-// #endif
-
 	void BindSceneObjects(SceneUnitId id)
 	{
 		std::set<JUUID> cs = GetControllersInSceneUnit(id);
 		std::for_each(cs.begin(),cs.end(),[](JUUID uuid){
 			GetController(uuid)->BindToScene();
 		});
-
-		/*
- 		std::unordered_map<SceneObjectType, std::function<void(SceneUnitId, JUUID)>> typeBinder =
- 		{
- 			{
- 				SO_Renderables, [](SceneUnitId id, JUUID uuid)
- 				{
- 					auto& so = GetRenderableSceneObject(id, uuid);
- 					so->BindToScene();
- 				}
- 			},
- 			{
- 				SO_Cameras, [](SceneUnitId id, JUUID uuid)
- 				{
- 					auto& so = GetCameraSceneObject(id, uuid);
- 					so->BindToScene();
- 				}
- 			},
- 			{
- 				SO_Lights, [](SceneUnitId id, JUUID uuid)
- 				{
- 					auto& so = GetLightSceneObject(id, uuid);
- 					so->BindToScene();
- 				}
- 			},
- 			{
- 				SO_SoundEffects, [](SceneUnitId id, JUUID uuid)
- 				{
- 					auto& so = GetSoundFXSceneObject(id, uuid);
- 					so->BindToScene();
- 				}
- 			},
- 			{
- 				SO_PhysicScenes, [](SceneUnitId id, JUUID uuid)
- 				{
- 					auto& so = GetPhysicSceneSceneObject(id, uuid);
- 					so->BindToScene();
- 				}
- 			},
- 			{
- 				SO_Triggers, [](SceneUnitId id, JUUID uuid)
- 				{
- 					auto& so = GetTriggerSceneObject(id, uuid);
- 					so->BindToScene();
- 				}
- 			},
- 			{
- 				SO_Boundaries, [](SceneUnitId id, JUUID uuid)
- 				{
- 					auto& so = GetBoundarySceneObject(id, uuid);
- 					so->BindToScene();
- 				}
- 			},
- 			{
- 				SO_SceneControllers, [](SceneUnitId id, JUUID uuid)
- 				{
- 					auto& so = GetSceneControllerSceneObject(id, uuid);
- 					so->BindToScene();
- 				}
- 			}
- 		};
- 		std::unordered_map<SceneObjectType, std::set<JUUID>> bindingMap;
- 		std::set<JUUID> uuids = GetUnboundedSceneObjects(id);
- 		for (auto& uuid : uuids)
- 		{
- 			if (SceneObjectExists(id, uuid))
- 				bindingMap[GetSceneObjectType(id, uuid)].insert(uuid);
- 		}
- 		std::vector<SceneObjectType> bindingOrder = { SO_Cameras, SO_Lights, SO_SceneControllers, SO_PhysicScenes, SO_Triggers, SO_Boundaries, SO_Renderables, SO_SoundEffects };
- 		for (auto type : bindingOrder)
- 		{
- 			if (!bindingMap.contains(type))
- 				continue;
- 			for (auto& uuid : bindingMap.at(type))
- 			{
- 				typeBinder.at(type)(id, uuid);
- 			}
- 		}
- 		GetUnboundedSceneObjects(id).clear();
-		*/
 	}
 
 #if defined(_EDITOR)
@@ -547,23 +456,11 @@ namespace Scene
 		nlohmann::json data;
 		sceneObject->WriteJson(data);
 
-		/*
-		auto& scene = GetSceneUnit(id);
-		LoadingProcessor loading = CreateLoadingProcessor();
-
-		SceneObject* sceneObjectO = GetSceneObjectPointer(id, sceneObject);
-		SceneObjectType type = sceneObjectO->JType();
-		nlohmann::json data;
-		sceneObjectO->WriteJson(data);
-		*/
-
 		JUUID uuid = getUUID();
 		std::string name = data.at("name");
 		name += "_clone";
 		data.at("name") = name;
 		data.at("uuid") = uuid;
-
-		//scene->AddSceneObjectToUnboundPool(uuid);
 
 		data.merge_patch(parameters);
 

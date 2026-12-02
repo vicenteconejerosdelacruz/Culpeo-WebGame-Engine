@@ -453,6 +453,7 @@ namespace Templates
 			{ "roughnessFactor", [](MaterialAttributes& att, nlohmann::json j){ att.roughnessFactor = j.get<nlohmann::json::number_float_t>(); } },
 			{ "frameIndex", [](MaterialAttributes& att, nlohmann::json j){ att.frameIndex = j.get<nlohmann::json::number_unsigned_t>(); } },
 			{ "luminanceCutOff", [](MaterialAttributes& att, nlohmann::json j){ att.luminanceCutOff = j.get<nlohmann::json::number_float_t>(); } },
+			{ "objectId", [](MaterialAttributes& att, nlohmann::json j){ att.objectId = j.get<nlohmann::json::number_unsigned_t>(); } },
 		};
 
 		auto& material = materialUUID;

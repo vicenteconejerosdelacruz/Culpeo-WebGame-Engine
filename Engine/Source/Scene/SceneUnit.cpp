@@ -6,16 +6,18 @@
 // #include <Scripting.h>
 #if defined(_EDITOR)
 #include <Editor.h>
+#include <MousePicking.h>
 #endif
 
 extern std::unique_ptr<JRenderer> renderer;
 
-// #if defined(_EDITOR)
-// namespace Editor
-// {
-// 	extern std::unordered_map<SceneUnitId, CameraID> editorCameraUUID;
-// }
-// #endif
+#if defined(_EDITOR)
+namespace Editor
+{
+	extern std::unordered_map<SceneUnitId, SceneObjectID> editorCameraUUID;
+	extern MousePicking mousePicking;
+}
+#endif
 
 namespace Scene
 {
@@ -223,20 +225,26 @@ namespace Scene
 					HandleEditorMouseMovements(id);
 			#endif
 			WriteUniformBuffers(id);
-// #if defined(_EDITOR)
-// 				if (GetCountFromSwapChainCameras(id) > 0 && editorCameraUUID.contains(id))
-// 				{
-// 					using namespace Editor;
-// 					CameraID camera = editorCameraUUID.at(id);
-// 					RenderPickingPass(id, camera);
-// 				}
-// #endif
+
+			#if defined(_EDITOR)
+			if (GetCountFromSwapChainCameras(id) > 0 && editorCameraUUID.contains(id))
+			{
+				using namespace Editor;
+				CameraID camera(editorCameraUUID.at(id));
+				RenderPickingPass(id, camera, encoder);
+			}
+			#endif
+
 			RenderSceneShadowMaps(id, encoder);
 			RenderSceneCameras(id, encoder);
 		}
 
 		wgpu::CommandBuffer commands = encoder.Finish();
 		renderer->GetDevice().GetQueue().Submit(1, &commands);
+
+		#if defined(_EDITOR)
+		PickFromScene(id);
+		#endif
 	}
 
 	void SceneUnit::PushToPreRender(std::function<void()> cb)

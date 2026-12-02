@@ -55,7 +55,7 @@ inline nlohmann::json FromTextureShaderUsagePair(TextureShaderUsagePair m)
 
 struct MaterialAttributes
 {
-	XMFLOAT3 baseColor;
+    XMFLOAT3 baseColor;
     float alphaCut;
     XMFLOAT3 colorKey;
     float specularExponent;
@@ -63,6 +63,10 @@ struct MaterialAttributes
     float roughnessFactor;
     unsigned int frameIndex;
     float luminanceCutOff;
+    unsigned int objectId;
+    unsigned int _pad0 = 0;
+    unsigned int _pad1 = 0;
+    unsigned int _pad2 = 0;
 };
 
 namespace Templates

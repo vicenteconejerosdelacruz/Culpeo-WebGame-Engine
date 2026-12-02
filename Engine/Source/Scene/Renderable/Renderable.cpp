@@ -5,9 +5,10 @@
 #include <Textures/Texture.h>
 #include <Light/ShadowMap.h>
 // #include <Renderable/RenderableBoundingBox.h>
-// #if defined(_EDITOR)
+#if defined(_EDITOR)
+#include <Editor.h>
 // #include <Builder/ReleaseBuilder.h>
-// #endif
+#endif
 
 extern std::unique_ptr<JRenderer> renderer;
 
@@ -217,8 +218,10 @@ namespace Scene
 
 		BindCameras();
 		BindShadowMapCameras();
-		// lifecycleState->store(true);
-		// lifecycleState->notify_all();
+		#if defined(_EDITOR)
+		using namespace Editor;
+		BindRenderableToPickingPass(uuid());
+		#endif
 	}
 
 	void Renderable::Bind(JUUID uuid)
@@ -319,24 +322,6 @@ namespace Scene
 				continue;
 			UnbindCamera(uuid);
 		}
-
-		// for (auto& uuid : cams)
-		// {
-		// 	std::cout << __PRETTY_FUNCTION__ << "cam.uuid(" << uuid << ") contains(" << bindedCameras.contains(uuid) << ")" << std::endl;
-		// 	if (!bindedCameras.contains(uuid))
-		// 		continue;
-		// 	UnbindCamera(uuid);
-		// }
-
-		// if (castShadows())
-		// {
-		// 	auto smlights = GetShadowMapLights(unit);
-		// 	for (auto& uuid : smlights)
-		// 	{
-		// 		LightID l = MAKESUUUID(unit, uuid);
-		// 		l->UnbindRenderableFromShadowMapCamera(SUuuid());
-		// 	}
-		// }
 	}
 
 	void Renderable::UnbindCamera(JUUID cuuid)
@@ -866,7 +851,7 @@ namespace Scene
                     }
                 }
             }
-        });
+		});
     }
 
 	void Renderable::DestroyBindGroups(CameraID cam)
@@ -896,29 +881,13 @@ namespace Scene
 		{
 			GetSceneUnit(unit)->PushToPreRender([rp,cam,r] {
 				std::tuple<CameraID, RenderPassInstanceID> key = std::make_tuple(cam, rp);
-				std::vector<std::vector<BindGroupSetter>> setters = r->CreateRenderPassRenderMethods(cam, rp);
+				std::vector<std::vector<BindGroupSetter>> setters = r->CreateRenderPassRenderMethods(rp);
 				r->bindGroupRenders[key] = setters;
 			});
 		}
-/*
-#if defined(_EDITOR)
-		//this is a complete hack, but what the hell
-		using namespace Editor;
-		if (levelCameraUUID.contains(unit) && cam == levelCameraUUID.at(unit))
-		{
-			CameraID edCam = editorCameraUUID.at(unit);
-			for (auto& rp : GetCameraRenderPasses(cam))
-			{
-				std::tuple<CameraID, RenderPassInstanceID> key = std::make_tuple(edCam, rp);
-				std::vector<std::vector<DescriptorTableSetter>> setters = CreateEditorCameraRenderPassRenderMethods(edCam, cam, rp);
-				descriptorsRenders[key] = setters;
-			}
-		}
-#endif
-*/
 	}
 
-	std::vector<std::vector<BindGroupSetter>> Renderable::CreateRenderPassRenderMethods(CameraID cam, RenderPassInstanceID rp)
+	std::vector<std::vector<BindGroupSetter>> Renderable::CreateRenderPassRenderMethods(RenderPassInstanceID rp)
 	{
 		RenderableID r(uuid());
 		std::vector<std::vector<BindGroupSetter>> setters; //[mesh][group]
@@ -946,234 +915,6 @@ namespace Scene
 
 		return setters;
 	}
-
-/*
-#if defined(_EDITOR)
-	std::vector<std::vector<DescriptorTableSetter>> Renderable::CreateEditorCameraRenderPassRenderMethods(CameraID edCam, CameraID cam, RenderPassInstanceID rp)
-	{
-		using namespace Animation;
-
-		Camera* pcamera = (!cam.empty()) ? (*cam).get() : nullptr;
-		Camera* pedCamera = (!edCam.empty()) ? (*edCam).get() : nullptr;
-		auto& meshesMaterials = materials.at(rp);
-
-		std::vector<std::vector<DescriptorTableSetter>> meshSetters;
-
-		for (unsigned int i = 0; i < meshes.size(); i++)
-		{
-			auto& material = meshesMaterials.at(i);
-			MaterialInstance* material_ins = (*material).get();
-			ShaderInstance* vertexShader_ins = (*material_ins->vertexShaderInstanceID).get();
-			ShaderInstance* pixelShader_ins = (*material_ins->pixelShaderInstanceID).get();
-
-			std::vector<DeviceUtils::ConstantsBufferID>& cbuffers = constantsBuffers.at(rp).at(i);
-			std::vector<DeviceUtils::ConstantsBuffer*> pcbuffers;
-			std::transform(cbuffers.begin(), cbuffers.end(), std::back_inserter(pcbuffers), [](auto& c)
-				{
-					return (*c).get();
-				}
-			);
-			DeviceUtils::ConstantsBuffer* pcam_cbuffer = (pedCamera) ? (*pedCamera->cameraCb).get() : nullptr;
-			DeviceUtils::ConstantsBuffer* pcam_light_cbuffer = (pcamera && pcamera->lightsCB) ? (*pcamera->lightsCB).get() : nullptr;
-			DeviceUtils::ConstantsBuffer* pcam_shadowmap_cbuffer = (pcamera && pcamera->shadowMapsCB) ? (*pcamera->shadowMapsCB).get() : nullptr;
-			DeviceUtils::ConstantsBuffer* animated_cbuffer = (!animable.empty()) ? (*GetAnimatedConstantsBuffer(SUuuid())).get() : nullptr;
-
-			std::vector<std::vector<::CD3DX12_GPU_DESCRIPTOR_HANDLE>> gpu_handles_cbuffers;
-			std::transform(pcbuffers.begin(), pcbuffers.end(), std::back_inserter(gpu_handles_cbuffers), [](auto& c)
-				{
-					return c->gpu_xhandle;
-				}
-			);
-			std::vector<::CD3DX12_GPU_DESCRIPTOR_HANDLE> gpu_handles_camera;
-			if (pcam_cbuffer)
-			{
-				gpu_handles_camera = pcam_cbuffer->gpu_xhandle;
-			}
-			std::vector<::CD3DX12_GPU_DESCRIPTOR_HANDLE> gpu_handles_lights;
-			if (pcam_light_cbuffer)
-			{
-				gpu_handles_lights = pcam_light_cbuffer->gpu_xhandle;
-			}
-			std::vector<::CD3DX12_GPU_DESCRIPTOR_HANDLE> gpu_handles_shadowMaps;
-			if (pcam_shadowmap_cbuffer)
-			{
-				gpu_handles_shadowMaps = pcam_shadowmap_cbuffer->gpu_xhandle;
-			}
-			std::vector<::CD3DX12_GPU_DESCRIPTOR_HANDLE> gpu_handles_skinning;
-			if (animated_cbuffer)
-			{
-				gpu_handles_skinning = animated_cbuffer->gpu_xhandle;
-			}
-			std::map<unsigned int, ::CD3DX12_GPU_DESCRIPTOR_HANDLE> mat_uav = material_ins->uav;
-
-			CD3DX12_GPU_DESCRIPTOR_HANDLE gpu_handle_iblIrradiance = (pcamera && pcamera->iblTextures.contains(TextureShaderUsage_IBLIrradiance)) ? GetTextureInstance(pcamera->iblTextures.at(TextureShaderUsage_IBLIrradiance))->gpuHandle : CD3DX12_GPU_DESCRIPTOR_HANDLE();
-
-			CD3DX12_GPU_DESCRIPTOR_HANDLE gpu_handle_iblPrefiteredEnv = (pcamera && pcamera->iblTextures.contains(TextureShaderUsage_IBLPreFilteredEnvironment)) ? GetTextureInstance(pcamera->iblTextures.at(TextureShaderUsage_IBLPreFilteredEnvironment))->gpuHandle : CD3DX12_GPU_DESCRIPTOR_HANDLE();
-
-			CD3DX12_GPU_DESCRIPTOR_HANDLE gpu_handle_iblBRDFLUT = (pcamera && pcamera->iblTextures.contains(TextureShaderUsage_IBLBRDFLUT)) ? GetTextureInstance(pcamera->iblTextures.at(TextureShaderUsage_IBLBRDFLUT))->gpuHandle : CD3DX12_GPU_DESCRIPTOR_HANDLE();
-
-			std::vector<CD3DX12_GPU_DESCRIPTOR_HANDLE> gpu_handle_srv;
-			for (auto& [textureType, texParam] : pixelShader_ins->srvTexParameters)
-			{
-				if (texParam.numSRV == 0xFFFFFFFF || iblUsageTexture.contains(textureType)) continue;
-				auto& texInstance = GetTextureInstance(material_ins->textures.at(textureType));
-				gpu_handle_srv.push_back(texInstance->gpuHandle);
-			}
-
-			CD3DX12_GPU_DESCRIPTOR_HANDLE gpu_handle_srv_shadowMap = (pcamera && pcamera->SceneHasShadowMaps()) ? GetShadowMapGpuDescriptorHandleStart(unit) : CD3DX12_GPU_DESCRIPTOR_HANDLE();
-
-			std::vector<DescriptorTableSetter> descriptor_table_setters;
-
-			//f2f
-			SetConstantsBuffersDescriptorTables(descriptor_table_setters, gpu_handles_cbuffers);
-			SetCameraConstantsBufferDescriptorTable(descriptor_table_setters, gpu_handles_camera, vertexShader_ins, pixelShader_ins);
-			SetLightsConstantsBufferDescriptorTable(descriptor_table_setters, gpu_handles_lights, vertexShader_ins, pixelShader_ins);
-			SetShadowMapsConstantsBufferDescriptorTable(descriptor_table_setters, pcamera, gpu_handles_shadowMaps, vertexShader_ins, pixelShader_ins);
-			SetSkinningConstantsBufferDescriptorTable(descriptor_table_setters, gpu_handles_skinning, vertexShader_ins, pixelShader_ins);
-			//not f2f
-			SetUAVRootDescriptorTable(descriptor_table_setters, mat_uav, pixelShader_ins);
-			SetIBLRootDescriptorTable(descriptor_table_setters, vertexShader_ins, pixelShader_ins, gpu_handle_iblIrradiance, gpu_handle_iblPrefiteredEnv, gpu_handle_iblBRDFLUT);
-			SetSRVRootDescriptorTable(descriptor_table_setters, gpu_handle_srv);
-			SetShadowMapsSRVDescriptorTable(descriptor_table_setters, pcamera, vertexShader_ins, pixelShader_ins, gpu_handle_srv_shadowMap);
-
-			meshSetters.push_back(descriptor_table_setters);
-		}
-		return meshSetters;
-	}
-#endif
-*/
-/*
-	void Renderable::SetConstantsBuffersDescriptorTables(std::vector<DescriptorTableSetter>& setters, std::vector<std::vector<::CD3DX12_GPU_DESCRIPTOR_HANDLE>> gpu_handles_cbuffers)
-	{
-		setters.push_back([gpu_handles_cbuffers](CComPtr<ID3D12GraphicsCommandList2>& commandList, unsigned int backBufferIndex, unsigned int& slot)
-			{
-				for (auto gpu_xhandle : gpu_handles_cbuffers) {
-					commandList->SetGraphicsRootDescriptorTable(slot, gpu_xhandle[backBufferIndex]);
-					slot++;
-				}
-			});
-	};
-*/
-/*
-	void Renderable::SetCameraConstantsBufferDescriptorTable(std::vector<DescriptorTableSetter>& setters, std::vector<::CD3DX12_GPU_DESCRIPTOR_HANDLE> gpu_handles_camera, ShaderInstance* vertexShader_ins, ShaderInstance* pixelShader_ins)
-	{
-		if (!gpu_handles_camera.empty() && (vertexShader_ins->CBV.camera != -1 || pixelShader_ins->CBV.camera != -1)) {
-			setters.push_back([gpu_handles_camera](
-				CComPtr<ID3D12GraphicsCommandList2>& commandList, unsigned int backBufferIndex, unsigned int& slot)
-				{
-					commandList->SetGraphicsRootDescriptorTable(slot++, gpu_handles_camera[backBufferIndex]);
-				});
-		}
-	};
-*/
-/*
-	void Renderable::SetLightsConstantsBufferDescriptorTable(std::vector<DescriptorTableSetter>& setters, std::vector<::CD3DX12_GPU_DESCRIPTOR_HANDLE> gpu_handles_lights, ShaderInstance* vertexShader_ins, ShaderInstance* pixelShader_ins)
-	{
-		if (vertexShader_ins->CBV.light != -1 || pixelShader_ins->CBV.light != -1) {
-			setters.push_back([gpu_handles_lights](
-				CComPtr<ID3D12GraphicsCommandList2>& commandList, unsigned int backBufferIndex, unsigned int& slot)
-				{
-					commandList->SetGraphicsRootDescriptorTable(slot++, gpu_handles_lights[backBufferIndex]);
-				});
-		}
-	};
-*/
-/*
-	void Renderable::SetShadowMapsConstantsBufferDescriptorTable(std::vector<DescriptorTableSetter>& setters, Camera* camera, std::vector<::CD3DX12_GPU_DESCRIPTOR_HANDLE> gpu_handles_shadowMaps, ShaderInstance* vertexShader_ins, ShaderInstance* pixelShader_ins)
-	{
-		if (vertexShader_ins->CBV.lightsShadowMap != -1 || pixelShader_ins->CBV.lightsShadowMap != -1) {
-			setters.push_back([camera, gpu_handles_shadowMaps](
-				CComPtr<ID3D12GraphicsCommandList2>& commandList, unsigned int backBufferIndex, unsigned int& slot)
-				{
-					if (camera->SceneHasShadowMaps())
-						commandList->SetGraphicsRootDescriptorTable(slot, gpu_handles_shadowMaps[backBufferIndex]);
-					slot++;
-				});
-		}
-	};
-*/
-/*
-	void Renderable::SetSkinningConstantsBufferDescriptorTable(std::vector<DescriptorTableSetter>& setters, std::vector<::CD3DX12_GPU_DESCRIPTOR_HANDLE> gpu_handles_skinning, ShaderInstance* vertexShader_ins, ShaderInstance* pixelShader_ins)
-	{
-		if (vertexShader_ins->CBV.animation != -1 || pixelShader_ins->CBV.animation != -1) {
-			setters.push_back([gpu_handles_skinning](CComPtr<ID3D12GraphicsCommandList2>& commandList, unsigned int backBufferIndex, unsigned int& slot)
-				{
-					if (!gpu_handles_skinning.empty())
-						commandList->SetGraphicsRootDescriptorTable(slot, gpu_handles_skinning[backBufferIndex]);
-					slot++;
-				});
-		}
-	};
-*/
-/*
-	void Renderable::SetUAVRootDescriptorTable(std::vector<DescriptorTableSetter>& setters, std::map<unsigned int, ::CD3DX12_GPU_DESCRIPTOR_HANDLE> uav, ShaderInstance* pixelShader_ins)
-	{
-		setters.push_back([uav, pixelShader_ins](CComPtr<ID3D12GraphicsCommandList2>& commandList, unsigned int backBufferIndex, unsigned int& slot)
-			{
-
-				for (auto& [name, uavParam] : pixelShader_ins->uavParameters)
-				{
-					if (uav.contains(uavParam.registerId))
-					{
-						commandList->SetGraphicsRootDescriptorTable(slot, uav.at(uavParam.registerId));
-						slot++;
-					}
-				}
-			});
-	};
-*/
-/*
-	void Renderable::SetIBLRootDescriptorTable(std::vector<DescriptorTableSetter>& setters, ShaderInstance* vertexShader_ins, ShaderInstance* pixelShader_ins, CD3DX12_GPU_DESCRIPTOR_HANDLE gpu_handle_iblIrradiance, CD3DX12_GPU_DESCRIPTOR_HANDLE gpu_handle_iblPrefiteredEnv, CD3DX12_GPU_DESCRIPTOR_HANDLE gpu_handle_iblBRDFLUT)
-	{
-		if ((
-			vertexShader_ins->SRV.iblIrradiance != -1 &&
-			vertexShader_ins->SRV.iblPrefiteredEnv != -1 &&
-			vertexShader_ins->SRV.iblBRDFLUT != -1
-			) ||
-			(
-				pixelShader_ins->SRV.iblIrradiance != -1 &&
-				pixelShader_ins->SRV.iblPrefiteredEnv != -1 &&
-				pixelShader_ins->SRV.iblBRDFLUT != -1)
-			)
-		{
-			setters.push_back([gpu_handle_iblIrradiance, gpu_handle_iblPrefiteredEnv, gpu_handle_iblBRDFLUT](CComPtr<ID3D12GraphicsCommandList2>& commandList, unsigned int backBufferIndex, unsigned int& slot)
-				{
-					commandList->SetGraphicsRootDescriptorTable(slot++, gpu_handle_iblIrradiance);
-					commandList->SetGraphicsRootDescriptorTable(slot++, gpu_handle_iblPrefiteredEnv);
-					commandList->SetGraphicsRootDescriptorTable(slot++, gpu_handle_iblBRDFLUT);
-				});
-
-		}
-	};
-*/
-/*
-	void Renderable::SetSRVRootDescriptorTable(std::vector<DescriptorTableSetter>& setters, std::vector<CD3DX12_GPU_DESCRIPTOR_HANDLE> gpu_handles_srv)
-	{
-		setters.push_back([gpu_handles_srv](CComPtr<ID3D12GraphicsCommandList2>& commandList, unsigned int backBufferIndex, unsigned int& slot)
-			{
-				for (CD3DX12_GPU_DESCRIPTOR_HANDLE handle : gpu_handles_srv)
-				{
-					commandList->SetGraphicsRootDescriptorTable(slot++, handle);
-				}
-			}
-		);
-	};
-*/
-/*
-	void Renderable::SetShadowMapsSRVDescriptorTable(std::vector<DescriptorTableSetter>& setters, Camera* camera, ShaderInstance* vertexShader_ins, ShaderInstance* pixelShader_ins, CD3DX12_GPU_DESCRIPTOR_HANDLE gpu_handle_srv_shadowMap)
-	{
-		if (vertexShader_ins->SRV.lightsShadowMap != -1 || pixelShader_ins->SRV.lightsShadowMap != -1) {
-			setters.push_back([camera, gpu_handle_srv_shadowMap](
-				CComPtr<ID3D12GraphicsCommandList2>& commandList, unsigned int backBufferIndex, unsigned int& slot)
-				{
-					if (camera->SceneHasShadowMaps())
-						return commandList->SetGraphicsRootDescriptorTable(slot, gpu_handle_srv_shadowMap);
-					slot++;
-				}
-			);
-		}
-	};
-*/
 
 	void Renderable::CreateBoundingBox()
 	{
@@ -1217,32 +958,6 @@ namespace Scene
 		
 	}
 
-	/*
-	void Renderable::WriteMaterialVariablesToConstantsBufferSpace(MaterialInstanceID material, ConstantsBufferID cbvData, unsigned int cbvFrameIndex)
-	{
-		for (auto& [varName, varMapping] : material->variablesMapping)
-		{
-			UINT8* source = material->variablesBuffer[varMapping.mapping.bufferIndex].data() + varMapping.mapping.offset;
-			UINT8* destination = cbvData->mappedConstantBuffer + (cbvFrameIndex * cbvData->alignedConstantBufferSize) + varMapping.mapping.offset;
-			memcpy(destination, source, varMapping.mapping.size);
-		}
-	}
-*/
-/*
-	void Renderable::WriteConstantsBuffer(std::string constantName, void* data, unsigned int backbufferIndex, unsigned int slot, size_t offset)
-	{
-		if (constantsBuffersLock[backbufferIndex]->load() == true)
-			return;
-		if (!constantsWriter.contains(constantName))
-			return;
-		auto& writers = constantsWriter.at(constantName);
-		for (auto& writer : writers)
-		{
-			writer(data, backbufferIndex, offset, slot);
-		}
-	}
-*/
-
 	void Renderable::WriteAnimationUniformBuffer(unsigned int frame)
 	{
 		if (animable.empty()) return;
@@ -1255,8 +970,24 @@ namespace Scene
 	{
 		XMMATRIX w = world();
 		worldUb->push(w,frame);
-		//WriteConstantsBuffer("world", &w, frame);
 	}
+
+	#if defined(_EDITOR)
+	void Renderable::WriteUniformObjectId(RenderPassInstanceID pass, unsigned int objectId, unsigned int frame)
+	{
+		if(!materials.contains(pass))
+			return;
+
+		for (unsigned int i = 0; i < meshes.size(); i++)
+		{
+			auto& mi = materials[pass].at(i);
+			mi->materialAttributes.objectId = objectId;
+
+			auto& ub = uniformBuffers[pass].at(i);
+			ub->push(mi->materialAttributes,0);
+		}
+	}
+	#endif
 	
 	//Animation
 	void Renderable::CreateAnimationSequences()

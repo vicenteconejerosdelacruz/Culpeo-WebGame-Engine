@@ -13,29 +13,10 @@
 // #define _EDITOR_BILLBOARD
 
 #if defined(_EDITOR_PICKINGPASS)
-//#define _EDITOR_PICKINGPASS_EVERY_FRAME
+// #define _EDITOR_PICKINGPASS_EVERY_FRAME
 #endif
 
-// enum SceneObjectType;
 // enum TemplateType;
-
-// namespace Scene
-// {
-// 	struct SceneObject;
-// 	struct SoundFX;
-// 	struct Camera;
-// 	struct Renderable;
-// 	struct Light;
-// 	struct Trigger;
-// };
-
-// namespace DirectX
-// {
-// 	class Mouse;
-// 	struct XMFLOAT4X4;
-// };
-
-// using namespace Scene;
 
 enum MouseGameAreaMode
 {
@@ -77,8 +58,6 @@ namespace Editor {
 		fn(std::forward<Types>(args)...);
 	}
 
-	// static const LONG ApplicationBarBottom = 19L;
-	// static const LONG RightPanelWidth = 400L;
 	static const float cameraEditorDistance = -10.0f;
 
 	//Editor LifeCycle
@@ -176,7 +155,6 @@ namespace Editor {
 	// void BeginGizmoInteraction(CameraID camera, std::function<void(DirectX::XMFLOAT4X4, DirectX::XMFLOAT4X4)> interaction = [](DirectX::XMFLOAT4X4, DirectX::XMFLOAT4X4) {});
 	
 	// //SceneObject Selection
-	// void SelectSceneObject(SceneUnitId unit, JUUID uuid);
 	// void SelectRenderable(RenderableID renderable);
 	// void SelectLight(LightID light);
 	// void SelectCamera(CameraID camera);
@@ -205,16 +183,17 @@ namespace Editor {
 	// bool MouseIsInGameArea(std::unique_ptr<DirectX::Mouse>& mouse);
 	void GameAreaMouseProcessing(CameraID camera);
 	
-	// //SceneObject Picking
-	// bool PickingPassExists(SceneUnitId id);
-	// void CreatePickingPass(SceneUnitId id);
+	//SceneObject Picking
+	bool PickingPassExists(SceneUnitId id);
+	void CreatePickingPass(SceneUnitId id);
 	// void BindPickingRenderables(SceneUnitId id);
-	// void BindRenderableToPickingPass(RenderableID r);
-	// void UnbindRenderableFromPickingPass(RenderableID r);
-	// void RenderPickingPass(SceneUnitId id, CameraID camera);
-	// void PickFromScene(SceneUnitId id);
-	// void PickSceneObject(SceneUnitId id, unsigned int pickedObjectId);
-	
+	void BindRenderableToPickingPass(RenderableID r);
+	void UnbindRenderableFromPickingPass(RenderableID r);
+	void RenderPickingPass(SceneUnitId id, CameraID camera, wgpu::CommandEncoder& encoder);
+	void PickFromScene(SceneUnitId id);
+	void PickSceneObject(SceneUnitId id, unsigned int pickedObjectId);
+	void SelectSceneObject(SceneUnitId unit, RenderableID r);
+
 	// //JObjects Creation
 	// void StartSceneObjectCreation(SceneObjectType type);
 	// void StartTemplateCreation(TemplateType type);

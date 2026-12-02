@@ -102,11 +102,11 @@ fn main_vs(input: VertexShaderInput) -> PixelShaderInput {
         boneTransform[2].xyz
     );
 
-    let skinnedPos = (boneTransform * vec4<f32>(input.pos, 1.0f)).xyz;
+    let skinnedPos = (boneTransform * vec4<f32>(input.pos, 1.0)).xyz;
     let skinnedNormal = boneMat3 * input.normal;
     let skinnedTangent = boneMat3 * input.tangent;
 
-    let pos = wvp * vec4<f32>(skinnedPos, 1.0f);
+    let pos = wvp * vec4<f32>(skinnedPos, 1.0);
     
     let worldMat3 = mat3x3<f32>(
         model.world[0].xyz,
@@ -116,9 +116,9 @@ fn main_vs(input: VertexShaderInput) -> PixelShaderInput {
 
     let normal = worldMat3 * skinnedNormal;
     let tangent = worldMat3 * skinnedTangent;
-    let worldPos = (model.world * vec4<f32>(skinnedPos, 1.0f)).xyz;
+    let worldPos = (model.world * vec4<f32>(skinnedPos, 1.0)).xyz;
 #else
-    let pos = wvp * vec4<f32>(input.pos, 1.0f);
+    let pos = wvp * vec4<f32>(input.pos, 1.0);
     
     let worldMat3 = mat3x3<f32>(
         model.world[0].xyz,
@@ -128,7 +128,7 @@ fn main_vs(input: VertexShaderInput) -> PixelShaderInput {
 
     let normal = worldMat3 * input.normal;
     let tangent = worldMat3 * input.tangent;
-    let worldPos = (model.world * vec4<f32>(input.pos, 1.0f)).xyz;
+    let worldPos = (model.world * vec4<f32>(input.pos, 1.0)).xyz;
 #endif
 
     let viewDirection = camera.eyePosition.xyz - worldPos;
@@ -187,7 +187,7 @@ fn main_ps(input: PixelShaderInput) -> @location(0) vec4<f32> {
     var specularFinalLightContribution = vec3<f32>(0.0);
 
 #ifdef _HAS_SHADOWMAPS_TEXTURES
-    let viewPos = camera.view * vec4<f32>(worldPos, 1.0f);
+    let viewPos = camera.view * vec4<f32>(worldPos, 1.0);
 #endif
 
 #ifdef _HAS_NORMALMAP_TEXTURE
@@ -204,5 +204,5 @@ fn main_ps(input: PixelShaderInput) -> @location(0) vec4<f32> {
     outputColor = toGammaSpace(outputColor);
 #endif
 
-    return vec4<f32>(outputColor, 1.0f);
+    return vec4<f32>(outputColor, 1.0);
 }

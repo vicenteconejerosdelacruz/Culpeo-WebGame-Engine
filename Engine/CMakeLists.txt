@@ -64,6 +64,8 @@ add_executable(CulpeoEngine
     "Source/Editor/Editor.cpp"
     "Source/Editor/EditorMouseCamera.h"
     "Source/Editor/EditorMouseCamera.cpp"
+    "Source/Editor/MousePicking.h"
+    "Source/Editor/MousePicking.cpp"
     "Source/Game/Game.h"
     "Source/Game/Game.cpp"
     "Source/JExpose/JObject.h"

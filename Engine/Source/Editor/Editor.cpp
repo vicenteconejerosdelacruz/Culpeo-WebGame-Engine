@@ -20,8 +20,8 @@
 // #include <Yaml2Json.h>
 // #include <DeviceUtils/Resources/Resources.h>
 // #include <Templates.h>
-// #include <MousePicking.h>
 #include <EditorMouseCamera.h>
+#include <MousePicking.h>
 // #include <RightPanelComponent.h>
 // //Modals & Popus
 // #include <CreatorModal.h>
@@ -34,38 +34,14 @@
 // #include <Modals/BuildModal.h>
 #include <emscripten/bind.h>
 #include <emscripten/val.h>
+#include <emscripten/html5.h>
+#include <algorithm>
+#include <cmath>
 
-// extern HWND hWnd;
-// extern RECT hWndRect;
-// extern std::unique_ptr<DirectX::Mouse> mouse;
-// extern std::unique_ptr<DirectX::Keyboard> keyboard;
 extern std::unique_ptr<JRenderer> renderer;
-// extern std::string gameAppTitle;
-// extern bool inSizeMove;
-// extern DX::StepTimer timer;
-// extern RECT GetMaximizedAreaSize();
-// bool restoringPlayMode = false;
-
-// // Forward declare message handler from imgui_impl_win32.cpp
-// extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
-
-// ImGuiWindowFlags panFlags = ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize |
-// ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings |
-// ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse;
-
-// static std::mutex levelLoadMutex;
-// static const float sequencerAdjustment = 8.0f;
-
-// using namespace DeviceUtils;
 
 namespace Editor
 {
-	// ImGui_ImplDX12_InitInfo init_info = {};
-	// std::unique_ptr<CommandsProcessor> commandListProcessor;
-	// std::unique_ptr<CommandsProcessor> commandListPickingPassProcessor;
-
-	// bool resizeRequired = false;
-
 	// //workbench & loading
 	// nlohmann::json workbench;
 	// std::string workbenchSelectedLevel;
@@ -74,21 +50,8 @@ namespace Editor
 	// bool templatesModified = false;
 	// std::mutex templatesTreeMutex;
 
-	// bool initialized = false;
-	// bool maximized = true;
-	// bool mouseClicked = false;
-	// bool clickedInDragArea = false;
-	// bool menuBarItemClicked = false;
-	// int lastMouseX;
-	// int lastMouseY;
-
-	// float titleBH = static_cast<float>(ApplicationBarBottom);
-	// float panW = static_cast<float>(RightPanelWidth);
-	// bool NonGameMode = false;
-	// bool lockedGameAreaInput = false;
-
 	MouseGameAreaMode currentMouseMode = MOUSE_GAMEAREA_MODE_NONE;
-	// MousePicking mousePicking;
+	MousePicking mousePicking;
 	EditorMouseCamera mouseCamera;
 
 	//SceneUnits/levels
@@ -96,8 +59,6 @@ namespace Editor
 	// std::vector<std::tuple<SceneUnitId, std::string>> currentLevelName;
 	// std::unordered_map<SceneUnitId, bool> levelModified;
 	// std::unordered_map<SceneUnitId, bool> defaultLevel;
-	// //SceneObjects panel
-	// std::unordered_map<SceneUnitId, RightPanelComponent> sceneObjectEdition;
 	// //Gizmos
 	// std::unordered_map<SceneUnitId, GizmoInteraction> gizmos;
 	// //SceneObject selection
@@ -121,8 +82,6 @@ namespace Editor
 // 	std::unordered_map<SceneUnitId, PhysicsDrawState> drawDynamicBodies;
 // 	std::unordered_map<SceneUnitId, PhysicsDrawState> drawCharacters;
 // 	std::unordered_map<SceneUnitId, PhysicsDrawState> drawTriggers;
-
-// 	RightPanelComponent templateEdition("templates", { "hidden", "uuid" }, { "Templates", "Details" }, { "Templates" });
 
 // 	//Modals
 // 	CreatorModal<SceneObjectType> sceneObjectModal;
@@ -149,7 +108,6 @@ namespace Editor
 	{
 		isPlaying.insert_or_assign(id, false);
 		isPaused.insert_or_assign(id, false);
-// 		editorPrePlayDump.insert_or_assign(id, "");
 	}
 
 // 	void CreateSceneUnitPhysicsController(SceneUnitId id)
@@ -209,18 +167,10 @@ namespace Editor
 		if (GetCountFromMouseCameras(id) > 0ULL)
 		{
 			if (editorCameraUUID.contains(id)) return;
-		
-			//no more than a single swapchain camera or mouse controller is allowed
-			//todo handle RTT cameras that does resolving
+
 			CameraID levelCam = *GetMouseCameras(id).begin();
 			levelCameraUUID[id] = levelCam->sceneObject;
 			editorCameraUUID[id] = SceneObjectID(id, getUUID());
-		
-			//this should be done and reversed later in the same function.
-			//the purpose is to allow to create the editor camera
-			//switching will be performed by switching functions later so we undo this in a few lines below
-			// EraseCameraFromMouseCameras(id, levelCam());
-			// EraseCameraFromSwapChainCameras(id, levelCam());
 		
 			//make a patch for the uuid and clone the camera
 			nlohmann::json parameters = {
@@ -228,46 +178,16 @@ namespace Editor
 				{ "name", "editorCamera" },
 				{ "hidden", true },
 				{ "systemCreated", true },
-				// { "controllers",
-				// 	{
-				// 		{ "camera",
-				// 			{
-				// 				{ "mouseController", true },
-				// 				{ "renderPasses", {} },
-				// 			}
-				// 		}
-						
-				// 	}
-				// }
 			};
 			CreateSceneObject(id, parameters);
 
-			// CloneSceneObject(levelCameraUUID[id], parameters);
-			
-			// MapControllers(id);
 			editorCameraUUID[id]->controllers_insert("camera", levelCam());
 			CameraID editorCam(editorCameraUUID[id]->at("controllers").at("camera"));
-			// editorCam->BindToScene();
 			
 			//step out a little bit of the scene, we can came up with a better number eventually
 			editorCam->sceneObject = editorCameraUUID[id];
 			editorCam->MoveForward(cameraEditorDistance);
 			editorCam->sceneObject = levelCameraUUID[id];
-			/*
-			// 	editorCameraUUID[id]->WriteConstantsBuffer(scene->Frame());
-
-			//we also need the constants buffers of the lights and the shadow maps of the original camera
-			editorCam->lightsUb = levelCam->lightsUb;
-			editorCam->lights = levelCam->lights;
-			editorCam->shadowMapsUb = levelCam->shadowMapsUb;
-			editorCam->lightsWithShadowMaps = levelCam->lightsWithShadowMaps;
-			
-			//restore cameras mapping
-			EraseCameraFromMouseCameras(id, editorCam());
-			EraseCameraFromSwapChainCameras(id, editorCam());
-			InsertCameraIntoMouseCameras(id, levelCam());
-			InsertCameraIntoSwapChainCameras(id, levelCam());
-			*/
 		}
 		else
 		{
@@ -613,106 +533,6 @@ namespace Editor
 	*/
 
 	/*
-	void ImGuiImplRenderInit()
-	{
-		if (initialized) ImGui_ImplDX12_Init(&init_info);
-	}
-	*/
-
-	/*
-	void SetupImGuiStyle()
-	{
-		// Green Font style by aiekick from ImThemes
-		ImGuiStyle& style = ImGui::GetStyle();
-
-		style.Alpha = 1.0f;
-		style.DisabledAlpha = 0.6000000238418579f;
-		style.WindowPadding = ImVec2(8.0f, 8.0f);
-		style.WindowRounding = 0.0f;
-		style.WindowBorderSize = 1.0f;
-		style.WindowMinSize = ImVec2(32.0f, 32.0f);
-		style.WindowTitleAlign = ImVec2(0.0f, 0.5f);
-		style.WindowMenuButtonPosition = ImGuiDir_Left;
-		style.ChildRounding = 0.0f;
-		style.ChildBorderSize = 1.0f;
-		style.PopupRounding = 0.0f;
-		style.PopupBorderSize = 1.0f;
-		style.FramePadding = ImVec2(4.0f, 3.0f);
-		style.FrameRounding = 0.0f;
-		style.FrameBorderSize = 0.0f;
-		style.ItemSpacing = ImVec2(8.0f, 4.0f);
-		style.ItemInnerSpacing = ImVec2(4.0f, 4.0f);
-		style.CellPadding = ImVec2(4.0f, 2.0f);
-		style.IndentSpacing = 21.0f;
-		style.ColumnsMinSpacing = 6.0f;
-		style.ScrollbarSize = 14.0f;
-		style.ScrollbarRounding = 9.0f;
-		style.GrabMinSize = 10.0f;
-		style.GrabRounding = 0.0f;
-		style.TabRounding = 4.0f;
-		style.TabBorderSize = 0.0f;
-		style.TabMinWidthForCloseButton = 0.0f;
-		style.ColorButtonPosition = ImGuiDir_Right;
-		style.ButtonTextAlign = ImVec2(0.5f, 0.5f);
-		style.SelectableTextAlign = ImVec2(0.0f, 0.0f);
-
-		style.Colors[ImGuiCol_Text] = ImVec4(1.0f, 1.0f, 1.0f, 1.0f);
-		style.Colors[ImGuiCol_TextDisabled] = ImVec4(0.4980392158031464f, 0.4980392158031464f, 0.4980392158031464f, 1.0f);
-		style.Colors[ImGuiCol_WindowBg] = ImVec4(0.05882352963089943f, 0.05882352963089943f, 0.05882352963089943f, 0.9399999976158142f);
-		style.Colors[ImGuiCol_ChildBg] = ImVec4(0.0f, 0.0f, 0.0f, 0.0f);
-		style.Colors[ImGuiCol_PopupBg] = ImVec4(0.0784313753247261f, 0.0784313753247261f, 0.0784313753247261f, 0.9399999976158142f);
-		style.Colors[ImGuiCol_Border] = ImVec4(0.4274509847164154f, 0.4274509847164154f, 0.4980392158031464f, 0.5f);
-		style.Colors[ImGuiCol_BorderShadow] = ImVec4(0.0f, 0.0f, 0.0f, 0.0f);
-		style.Colors[ImGuiCol_FrameBg] = ImVec4(0.4392156898975372f, 0.4392156898975372f, 0.4392156898975372f, 0.6000000238418579f);
-		style.Colors[ImGuiCol_FrameBgHovered] = ImVec4(0.5686274766921997f, 0.5686274766921997f, 0.5686274766921997f, 0.699999988079071f);
-		style.Colors[ImGuiCol_FrameBgActive] = ImVec4(0.7568627595901489f, 0.7568627595901489f, 0.7568627595901489f, 0.800000011920929f);
-		style.Colors[ImGuiCol_TitleBg] = ImVec4(0.03921568766236305f, 0.03921568766236305f, 0.03921568766236305f, 1.0f);
-		style.Colors[ImGuiCol_TitleBgActive] = ImVec4(0.1568627506494522f, 0.1568627506494522f, 0.1568627506494522f, 1.0f);
-		style.Colors[ImGuiCol_TitleBgCollapsed] = ImVec4(0.0f, 0.0f, 0.0f, 0.6000000238418579f);
-		style.Colors[ImGuiCol_MenuBarBg] = ImVec4(0.1372549086809158f, 0.1372549086809158f, 0.1372549086809158f, 1.0f);
-		style.Colors[ImGuiCol_ScrollbarBg] = ImVec4(0.01960784383118153f, 0.01960784383118153f, 0.01960784383118153f, 0.5299999713897705f);
-		style.Colors[ImGuiCol_ScrollbarGrab] = ImVec4(0.3098039329051971f, 0.3098039329051971f, 0.3098039329051971f, 1.0f);
-		style.Colors[ImGuiCol_ScrollbarGrabHovered] = ImVec4(0.407843142747879f, 0.407843142747879f, 0.407843142747879f, 1.0f);
-		style.Colors[ImGuiCol_ScrollbarGrabActive] = ImVec4(0.5098039507865906f, 0.5098039507865906f, 0.5098039507865906f, 1.0f);
-		style.Colors[ImGuiCol_CheckMark] = ImVec4(0.1294117718935013f, 0.7490196228027344f, 0.5490196347236633f, 0.800000011920929f);
-		style.Colors[ImGuiCol_SliderGrab] = ImVec4(0.1294117718935013f, 0.7490196228027344f, 0.7490196228027344f, 0.800000011920929f);
-		style.Colors[ImGuiCol_SliderGrabActive] = ImVec4(0.1294117718935013f, 0.7490196228027344f, 1.0f, 0.800000011920929f);
-		style.Colors[ImGuiCol_Button] = ImVec4(0.1294117718935013f, 0.7490196228027344f, 0.5490196347236633f, 0.4000000059604645f);
-		style.Colors[ImGuiCol_ButtonHovered] = ImVec4(0.1294117718935013f, 0.7490196228027344f, 0.7490196228027344f, 0.6000000238418579f);
-		style.Colors[ImGuiCol_ButtonActive] = ImVec4(0.1294117718935013f, 0.7490196228027344f, 1.0f, 0.800000011920929f);
-		style.Colors[ImGuiCol_Header] = ImVec4(0.1294117718935013f, 0.7490196228027344f, 0.5490196347236633f, 0.4000000059604645f);
-		style.Colors[ImGuiCol_HeaderHovered] = ImVec4(0.1294117718935013f, 0.7490196228027344f, 0.7490196228027344f, 0.6000000238418579f);
-		style.Colors[ImGuiCol_HeaderActive] = ImVec4(0.1294117718935013f, 0.7490196228027344f, 1.0f, 0.800000011920929f);
-		style.Colors[ImGuiCol_Separator] = ImVec4(0.1294117718935013f, 0.7490196228027344f, 0.5490196347236633f, 0.4000000059604645f);
-		style.Colors[ImGuiCol_SeparatorHovered] = ImVec4(0.1294117718935013f, 0.7490196228027344f, 0.7490196228027344f, 0.6000000238418579f);
-		style.Colors[ImGuiCol_SeparatorActive] = ImVec4(0.1294117718935013f, 0.7490196228027344f, 1.0f, 0.800000011920929f);
-		style.Colors[ImGuiCol_ResizeGrip] = ImVec4(0.1294117718935013f, 0.7490196228027344f, 0.5490196347236633f, 0.4000000059604645f);
-		style.Colors[ImGuiCol_ResizeGripHovered] = ImVec4(0.1294117718935013f, 0.7490196228027344f, 0.7490196228027344f, 0.6000000238418579f);
-		style.Colors[ImGuiCol_ResizeGripActive] = ImVec4(0.1294117718935013f, 0.7490196228027344f, 1.0f, 0.800000011920929f);
-		style.Colors[ImGuiCol_Tab] = ImVec4(0.1294117718935013f, 0.7490196228027344f, 0.5490196347236633f, 0.800000011920929f);
-		style.Colors[ImGuiCol_TabHovered] = ImVec4(0.1294117718935013f, 0.7490196228027344f, 0.7490196228027344f, 0.800000011920929f);
-		style.Colors[ImGuiCol_TabActive] = ImVec4(0.1294117718935013f, 0.7490196228027344f, 1.0f, 0.800000011920929f);
-		style.Colors[ImGuiCol_TabUnfocused] = ImVec4(0.1764705926179886f, 0.1764705926179886f, 0.1764705926179886f, 1.0f);
-		style.Colors[ImGuiCol_TabUnfocusedActive] = ImVec4(0.3568627536296844f, 0.3568627536296844f, 0.3568627536296844f, 0.5400000214576721f);
-		style.Colors[ImGuiCol_PlotLines] = ImVec4(0.6078431606292725f, 0.6078431606292725f, 0.6078431606292725f, 1.0f);
-		style.Colors[ImGuiCol_PlotLinesHovered] = ImVec4(1.0f, 0.4274509847164154f, 0.3490196168422699f, 1.0f);
-		style.Colors[ImGuiCol_PlotHistogram] = ImVec4(0.8980392217636108f, 0.6980392336845398f, 0.0f, 1.0f);
-		style.Colors[ImGuiCol_PlotHistogramHovered] = ImVec4(1.0f, 0.6000000238418579f, 0.0f, 1.0f);
-		style.Colors[ImGuiCol_TableHeaderBg] = ImVec4(0.1882352977991104f, 0.1882352977991104f, 0.2000000029802322f, 1.0f);
-		style.Colors[ImGuiCol_TableBorderStrong] = ImVec4(0.3098039329051971f, 0.3098039329051971f, 0.3490196168422699f, 1.0f);
-		style.Colors[ImGuiCol_TableBorderLight] = ImVec4(0.2274509817361832f, 0.2274509817361832f, 0.2470588237047195f, 1.0f);
-		style.Colors[ImGuiCol_TableRowBg] = ImVec4(0.0f, 0.0f, 0.0f, 0.0f);
-		style.Colors[ImGuiCol_TableRowBgAlt] = ImVec4(1.0f, 1.0f, 1.0f, 0.07000000029802322f);
-		style.Colors[ImGuiCol_TextSelectedBg] = ImVec4(0.2588235437870026f, 0.5882353186607361f, 0.9764705896377563f, 0.3499999940395355f);
-		style.Colors[ImGuiCol_DragDropTarget] = ImVec4(1.0f, 1.0f, 0.0f, 0.8999999761581421f);
-		style.Colors[ImGuiCol_NavHighlight] = ImVec4(0.2588235437870026f, 0.5882353186607361f, 0.9764705896377563f, 1.0f);
-		style.Colors[ImGuiCol_NavWindowingHighlight] = ImVec4(1.0f, 1.0f, 1.0f, 0.699999988079071f);
-		style.Colors[ImGuiCol_NavWindowingDimBg] = ImVec4(0.800000011920929f, 0.800000011920929f, 0.800000011920929f, 0.2000000029802322f);
-		style.Colors[ImGuiCol_ModalWindowDimBg] = ImVec4(0.800000011920929f, 0.800000011920929f, 0.800000011920929f, 0.3499999940395355f);
-	}
-	*/
-
-	/*
 	void DestroyEditor()
 	{
 		using namespace Scene;
@@ -748,12 +568,6 @@ namespace Editor
 	}
 	*/
 
-	/*
-	bool WndProcHandlerEditor(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam) {
-		return ImGui_ImplWin32_WndProcHandler(hWnd, msg, wParam, lParam);
-	}
-	*/
-
 	void EditorStep()
 	{
 		if(currentSceneUnitId==0ULL)
@@ -763,7 +577,7 @@ namespace Editor
 		{
 			UpdateSceneHierarchy(hierarchy[currentSceneUnitId]);
 			hierarchy_modified[currentSceneUnitId] = false;
-			//UpdateTemplates();
+			UpdateTemplates();
 		}
 
 		// BuildAssetsTree();
@@ -955,175 +769,6 @@ namespace Editor
 	*/
 
 	/*
-	void DrawApplicationBar()
-	{
-		using namespace Scene::Level;
-
-		RECT dragRect;
-		ZeroMemory(&dragRect, sizeof(dragRect));
-		dragRect.bottom = ApplicationBarBottom;
-
-		if (ImGui::BeginMainMenuBar())
-		{
-			if (ImGui::BeginMenu("File"))
-			{
-				ImGui::DrawItemWithEnabledState([]
-					{
-						if (ImGui::MenuItem(ICON_FA_FILE "New"))
-						{
-							loadingProgress.loadSceneUnitModal = true;
-							loadingProgress.LoadLevel(true, "default");
-							LoadLevelIntoSceneUnit("default", GetDefaultLevel, OnLevelLoaded, LevelLoadingProgress);
-						}
-					},
-					!IsPlaying(currentSceneUnitId)
-				);
-
-				ImGui::Separator();
-				ImGui::DrawItemWithEnabledState([]
-					{
-						if (ImGui::MenuItem(ICON_FA_FOLDER_OPEN "Open"))
-						{
-							loadingProgress.loadSceneUnitModal = true;
-						}
-					},
-					!IsPlaying(currentSceneUnitId)
-				);
-
-				ImGui::DrawItemWithEnabledState([]
-					{
-						if (ImGui::MenuItem(ICON_FA_SAVE "Save"))
-						{
-							SaveLevelToFile(currentSceneUnitId, GetLevelName(currentSceneUnitId));
-							SaveWorkbench(GetLevelName(currentSceneUnitId));
-						}
-					},
-					!IsPlaying(currentSceneUnitId) && levelModified.at(currentSceneUnitId) && !defaultLevel.at(currentSceneUnitId)
-				);
-
-				ImGui::DrawItemWithEnabledState([]
-					{
-						if (ImGui::MenuItem(ICON_FA_SAVE "Save As.."))
-						{
-							SaveLevelAs();
-						}
-					},
-					!IsPlaying(currentSceneUnitId)
-				);
-
-				ImGui::Separator();
-
-				if (currentSceneUnitId != 0ULL)
-				{
-					std::string closeStr = ICON_FA_BOMB "Close Scene";
-					if (levelModified.at(currentSceneUnitId))
-					{
-						closeStr += "*";
-					}
-					if (ImGui::MenuItem(closeStr.c_str()))
-					{
-						CloseScene(currentSceneUnitId);
-					}
-					ImGui::Separator();
-				}
-
-				ImGui::DrawItemWithEnabledState([]
-					{
-						if (ImGui::MenuItem(ICON_FA_SAVE "Save Templates"))
-						{
-							SaveTemplates();
-						}
-					}, templatesModified
-				);
-				ImGui::Separator();
-				if (ImGui::MenuItem(ICON_FA_TIMES "Exit")) // It would be nice if this was a "X" like in the windows title bar set off to the far right
-				{
-					QuitEditor();
-				}
-				ImGui::EndMenu();
-
-			}
-			if (ImGui::MenuItem("Build"))
-			{
-				buildModal.Init();
-			}
-
-			auto cursorPos = ImGui::GetCursorScreenPos();
-			dragRect.left = static_cast<LONG>(cursorPos.x);
-
-			const ImGuiViewport* viewport = ImGui::GetMainViewport();
-
-			std::string titleBar = gameAppTitle;
-			if (currentSceneUnitId != 0)
-			{
-				std::lock_guard<std::mutex> lock(levelLoadMutex);
-				auto [_, name] = *std::find_if(currentLevelName.begin(), currentLevelName.end(), [&](auto unitLevel)
-					{
-						return currentSceneUnitId == std::get<0>(unitLevel);
-					}
-				);
-				titleBar += " - " + name;
-			}
-
-			auto windowWidth = ImGui::GetWindowSize().x;
-			auto textWidth = ImGui::CalcTextSize(titleBar.c_str()).x;
-
-			ImGui::SetCursorPosX((windowWidth - textWidth) * 0.5f);
-			ImGui::Text(titleBar.c_str());
-
-			struct WinButtonDef {
-				std::string label;
-				FLOAT x;
-				FLOAT y = 0.0f;
-				std::function<void()> onClick;
-			};
-
-			WinButtonDef windowsButtons[] = {
-				{
-					.label = ICON_FA_TIMES,
-					.x = viewport->WorkSize.x - 1.0f * 19.0f,
-					.onClick = QuitEditor
-				},
-				{
-					.label = ICON_FA_WINDOW_MAXIMIZE,
-					.x = viewport->WorkSize.x - 2.0f * 19.0f,
-					.onClick = []()
-				{
-					if (maximized)
-					{
-						SetWindowPos(hWnd, HWND_TOP, 0, 0, 640, 480, 0);
-					}
-					else
-					{
-						RECT desktopRect = GetMaximizedAreaSize();
-						SetWindowPos(hWnd, HWND_TOP, 0, 0, desktopRect.right - desktopRect.left, desktopRect.bottom - desktopRect.top, 0);
-					}
-					maximized = !maximized;
-				}},
-				{
-					.label = ICON_FA_WINDOW_MINIMIZE,
-					.x = viewport->WorkSize.x - 3.0f * 19.0f,
-					.onClick = []()
-				{
-					//ShowWindow(hWnd, SW_MINIMIZE);
-					SendMessageA(hWnd,WM_SYSCOMMAND, SC_MINIMIZE,0);
-				}},
-			};
-
-			dragRect.right = static_cast<LONG>(windowsButtons[_countof(windowsButtons) - 1].x);
-
-			for (auto button : windowsButtons) {
-				ImGui::SetCursorPos(ImVec2(button.x, button.y));
-				if (ImGui::Button(button.label.c_str(), ImVec2(19.0f, 19.0f))) { button.onClick(); }
-			}
-
-			ImGui::EndMainMenuBar();
-		}
-		HandleApplicationDragTitleBar(dragRect);
-	}
-	*/
-
-	/*
 	void DrawLevelSelectorModal()
 	{
 		using namespace Game;
@@ -1237,153 +882,6 @@ namespace Editor
 
 			ImGui::EndPopup();
 		}
-	}
-	*/
-
-	/*
-	void HandleApplicationDragTitleBar(RECT& dragRect)
-	{
-		auto mouseState = mouse->GetState();
-
-		auto inDragBounds = [&dragRect, &mouseState]() {
-			return (
-				mouseState.y < dragRect.bottom &&
-				mouseState.y > dragRect.top &&
-				mouseState.x < dragRect.right &&
-				mouseState.x > dragRect.left
-				);
-			};
-
-		if (mouseState.leftButton && !mouseClicked)
-		{
-			mouseClicked = true;
-			if (inDragBounds())
-			{
-				clickedInDragArea = true;
-				lastMouseX = mouseState.x;
-				lastMouseY = mouseState.y;
-			}
-		}
-		else if (mouseState.leftButton && clickedInDragArea)
-		{
-			INT diffMouseX = mouseState.x - lastMouseX;
-			INT diffMouseY = mouseState.y - lastMouseY;
-
-			RECT currentRect;
-			GetWindowRect(hWnd, &currentRect);
-
-			INT newX = currentRect.left + diffMouseX;
-			INT newY = currentRect.top + diffMouseY;
-
-			SetWindowPos(hWnd, nullptr, newX, newY, 0, 0, SWP_NOSIZE);
-
-			lastMouseX = mouseState.x - diffMouseX;
-			lastMouseY = mouseState.y - diffMouseY;
-		}
-		else if (!mouseState.leftButton)
-		{
-			mouseClicked = false;
-			clickedInDragArea = false;
-		}
-	}
-	*/
-
-	//static ImVec2 gameControllerSize(200, 18);
-	/*
-	RECT GetGameControllerRect()
-	{
-		const ImGuiViewport* viewport = ImGui::GetMainViewport();
-		ImVec2 panPos = ImVec2(viewport->WorkSize.x - panW, viewport->WorkPos.y);
-
-		RECT r;
-		r.left = static_cast<LONG>((panPos.x - gameControllerSize.x) * 0.5f);
-		r.right = r.left + static_cast<LONG>(gameControllerSize.x);
-		r.top = static_cast<LONG>(panPos.y);
-		r.bottom = r.top + static_cast<LONG>(gameControllerSize.y);
-		return r;
-	}
-	*/
-
-	/*
-	void DrawGameController()
-	{
-		if (!currentSceneUnitId) return;
-
-		RECT r = GetGameControllerRect();
-		ImVec2 controllerPos(static_cast<float>(r.left), static_cast<float>(r.top));
-		ImVec2 controllerSize(static_cast<float>(r.right - r.left), static_cast<float>(r.bottom - r.top));
-
-		ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
-		ImGui::PushStyleVar(ImGuiStyleVar_ChildBorderSize, 0.0f);
-		ImGui::PushStyleVar(ImGuiStyleVar_WindowMinSize, controllerSize);
-		ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(1.0f, 0.0f, 0.0f, 1.0f));
-		ImGui::PushStyleColor(ImGuiCol_Border, 0);
-		ImGui::SetNextWindowPos(controllerPos, ImGuiCond_Always);
-		ImGui::SetNextWindowSize(controllerSize, ImGuiCond_Always);
-		ImGui::Begin(
-			"gamecontroller",
-			(bool*)1,
-			ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove |
-			ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse |
-			ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings
-		);
-		{
-			float play_width = ImGui::CalcTextSize(ICON_FA_PLAY).x + ImGui::GetStyle().FramePadding.x * 2.0f;
-			float stop_width = ImGui::CalcTextSize(ICON_FA_STOP).x + ImGui::GetStyle().FramePadding.x * 2.0f;
-			float buttons_width = play_width + stop_width;
-			float cursorX = 0.5f * (controllerSize.x - buttons_width);
-			ImGui::SetCursorPosX(cursorX);
-			if (!IsPlaying(currentSceneUnitId) || IsPaused(currentSceneUnitId))
-			{
-				if (ImGui::Button(ICON_FA_PLAY))
-				{
-					if (!IsPlaying(currentSceneUnitId))
-					{
-						SwitchToPlayMode(currentSceneUnitId);
-					}
-					else
-					{
-						SwitchToUnPausedMode(currentSceneUnitId);
-					}
-				}
-			}
-			else if (IsPlaying(currentSceneUnitId) && !IsPaused(currentSceneUnitId))
-			{
-				if (ImGui::Button(ICON_FA_PAUSE))
-				{
-					SwitchToPauseMode(currentSceneUnitId);
-				}
-			}
-			ImGui::SameLine();
-			ImGui::DrawItemWithEnabledState([]
-				{
-					if (ImGui::Button(ICON_FA_STOP))
-					{
-						SwitchToNonPlayMode(currentSceneUnitId);
-					}
-				},
-				IsPlaying(currentSceneUnitId)
-			);
-		}
-		ImGui::End();
-		ImGui::PopStyleColor(2);
-		ImGui::PopStyleVar(3);
-	}
-	*/
-
-	//static ImVec2 physicsControllerSize(120, 90);
-	/*
-	RECT GetPhysicsControllerRect()
-	{
-		const ImGuiViewport* viewport = ImGui::GetMainViewport();
-		ImVec2 panPos = ImVec2(viewport->WorkSize.x - (IsPlaying(currentSceneUnitId) ? 0 : panW), viewport->WorkPos.y);
-
-		RECT r;
-		r.right = static_cast<LONG>(panPos.x - 1);
-		r.left = static_cast<LONG>(r.right - physicsControllerSize.x);
-		r.top = static_cast<LONG>(panPos.y);
-		r.bottom = r.top + static_cast<LONG>(physicsControllerSize.y);
-		return r;
 	}
 	*/
 
@@ -2303,23 +1801,7 @@ namespace Editor
 	*/
 
 	//SceneObject Selection
-	/*
-	void SelectSceneObject(SceneUnitId id, JUUID uuid)
-	{
-		if (uuid == ""
-#if defined(_EDITOR_BOUNDINGBOX)
-			|| (!boundingBox.at(id).empty() && boundingBox.at(id).uuid() == uuid)
-#endif
-			)
-		{
-			return;
-		}
-
-		RenderableID r = MAKESUUUID(id, uuid);
-		OutputDebugStringA(std::string("picked:" + r->name() + "\n").c_str());
-		r->OnPick();
-	}
-	*/
+	
 
 	/*
 	void SelectRenderable(RenderableID renderable)
@@ -2463,6 +1945,35 @@ namespace Editor
 	{
 		// std::cout << "Mouse Move: " << e->movementX << ", " << e->movementY << std::endl;
 		mouseCamera.UpdateMouseXY(mouseCamera.mouseX + e->movementX, mouseCamera.mouseY + e->movementY);
+
+		double cssWidth = 0.0;
+		double cssHeight = 0.0;
+		int canvasWidth = 0;
+		int canvasHeight = 0;
+
+		if (emscripten_get_element_css_size("#canvas", &cssWidth, &cssHeight) == EMSCRIPTEN_RESULT_SUCCESS &&
+			emscripten_get_canvas_element_size("#canvas", &canvasWidth, &canvasHeight) == EMSCRIPTEN_RESULT_SUCCESS &&
+			cssWidth > 0.0 && cssHeight > 0.0 && canvasWidth > 0 && canvasHeight > 0)
+		{
+			// e->targetX / e->targetY son relativos al elemento del evento;
+			// si necesitas offset respecto al viewport, usa EM_JS con getBoundingClientRect()
+			double scaleX = static_cast<double>(canvasWidth) / cssWidth;
+			double scaleY = static_cast<double>(canvasHeight) / cssHeight;
+
+			uint32_t px = static_cast<uint32_t>(std::clamp(
+				std::floor(static_cast<double>(e->targetX) * scaleX),
+				0.0,
+				static_cast<double>(canvasWidth - 1)
+			));
+
+			uint32_t py = static_cast<uint32_t>(std::clamp(
+				std::floor(static_cast<double>(e->targetY) * scaleY),
+				0.0,
+				static_cast<double>(canvasHeight - 1)
+			));
+
+			mousePicking.SetCoords(px, py);
+		}
 		return EM_TRUE;
 	}
 
@@ -2591,46 +2102,12 @@ namespace Editor
 
 	void GameAreaMouseProcessing(CameraID camera)
 	{
-		/*
-		if (AnyModalShowing()) return;
-
-		DirectX::Mouse::State state = mouse->GetState();
-
-		if (menuBarItemClicked && state.leftButton)
-			return;
-		menuBarItemClicked = false;
-
-		if (!MouseIsInGameArea(mouse) && state.leftButton)
-		{
-			lockedGameAreaInput = true;
-		}
-		else if (lockedGameAreaInput && !state.leftButton)
-		{
-			lockedGameAreaInput = false;
-		}
-
-		if (NonGameMode || lockedGameAreaInput)
-			return;
-		*/
 		auto resetMouseProcessing = []()
 			{
 				currentMouseMode = MOUSE_GAMEAREA_MODE_NONE;
-				// mousePicking.Reset();
+				mousePicking.Reset();
 				mouseCamera.Reset();
 			};
-
-		/*
-		if (!MouseIsInGameArea(mouse))
-		{
-			resetMouseProcessing();
-			return;
-		}
-
-		if (ImGuizmo::IsOver())
-		{
-			currentMouseMode = MOUSE_GAMEAREA_MODE_GIZMO;
-		}
-		*/
 
 		switch (currentMouseMode)
 		{
@@ -2639,148 +2116,82 @@ namespace Editor
 			if(mouseCamera.LeftButton())
 			{
 				currentMouseMode = MOUSE_GAMEAREA_MODE_PICKING;
-				//mousePicking.StartPicking(state);
+				mousePicking.pickX = mousePicking.x;
+				mousePicking.pickY = mousePicking.y;
+				// std::cout << "to picking mode" << std::endl;
+				// mousePicking.StartPicking();
 			}
 			if (mouseCamera.RightButton())
 			{
 				currentMouseMode = MOUSE_GAMEAREA_MODE_CAMERA;
-				//mouseCamera.RickClick(state.x, state.y);
 			}
 			if(mouseCamera.GetWheel()!=0.0)
 			{
 				currentMouseMode = MOUSE_GAMEAREA_MODE_CAMERA;
 			}
-			/*
-			if (!mouseCamera.WheelCaptured())
-			{
-				mouseCamera.CaptureWheel(state.scrollWheelValue);
-			}
-			else
-			{
-				if (mouseCamera.Wheel() != state.scrollWheelValue)
-				{
-					mouseCamera.UpdateWheelMode(state.scrollWheelValue, state.x, state.y);
-					currentMouseMode = MOUSE_GAMEAREA_MODE_CAMERA;
-				}
-			}
-			*/
 		}
 		break;
 		case MOUSE_GAMEAREA_MODE_PICKING:
 		{
-			/*
-			if (mousePicking.CanPick(state))
-			{
-				mousePicking.Pick();
-			}
-			else if (mousePicking.MouseMoved(state))
-			*/
-			//if(mouseCamera.GetMouseDx() != 0.0 || mouseCamera.GetMouseDy() != 0.0)
-			if (mouseCamera.LeftButton())
-			{
-				currentMouseMode = MOUSE_GAMEAREA_MODE_CAMERA;
-				mouseCamera.ResetSxSy();
-				//mouseCamera.LeftClick(state.x, state.y);
-			}
-			else if (mouseCamera.RightButton())
+			if (mouseCamera.RightButton())
 			{
 				resetMouseProcessing();
+			}
+			else
+			{
+				if (mouseCamera.LeftButton())
+				{
+					if(mousePicking.MouseMoved())
+					{
+						// std::cout << "left button mouse moved" << std::endl;
+						currentMouseMode = MOUSE_GAMEAREA_MODE_CAMERA;
+						mouseCamera.ResetSxSy();
+						mousePicking.Reset();
+					}
+				}
+				else
+				{
+					// std::cout << "not left button" << std::endl;
+					if(!mousePicking.MouseMoved())
+					{
+						// std::cout << "start picking" << std::endl;
+						mousePicking.StartPicking();
+						currentMouseMode = MOUSE_GAMEAREA_MODE_NONE;
+					}
+					else
+					{
+						// std::cout << "not start picking" << std::endl;	
+						resetMouseProcessing();
+					}
+				}
 			}
 		}
 		break;
 		case MOUSE_GAMEAREA_MODE_GIZMO:
 		{
-			/*
-			if (!ImGuizmo::IsOver())
-			{
-				resetMouseProcessing();
-			}
-			*/
 		}
 		break;
 		case MOUSE_GAMEAREA_MODE_CAMERA:
 		{
-			//if (mouseCamera.WheelMode())
 			double wheelDelta = mouseCamera.GetWheel();
 			if(wheelDelta != 0.0)
 			{
-				/*
-				int wheelDelta = state.scrollWheelValue - mouseCamera.Wheel();
-				mouseCamera.Wheel(state.scrollWheelValue);
-				*/
-				// if (wheelDelta != 0.0)
-				// {
-					//do something like settings.at("camera").at("speed").at("fw");
-					float fwMovement = wheelDelta > 0 ? 1.0f : -1.0f;
-					// auto kb = keyboard->GetState();
-					// if (kb.LeftShift) fwMovement *= 10.0f;
-					// ImGuiIO& io = ImGui::GetIO();
-					// if (!io.WantCaptureMouse)
-					// {
-						camera->MoveAlongFwAxis(fwMovement);
-					// }
-					mouseCamera.CaptureWheel(0.0);
-				// }
-				// if (mouseCamera.LeftButton() || mouseCamera.RightButton())
-				// {
-				// 	currentMouseMode = MOUSE_GAMEAREA_MODE_NONE;
-				// 	resetMouseProcessing();					
-				// }
-				/*
-				if (state.leftButton || state.rightButton)
-				{
-					currentMouseMode = MOUSE_GAMEAREA_MODE_NONE;
-					resetMouseProcessing();
-				}
-				*/
+				float fwMovement = wheelDelta > 0 ? 1.0f : -1.0f;
+				camera->MoveAlongFwAxis(fwMovement);
+				mouseCamera.CaptureWheel(0.0);
 			}
 			else if (mouseCamera.LeftButton())
 			{
-				/*
-				double xpos, ypos;
-            	glfwGetCursorPos(renderer->GetWindow(), &xpos, &ypos);
-				mouseCamera.UpdateMouseXY(xpos,ypos);
-
-				double mousedx = mouseCamera.GetMouseDx();
-				double mousedy = mouseCamera.GetMouseDy();
-				float dx = static_cast<float>(mousedx) * 0.3f;
-				float dy = static_cast<float>(mousedy) * 0.3f;
-				*/
 				float dx = static_cast<float>(mouseCamera.GetMouseSx()) * 0.3f;
 				float dy = static_cast<float>(mouseCamera.GetMouseSy()) * 0.3f;
 				mouseCamera.ResetSxSy();
-				/*
-				auto kb = keyboard->GetState();
-				if (kb.LeftShift)
-				{
-					dx *= 5.0f;
-					dy *= 5.0f;
-				}
-				*/
 				camera->Rotate(dx, dy);
 			}
 			else if(mouseCamera.RightButton())
 			{
-				//double xpos, ypos;
-            	//glfwGetCursorPos(renderer->GetWindow(), &xpos, &ypos);
-				//mouseCamera.UpdateMouseXY(xpos,ypos);
-
-				//double mousedx = mouseCamera.GetMouseDx();
-				//double mousedy = mouseCamera.GetMouseDy();
-				//double dx = -mousedx * 0.01;
-				//double dy = -mousedy * 0.01;
 				float dx = -static_cast<float>(mouseCamera.GetMouseSx()) * 0.01f;
 				float dy = -static_cast<float>(mouseCamera.GetMouseSy()) * 0.01f;
 				mouseCamera.ResetSxSy();
-
-				/*
-				auto kb = keyboard->GetState();
-				if (kb.LeftShift)
-				{
-					dx *= 10.0f;
-					dy *= 10.0f;
-				}
-				*/
 				camera->MovePerpendicularFwAxis(dx, dy);
 			}
 			else
@@ -2791,24 +2202,22 @@ namespace Editor
 		break;
 		}
 	}
+
 	//SceneObject Picking
-	/*
 	bool PickingPassExists(SceneUnitId id)
 	{
 		return mousePicking.pickingPass.contains(id);
 	}
-	*/
 
-	/*
 	void CreatePickingPass(SceneUnitId id)
 	{
-#if !defined(_EDITOR_PICKINGPASS)
+		#if !defined(_EDITOR_PICKINGPASS)
 		return;
-#endif
+		#endif
 		if (mousePicking.pickingPass.contains(id)) return;
-		mousePicking.pickingPass.insert_or_assign(id, CreateRenderPassInstance(CameraID(), GetRenderPassUUIDByName("PickingPass"), 0, HWNDWIDTH, HWNDHEIGHT));
+		CameraID cam(editorCameraUUID.at(id));
+		mousePicking.pickingPass.insert_or_assign(id, CreateRenderPassInstance(id, cam, GetRenderPassUUIDByName("PickingPass"), 0, HWNDWIDTH, HWNDHEIGHT));
 	}
-	*/
 
 	/*
 	void BindPickingRenderables(SceneUnitId id)
@@ -2820,27 +2229,27 @@ namespace Editor
 	}
 	*/
 	//static std::mutex pickPassBinding;
-	/*
+	
 	void BindRenderableToPickingPass(RenderableID r)
 	{
 #if !defined(_EDITOR_PICKINGPASS)
 		return;
 #endif
-		std::lock_guard<std::mutex> lock(pickPassBinding);
-		auto pass = mousePicking.pickingPass.at(r.unit());
-		r->CreateRenderPassMaterialsInstances(pass);
-		r->CreateRenderPassConstantsBuffersInstances(pass);
-		r->CreateRenderPassRootSignatures(pass);
-		r->CreateRenderPassPipelineStates(pass);
 
-		SceneUnitId id = r.unit();
-		CameraID edCam = editorCameraUUID.at(id);
-		CameraID cam = levelCameraUUID.at(id);
-		std::tuple<CameraID, RenderPassInstanceID> key = std::make_tuple(editorCameraUUID.at(id), pass);
-		std::vector<std::vector<DescriptorTableSetter>> setters = r->CreateEditorCameraRenderPassRenderMethods(edCam, cam, pass);
-		r->descriptorsRenders[key] = setters;
+		auto rp = mousePicking.pickingPass.at(r->unit);
+		r->CreateRenderPassMaterialsInstances(rp);
+		r->CreateRenderPassUniformBuffersInstances(rp);
+		r->CreateRenderPassBindGroups(rp);
+		r->CreateRenderPassPipelines(rp);
+
+		CameraID cam(editorCameraUUID.at(r->unit));
+
+		GetSceneUnit(r->unit)->PushToPreRender([rp,cam,r] {
+			std::tuple<CameraID, RenderPassInstanceID> key = std::make_tuple(cam, rp);
+			std::vector<std::vector<BindGroupSetter>> setters = r->CreateRenderPassRenderMethods(rp);
+			r->bindGroupRenders[key] = setters;
+		});
 	}
-	*/
 
 	/*
 	void UnbindRenderableFromPickingPass(RenderableID r)
@@ -2856,122 +2265,145 @@ namespace Editor
 	}
 	*/
 
-	/*
-	void RenderPickingPass(SceneUnitId id, CameraID camera)
+	void RenderPickingPass(SceneUnitId id, CameraID camera, wgpu::CommandEncoder& encoder)
 	{
-#if !defined(_EDITOR_PICKINGPASS)
-		return;
-#endif
+		unsigned int frame = renderer->GetBackBufferIndex();
 
-		if (camera.empty() ||
-#if !defined(_EDITOR_PICKINGPASS_EVERY_FRAME)
+		#if !defined(_EDITOR_PICKINGPASS)
+		return;
+		#endif
+
+		if (!camera ||
+			#if !defined(_EDITOR_PICKINGPASS_EVERY_FRAME)
 			!mousePicking.doPicking ||
-#endif
-			!mousePicking.pickingPass.contains(id) ||
-			mousePicking.pickingPass.at(id).empty() ||
-			currentSceneUnitId != id
+			#endif
+			!mousePicking.pickingPass.contains(id) || !mousePicking.pickingPass.at(id) || currentSceneUnitId != id
 			) return;
 
-		unsigned int backBufferIndex = renderer->GetBackBufferIndex();
-		commandListPickingPassProcessor->frame = backBufferIndex;
+		mousePicking.pickingPass.at(id)->renderToTexturePass->Pass(id, encoder, [&](SceneUnitId unit, wgpu::RenderPassEncoder& passEncoder)
+			{
+				auto rp = mousePicking.pickingPass.at(id);
 
-		commandListPickingPassProcessor->ResetCommandList();
-		auto& commandList = commandListPickingPassProcessor->GetCommandList();
-
-#if defined(_DEVELOPMENT)
-		{
-			PIXScopedEvent(commandList.p, 0, L"Scene Picker");
-#endif
-
-			mousePicking.pickingPass.at(id)->renderToTexturePass->Pass(id, [&](SceneUnitId unit)
+				unsigned int objectId = 1U;
+				for (RenderableID r : GetRenderables(id))
 				{
-					unsigned int objectId = 1U;
-					for (JUUID uuid : GetRenderables(id))
-					{
-						RenderableID r = MAKESUUUID(id, uuid);
-						if (!r->visible()
-#if defined(_EDITOR_BOUNDINGBOX)
-							|| boundingBox.at(id).uuid() == r->uuid()
-#endif
-							) continue;
+					if (!r->visible()
+						#if defined(_EDITOR_BOUNDINGBOX)
+						// || boundingBox.at(id).uuid() == r->uuid()
+						#endif
+						) continue;
 
-						//OutputDebugStringA(("RenderPickingPass:" + r->name() + ":" + std::to_string(objectId) + "\n").c_str());
-						r->WriteConstantsBuffer("objectId", &objectId, backBufferIndex);
-						r->Render(id, mousePicking.pickingPass.at(id), camera);
-						objectId++;
-					}
+					r->WriteUniformObjectId(rp, objectId, frame);
+					r->Render(id, passEncoder, rp, camera);
+					objectId++;
 				}
-			);
-
-#if defined(_DEVELOPMENT)
-		}
-#endif
-		commandListPickingPassProcessor->CloseCommandList();
-		commandListPickingPassProcessor->ExecuteCommandList();
-		commandListPickingPassProcessor->Next();
+			}
+		);
 	}
-	*/
 
-	/*
 	void PickFromScene(SceneUnitId id)
 	{
 #if !defined(_EDITOR_PICKINGPASS)
 		return;
 #endif
-		if (!mousePicking.doPicking) return;
-		mousePicking.doPicking = false;
-		currentMouseMode = MOUSE_GAMEAREA_MODE_NONE;
 
-		if (!mousePicking.pickingPass.contains(id) || currentSceneUnitId != id) return;
+		if(!mousePicking.Picking() || !mousePicking.pickingPass.contains(id) || currentSceneUnitId != id)
+			return;
 
-		unsigned int value = DeviceUtils::CapturePickingPixelValue(
-			renderer->d3dDevice,
-			renderer->commandQueue,
-			mousePicking.pickingPass.at(id)->renderToTexturePass->renderToTexture[0]->renderToTexture,
-			mousePicking.pickingPass.at(id)->renderToTexturePass->renderToTexture[0]->width * sizeof(unsigned int),
-			mousePicking.pickingPass.at(id)->renderToTexturePass->renderToTexture[0]->resourceDesc,
-			mousePicking.pickingCpuBuffer,
-			mousePicking.pickingX,
-			mousePicking.pickingY,
-			D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,
-			D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE
+		mousePicking.Reset();
+
+		auto device = renderer->GetDevice();
+		auto queue = renderer->GetQueue();
+		auto instance = renderer->GetInstance();
+		auto& pickingTexture = mousePicking.pickingPass.at(id)->renderToTexturePass->renderToTexture.at(0)->texture;
+
+		// 1. Crear staging buffer (256 bytes alineados para CopyTextureToBuffer)
+		wgpu::BufferDescriptor stagingDesc = {};
+		stagingDesc.size = 256;
+		stagingDesc.usage = wgpu::BufferUsage::CopyDst | wgpu::BufferUsage::MapRead;
+		stagingDesc.mappedAtCreation = false;
+		mousePicking.stagingBuffer = device.CreateBuffer(&stagingDesc);
+
+		// 2. Copiar 1x1 píxel en (px, py)
+		wgpu::CommandEncoder encoder = device.CreateCommandEncoder();
+
+		wgpu::TexelCopyTextureInfo src = {};
+		src.texture = pickingTexture;
+		src.mipLevel = 0;
+		src.origin = { mousePicking.pickX, mousePicking.pickY, 0 };
+		src.aspect = wgpu::TextureAspect::All;
+
+		wgpu::TexelCopyBufferInfo dst = {};
+		dst.buffer = mousePicking.stagingBuffer;
+		dst.layout.offset = 0;
+		dst.layout.bytesPerRow = 256;       // Requisito mínimo de alineación en WebGPU
+		dst.layout.rowsPerImage = 1;
+
+		wgpu::Extent3D copySize = { 1, 1, 1 };
+		encoder.CopyTextureToBuffer(&src, &dst, &copySize);
+
+		wgpu::CommandBuffer commands = encoder.Finish();
+		queue.Submit(1, &commands);
+
+		mousePicking.stagingBuffer.MapAsync(wgpu::MapMode::Read, 0, 256, wgpu::CallbackMode::AllowProcessEvents,
+			[id](wgpu::MapAsyncStatus status, wgpu::StringView) {
+				if (status == wgpu::MapAsyncStatus::Success)
+				{
+					uint32_t pickedId = 0;
+					const void* mappedPtr = mousePicking.stagingBuffer.GetConstMappedRange(0, 256);
+					if (mappedPtr)
+					{
+						std::memcpy(&pickedId, mappedPtr, sizeof(uint32_t));
+						PickSceneObject(id, pickedId);
+					}
+					mousePicking.stagingBuffer.Unmap();
+				}
+			}
 		);
-
-		PickSceneObject(id, value);
 	}
-	*/
 
-	/*
 	void PickSceneObject(SceneUnitId id, unsigned int pickedObjectId)
 	{
-		ImGuiIO& io = ImGui::GetIO();
-		if (pickedObjectId == 0U || io.WantCaptureMouse)
+		if (pickedObjectId == 0U)
 		{
-			SelectSceneObject(id, "");
+			// SelectSceneObject(id, "");
 			return;
 		}
 
 		unsigned int objectId = 1U;
-		for (JUUID uuid : GetRenderables(id))
+		for (RenderableID r : GetRenderables(id))
 		{
-			RenderableID r = MAKESUUUID(id, uuid);
 			if (!r->visible()
 #if defined(_EDITOR_BOUNDINGBOX)
-				|| r.uuid() == boundingBox.at(id).uuid()
+				// || r.uuid() == boundingBox.at(id).uuid()
 #endif
 				) continue;
 
 			if (pickedObjectId == objectId)
 			{
-				//OutputDebugStringA(("PickSceneObject:" + r->name() + ":" + std::to_string(objectId) + "\n").c_str());
-				//OutputDebugStringA("picked!\n");
-				SelectSceneObject(id, r.uuid());
+				SelectSceneObject(id, r->uuid());
 				break;
 			}
 			objectId++;
 		}
 	}
-	*/
+
+	void SelectSceneObject(SceneUnitId id, RenderableID r)
+	{
+		if (!r
+#if defined(_EDITOR_BOUNDINGBOX)
+			// || (!boundingBox.at(id).empty() && boundingBox.at(id).uuid() == r())
+#endif
+			)
+		{
+			return;
+		}
+
+		std::cout << "picked: " << r->name() << std::endl;
+
+		if(r->OnPick)
+			r->OnPick();
+	}
 
 	//JObjects Creation
 	/*
