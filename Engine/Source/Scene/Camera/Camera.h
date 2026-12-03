@@ -219,7 +219,7 @@ namespace Scene {
 		// virtual void DestroyEditorPreview();
 		RenderableID CreateBillboard(CameraID camera) override;
 		// virtual void UpdateBillboard(RenderableID renderable);
-		// BoundingBox GetBoundingBox();
+		BoundingBox GetBoundingBox() override;
 
 		// //Gizmo
 		// virtual bool CanInteractWithGizmo(ImGuizmo::OPERATION operation) { return true; }

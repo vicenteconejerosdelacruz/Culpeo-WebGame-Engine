@@ -261,7 +261,7 @@ static inline std::unordered_map<std::string, wgpu::ShaderStage> StringToWGPU_SH
 // 5. PRIMITIVE TOPOLOGY
 // ==========================================
 
-static inline std::unordered_map<wgpu::PrimitiveTopology, std::string> WGPU_PRIMITIVE_TOPOLOGYToString = {
+static inline std::unordered_map<wgpu::PrimitiveTopology, std::string> PrimitiveTopologyToString = {
 	{ wgpu::PrimitiveTopology::PointList, "POINTLIST" },
 	{ wgpu::PrimitiveTopology::LineList, "LINELIST" },
 	{ wgpu::PrimitiveTopology::LineStrip, "LINESTRIP" },
@@ -269,7 +269,7 @@ static inline std::unordered_map<wgpu::PrimitiveTopology, std::string> WGPU_PRIM
 	{ wgpu::PrimitiveTopology::TriangleStrip, "TRIANGLESTRIP" },
 };
 
-static inline std::unordered_map<std::string, wgpu::PrimitiveTopology> StringToWGPU_PRIMITIVE_TOPOLOGY = {
+static inline std::unordered_map<std::string, wgpu::PrimitiveTopology> StringToPrimitiveTopology = {
 	{ "POINTLIST", wgpu::PrimitiveTopology::PointList },
 	{ "LINELIST", wgpu::PrimitiveTopology::LineList },
 	{ "LINESTRIP", wgpu::PrimitiveTopology::LineStrip },

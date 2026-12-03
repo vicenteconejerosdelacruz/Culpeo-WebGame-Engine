@@ -65,9 +65,9 @@ fn main_vs(input: VertexShaderInput) -> PixelShaderInput {
 	
     let skinnedPos = (boneTransform * vec4<f32>(input.pos, 1.0)).xyz;
 
-    let pos = wvp * vec4<f32>(skinnedPos, 1.0f);
+    let pos = wvp * vec4<f32>(skinnedPos, 1.0);
 #else
-    let pos = wvp * vec4<f32>(input.pos, 1.0f);
+    let pos = wvp * vec4<f32>(input.pos, 1.0);
 #endif
 
     output.pos = pos;

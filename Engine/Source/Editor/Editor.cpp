@@ -61,15 +61,15 @@ namespace Editor
 	// std::unordered_map<SceneUnitId, bool> defaultLevel;
 	// //Gizmos
 	// std::unordered_map<SceneUnitId, GizmoInteraction> gizmos;
-	// //SceneObject selection
-	// std::unordered_map<SceneUnitId, std::set<JUUID>> selectedSceneObjects;
-	// //Game Interaction
+	//SceneObject selection
+	std::unordered_map<SceneUnitId, std::set<SceneObjectID>> selectedSceneObjects;
+	//Game Interaction
 	std::unordered_map<SceneUnitId, bool> isPlaying;
 	std::unordered_map<SceneUnitId, bool> isPaused;
 	// std::unordered_map<SceneUnitId, std::string> editorPrePlayDump;
-	// //BoundingBox
-	// std::unordered_map<SceneUnitId, RenderableID> boundingBox;
-	// //Editor Camera
+	//BoundingBox
+	std::unordered_map<SceneUnitId, SceneObjectID> boundingBox;
+	//Editor Camera
 	std::unordered_map<SceneUnitId, SceneObjectID> levelCameraUUID;
 	std::unordered_map<SceneUnitId, SceneObjectID> editorCameraUUID;
 	//Billboards
@@ -99,11 +99,6 @@ namespace Editor
 // 		gizmos.insert_or_assign(id, GizmoInteraction());
 // 	}
 
-// 	void CreateSceneUnitSelection(SceneUnitId id)
-// 	{
-// 		selectedSceneObjects.insert_or_assign(id, std::set<JUUID>());
-// 	}
-
 	void CreateSceneUnitGameController(SceneUnitId id)
 	{
 		isPlaying.insert_or_assign(id, false);
@@ -116,50 +111,6 @@ namespace Editor
 // 		if (!drawDynamicBodies.contains(id)) drawDynamicBodies.insert_or_assign(id, PhysicsDrawState());
 // 		if (!drawCharacters.contains(id)) drawCharacters.insert_or_assign(id, PhysicsDrawState());
 // 		if (!drawTriggers.contains(id)) drawTriggers.insert_or_assign(id, PhysicsDrawState());
-// 	}
-
-// 	void CreateSceneUnitBoundingBox(SceneUnitId id)
-// 	{
-// #if !defined(_EDITOR_BOUNDINGBOX)
-// 		return;
-// #endif
-// 		if (boundingBox.contains(id)) return;
-//
-// 		JUUID uuid = getUUID();
-// 		boundingBox[id] = MAKESUUUID(id, uuid);
-// 		JUUID camera = *GetSwapChainCameras(id).begin();
-// 		nlohmann::json jbox = nlohmann::json(
-// 			{
-// 				{
-// 					"meshMaterial",
-// 					{
-// 						{ "material", GetMaterialUUIDByName("BoundingBox") },
-// 						{ "mesh",
-// 							{
-// 								{ "primitive", GetMeshUUIDByName("boxlines") }
-// 							}
-// 						}
-// 					}
-// 				},
-// 				{ "castShadows", false },
-// 				{ "shadowed", false },
-// 				{ "name" , "EditorBoundingBox" },
-// 				{ "uuid" , uuid },
-// 				{ "position" , { 0.0f, 0.0f, 0.0f} },
-// 				{ "topology", "LINELIST"},
-// 				{ "rotation" , { 0.0, 0.0, 0.0 } },
-// 				{ "scale" , { 1.0f, 1.0f, 1.0f } },
-// 				{ "skipMeshes" , {}},
-// 				{ "visible" , false},
-// 				{ "hidden" , true},
-// 				{ "cameras", { camera }},
-// 				{ "checkBoundingBox", false },
-// 			}
-// 		);
-// 		CreateRenderable(id, jbox);
-// 		boundingBox[id]->BindToScene();
-// 		LoadingProcessor loading = CreateLoadingProcessor();
-// 		loading.cmd.LoadingPoolInsert(SO_Renderables, boundingBox[id]());
 // 	}
 
 	void CreateSceneUnitEditorIndependentCamera(SceneUnitId id)
@@ -390,7 +341,8 @@ namespace Editor
 		// std::lock_guard<std::mutex> lock(levelLoadMutex);
 		currentSceneUnitId = id;
 		MarkSceneHierarchyModified(id);
-		
+		CreateSceneUnitSelection(id);
+
 		/*
 		currentLevelName.push_back(std::make_tuple(id, loadingProgress.levelName));
 		levelModified.insert_or_assign(id, false);
@@ -401,7 +353,6 @@ namespace Editor
 		ResetRenderableScenes();
 		EnableSceneUnitRendering(id);
 		CreateSceneUnitGizmos(id);
-		CreateSceneUnitSelection(id);
 		CreateSceneUnitGameController(id);
 		loadingProgress.Reset();
 		*/
@@ -580,8 +531,8 @@ namespace Editor
 			UpdateTemplates();
 		}
 
-		// BuildAssetsTree();
-		// DestroyPendingBillboards();
+		UpdateBoundingBox(currentSceneUnitId);
+		// UpdateBillboards(currentSceneUnitId);
 	}
 
 	/*
@@ -1900,38 +1851,7 @@ namespace Editor
 		ResetGizmoVariableWorkers(unit);
 	}
 	*/
-	//BoundingBox
-	/*
-	void UpdateBoundingBox(SceneUnitId id)
-	{
-#if !defined(_EDITOR_BOUNDINGBOX)
-		return;
-#endif
-		if (!selectedSceneObjects.contains(id)) return;
-
-		if (selectedSceneObjects.at(id).size() == 0ULL || IsPlaying(id))
-		{
-			if (boundingBox.at(id))
-			{
-				boundingBox.at(id)->visible(false);
-			}
-			return;
-		}
-
-		std::set<SceneObject*> objects;
-		std::transform(selectedSceneObjects.at(id).begin(), selectedSceneObjects.at(id).end(), std::inserter(objects, objects.begin()), [&](JUUID uuid) { return GetSceneObjectPointer(id, uuid); });
-
-		BoundingBox bb = GetContainedBoundingBox(objects);
-		if (!boundingBox.empty())
-		{
-			boundingBox.at(id)->visible(true);
-			boundingBox.at(id)->scale(bb.Extents);
-			boundingBox.at(id)->position(bb.Center);
-			auto& scene = GetSceneUnit(id);
-			boundingBox.at(id)->WriteConstantsBuffer(scene->Frame());
-		}
-	}
-	*/
+	
 	//Mouse Processing
 	void CreateMouseProcessingCallbacks()
 	{
@@ -2285,11 +2205,12 @@ namespace Editor
 				auto rp = mousePicking.pickingPass.at(id);
 
 				unsigned int objectId = 1U;
+				RenderableID bbr = boundingBox.contains(id) ? RenderableID(boundingBox.at(id)) : RenderableID();
 				for (RenderableID r : GetRenderables(id))
 				{
 					if (!r->visible()
 						#if defined(_EDITOR_BOUNDINGBOX)
-						// || boundingBox.at(id).uuid() == r->uuid()
+						|| bbr() == r()
 						#endif
 						) continue;
 
@@ -2371,11 +2292,12 @@ namespace Editor
 		}
 
 		unsigned int objectId = 1U;
+		RenderableID bbr = boundingBox.contains(id) ? RenderableID(boundingBox.at(id)) : RenderableID();
 		for (RenderableID r : GetRenderables(id))
 		{
 			if (!r->visible()
 #if defined(_EDITOR_BOUNDINGBOX)
-				// || r.uuid() == boundingBox.at(id).uuid()
+				|| r() == bbr()
 #endif
 				) continue;
 
@@ -2388,21 +2310,129 @@ namespace Editor
 		}
 	}
 
+	//SceneObject Selection
+	void CreateSceneUnitSelection(SceneUnitId id)
+	{
+		selectedSceneObjects.insert_or_assign(id, std::set<SceneObjectID>());
+	}
+
 	void SelectSceneObject(SceneUnitId id, RenderableID r)
 	{
+		RenderableID bbr = boundingBox.contains(id) ? RenderableID(boundingBox.at(id)) : RenderableID();
+
 		if (!r
 #if defined(_EDITOR_BOUNDINGBOX)
-			// || (!boundingBox.at(id).empty() && boundingBox.at(id).uuid() == r())
+			|| bbr() == r()
 #endif
 			)
 		{
 			return;
 		}
 
-		std::cout << "picked: " << r->name() << std::endl;
-
 		if(r->OnPick)
 			r->OnPick();
+	}
+
+	void SelectSceneObject(SceneObjectID sceneObject)
+	{
+		auto& selectionSet = selectedSceneObjects.at(sceneObject.unit());
+		if(selectionSet.contains(sceneObject))
+		{
+			selectionSet.erase(sceneObject);
+		}
+		else
+		{
+			selectionSet.insert(sceneObject);
+		}
+
+		// ResetGizmoVariableWorkers(unit);
+	}
+
+	//BoundingBox
+	void CreateSceneUnitBoundingBox(SceneUnitId id)
+	{
+#if !defined(_EDITOR_BOUNDINGBOX)
+		return;
+#endif
+		if (boundingBox.contains(id)) return;
+
+		JUUID uuid = getUUID();
+		boundingBox[id] = SceneObjectID(id, uuid);
+		CameraID camera = *GetSwapChainCameras(id).begin();
+		
+		nlohmann::json parameters = {
+			{ "hidden" , true},
+			{ "systemCreated", true },
+			{ "name" , "EditorBoundingBox" },
+			{ "uuid" , uuid },
+			{ "position" , { 0.0f, 0.0f, 0.0f} },
+			{ "rotation" , { 0.0, 0.0, 0.0 } },
+			{ "scale" , { 1.0f, 1.0f, 1.0f } },
+			{ "controllers",
+				{
+					{ "renderable",
+						{
+							{
+								"meshMaterial",
+								{
+									{ "material", GetMaterialUUIDByName("BoundingBox") },
+									{ "mesh",
+										{
+											{ "primitive", GetMeshUUIDByName("boxlines") }
+										}
+									}
+								}
+							},
+							{ "castShadows", false },
+							{ "shadowed", false },
+							{ "topology", "LINELIST"},
+							{ "skipMeshes" , {}},
+							{ "cameras", { camera->sceneObject.uuid() }},
+							{ "checkBoundingBox", false },
+							{ "visible" , false},
+						}
+					}
+				}
+			}
+		};
+
+		CreateSceneObject(id, parameters);
+
+		MapControllers(id);
+		
+		RenderableID renderable(boundingBox[id]);
+		renderable->BindToScene();
+	}
+
+	void UpdateBoundingBox(SceneUnitId id)
+	{
+#if !defined(_EDITOR_BOUNDINGBOX)
+		return;
+#endif
+		if (!selectedSceneObjects.contains(id)) return;
+		RenderableID bbr = boundingBox.contains(id) ? RenderableID(boundingBox.at(id)) : RenderableID();
+
+		if (selectedSceneObjects.at(id).size() == 0ULL || IsPlaying(id))
+		{
+			if (boundingBox.at(id))
+			{
+				bbr->visible(false);
+			}
+			return;
+		}
+
+		// std::set<SceneObject*> objects;
+		// std::transform(selectedSceneObjects.at(id).begin(), selectedSceneObjects.at(id).end(), std::inserter(objects, objects.begin()), [&](JUUID uuid) { return GetSceneObjectPointer(id, uuid); });
+
+		auto& selectionSet = selectedSceneObjects.at(id);
+		BoundingBox bb = GetContainedBoundingBox(selectionSet);
+		if (boundingBox.at(id))
+		{
+			bbr->visible(true);
+			boundingBox.at(id)->scale(bb.Extents);
+			boundingBox.at(id)->position(bb.Center);
+			bbr->WriteUniformBuffer(renderer->GetBackBufferIndex());
+		}
 	}
 
 	//JObjects Creation
@@ -2501,7 +2531,7 @@ namespace Editor
 
 		MapControllers(id);
 		
-		RenderableID renderable(sceneObject->at("controllers").at("renderable"));
+		RenderableID renderable(sceneObject);
 		renderable->BindToScene();
 
 		return renderable;

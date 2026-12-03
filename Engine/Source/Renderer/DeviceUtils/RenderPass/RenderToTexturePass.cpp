@@ -171,48 +171,35 @@ namespace DeviceUtils {
 
 	void RenderToTexturePass::Resize(unsigned int width, unsigned int height)
 	{
-		/*
-		auto& d3dDevice = renderer->d3dDevice;
+		screenViewport = { 0.0f, 0.0f, static_cast<float>(width), static_cast<float>(height), 0.0f, 1.0f };
+		scissorRect = { 0L, 0L, static_cast<long>(width), static_cast<long>(height) };
 
-		screenViewport = {
-			.TopLeftX = 0.0f, .TopLeftY = 0.0f,
-			.Width = static_cast<float>(width), .Height = static_cast<float>(height),
-			.MinDepth = 0.0f, .MaxDepth = 1.0f
-		};
-		scissorRect = {
-			.left = 0L, .top = 0L,
-			.right = static_cast<long>(width),
-			.bottom = static_cast<long>(height)
-		};
-
-		for (auto rtt : renderToTexture)
+		for(auto rtt : renderToTexture)
 		{
 			rtt->Resize(width, height);
-			D3D12_SHADER_RESOURCE_VIEW_DESC rttSRVDesc = {
-				.Format = rtt->format,
-				.ViewDimension = D3D12_SRV_DIMENSION_TEXTURE2D,
-				.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING,
-				.Texture2D = {.MostDetailedMip = 0, .MipLevels = 1U, .ResourceMinLODClamp = 0.0f },
-			};
-			d3dDevice->CreateShaderResourceView(rtt->renderToTexture, &rttSRVDesc, rtt->cpuTextureHandle);
 		}
 
-		if (depthStencilFormat != DXGI_FORMAT_UNKNOWN)
+		if (depthStencilFormat != wgpu::TextureFormat::Undefined)
 		{
-			UpdateDepthStencilView(d3dDevice, depthStencilViewDescriptorHeap, depthStencilTexture, depthStencilFormat, width, height);
-			CCNAME_D3D12_OBJECT_N(depthStencilTexture, name);
+			wgpu::TextureDescriptor textureDesc{};
+			textureDesc.dimension = wgpu::TextureDimension::e2D;
+			textureDesc.size = { width, height, 1 };
+			textureDesc.mipLevelCount = 1;
+			textureDesc.sampleCount = 1;
+			textureDesc.format = depthStencilFormat;
+			textureDesc.usage = wgpu::TextureUsage::RenderAttachment | wgpu::TextureUsage::TextureBinding;
 
-			AllocCSUDescriptor(cpuDepthStencilTextureHandle, gpuDepthStencilTextureHandle);
+			depthTexture = renderer->GetDevice().CreateTexture(&textureDesc);
 
-			D3D12_SHADER_RESOURCE_VIEW_DESC depthStencilSRVDesc = {
-				.Format = JRenderer::depthFormatSRVConversion.contains(depthStencilFormat) ? JRenderer::depthFormatSRVConversion.at(depthStencilFormat) : depthStencilFormat,
-				.ViewDimension = D3D12_SRV_DIMENSION_TEXTURE2D,
-				.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING,
-				.Texture2D = {.MostDetailedMip = 0, .MipLevels = 1U, .ResourceMinLODClamp = 0.0f },
-			};
+			wgpu::TextureViewDescriptor viewDesc{};
+			viewDesc.format = depthStencilFormat;
+			viewDesc.dimension = wgpu::TextureViewDimension::e2D;
+			viewDesc.baseMipLevel = 0;
+			viewDesc.mipLevelCount = 1;
+			viewDesc.baseArrayLayer = 0;
+			viewDesc.arrayLayerCount = 1;
 
-			d3dDevice->CreateShaderResourceView(depthStencilTexture, &depthStencilSRVDesc, cpuDepthStencilTextureHandle);
+			depthTextureView = depthTexture.CreateView(&viewDesc);
 		}
-		*/
 	}
 }

@@ -18,7 +18,6 @@ export function drawAttributes(
     editorData = { sceneHierarchy: null, templates: [] },
     onDeleteController
     ) {
-    const objectUUID = targetObj.uuid
     const meta = Array.isArray(targetObj?._meta) ? targetObj._meta : [];
     const { sceneHierarchy = null, templates = [] } = editorData ?? {};
 
@@ -35,16 +34,16 @@ export function drawAttributes(
                     <span className="attr-key">{att.name}</span>
                     <div className="attr-val">
                         {renderer({
-                            objectUUID,
                             value: currentValue,
                             attrMeta: att,
+                            attName: att.name,
                             object: targetObj,
                             path: attrPath,
                             sceneHierarchy,
                             templates,
                             editorData: { sceneHierarchy, templates },
-                            onCommit: (newValue, nestedPath = attrPath) => {
-                                onAttributeChange?.(targetObj, att, newValue, nestedPath);
+                            onCommit: (obj, attName, newValue, nestedPath = attrPath) => {
+                                onAttributeChange?.(obj, attName, newValue, nestedPath);
                             },
                             onDeleteController,
                         })}

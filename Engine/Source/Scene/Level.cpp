@@ -118,10 +118,8 @@ namespace Scene::Level
 		#if defined(_EDITOR)
 		if (!scene->IsIsolated())
 		{
-			// CreateSceneUnitEditorIndependentCamera(id);
-			// CreatePickingPass(id);
 			CreateSceneUnitGameController(id);
-			// CreateSceneUnitBoundingBox(id);
+			CreateSceneUnitBoundingBox(id);
 			CreateRegisteredBillboards(id);
 		}
 		#endif

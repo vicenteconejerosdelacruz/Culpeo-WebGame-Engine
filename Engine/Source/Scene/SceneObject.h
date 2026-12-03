@@ -168,6 +168,7 @@ namespace Scene
 
 		// //boundingbox
 		// virtual BoundingBox GetBoundingBox() { return BoundingBox(); };
+		BoundingBox GetBoundingBox();
 
 		// //datatypes
 		// virtual SceneObjectType JType() { return SO_None; }

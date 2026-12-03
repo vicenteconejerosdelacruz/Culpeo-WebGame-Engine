@@ -39,6 +39,14 @@
       model: 8826c636-9ff2-456a-a905-90a8a8ad7d9e
       shadowed: true
       checkBoundingBox: false
+      AABBCenter:
+        - 0.0
+        - -10000.0
+        - 0.0
+      AABBExtent:
+        - 10000.0
+        - 10000.0
+        - 10000.0
 - uuid: 06de4a6c-0393-42b1-91ab-1d2389cb2cbd
   name: cameras/default.cam.0
   position:

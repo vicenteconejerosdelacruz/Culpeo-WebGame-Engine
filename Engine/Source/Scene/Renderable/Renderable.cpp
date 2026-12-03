@@ -119,6 +119,10 @@ namespace Scene
 			CreateAnimationThread();
 		}
 
+		#if defined(_EDITOR)
+		OnPick = [&] { Editor::SelectSceneObject(sceneObject); };
+		#endif
+
 		SetInitialConditions();
     }
 
@@ -585,10 +589,20 @@ namespace Scene
 					descriptor.depthStencil = &depthStencilState;
 				}
 
+				wgpu::PrimitiveState primitiveState{};
+				primitiveState.topology = r->topology(); // wgpu::PrimitiveTopology
+				primitiveState.frontFace = wgpu::FrontFace::CW;
+				primitiveState.cullMode = wgpu::CullMode::Back;
+				if (primitiveState.topology == wgpu::PrimitiveTopology::TriangleStrip)
+				{
+					primitiveState.stripIndexFormat = wgpu::IndexFormat::Uint32;
+				}
+				descriptor.primitive = primitiveState;
+
   				r->pipelines[pass].push_back(renderer->GetDevice().CreateRenderPipeline(&descriptor));
 			}
 		});
-	}	
+	}
 
 	void Renderable::DestroyPipelines(CameraID cam)
 	{

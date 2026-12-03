@@ -98,7 +98,7 @@ namespace Scene
 #if defined(_EDITOR)
 		RenderableID CreateBillboard(CameraID camera) override;
 		// virtual void UpdateBillboard(RenderableID renderable);
-		// BoundingBox GetBoundingBox();
+		BoundingBox GetBoundingBox() override;
 
 		//Gizmo
 		// virtual bool CanInteractWithGizmo(ImGuizmo::OPERATION operation);

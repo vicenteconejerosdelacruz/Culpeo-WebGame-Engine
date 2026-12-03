@@ -127,6 +127,43 @@ namespace Scene
 		return XMLoadFloat3(&pos);
 	}
 
+	BoundingBox SceneObject::GetBoundingBox()
+	{
+		if(!contains("controllers") || at("controllers").empty())
+			return BoundingBox(position(), { 0.1f,0.1f,0.1f });
+		
+		std::set<Controller*> controllers;
+		for(auto& [name, uuid]:at("controllers").items())
+		{
+			auto controller = GetController<Controller>(uuid);
+			if(controller)
+				controllers.insert(controller);
+		}			
+
+		if(controllers.empty())
+			return BoundingBox(position(), { 0.1f,0.1f,0.1f });
+
+		return GetContainedBoundingBox(controllers);
+		/*
+		BoundingBox bb = BoundingBox();
+		bool first = true;
+		for(auto& [name, uuid]:at("controllers").items())
+		{
+			auto& controller = *GetController<Controller>(uuid);
+			if(first)
+			{
+				bb = controller.GetBoundingBox();
+				first = false;
+			}
+			else
+			{
+				bb = BoundingBox::CreateMerged(bb, controller.GetBoundingBox());
+			}
+		}
+		return bb;
+		*/
+	}
+
 // #if defined(_EDITOR)
 // 	std::map<std::string, ScriptBinding> SceneObject::GetScriptBindingOptions()
 // 	{

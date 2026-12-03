@@ -138,8 +138,7 @@ export function RightPanel({
     };
 
     const handleAttributeChange = (obj, att, value) => {
-        const uuid = String(getObjectKey(obj));
-        EngineBridge.notifyObjectAttributeUpdate(uuid,att.name,value);
+        EngineBridge.notifyObjectAttributeUpdate(obj.uuid, att, value);
     };
 
     const handleDeleteController = (uuid) => {

@@ -255,7 +255,7 @@ namespace Scene {
 		// //Billboard
 		RenderableID CreateBillboard(CameraID camera) override;
 		// virtual void UpdateBillboard(RenderableID renderable);
-		// BoundingBox GetBoundingBox();
+		BoundingBox GetBoundingBox() override;
 		// //Gizmo
 		// virtual bool CanInteractWithGizmo(ImGuizmo::OPERATION operation);
 		void WriteJson(nlohmann::json& j) override;

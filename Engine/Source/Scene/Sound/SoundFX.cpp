@@ -376,7 +376,7 @@ void SoundFX::BindToScene()
 
 		RenderableID bb = Editor::CreateBillboardFromMaterials(unit, camera, sceneObject->at("name"), "SoundEffect", "SoundEffectPicking");
 		bb->sceneObject->position(sceneObject->position());
-		// bb->OnPick = [&] {Editor::SelectSoundEffect(SUuuid()); };
+		bb->OnPick = [&] { Editor::SelectSceneObject(sceneObject); };
 		return bb;
 	}
 
@@ -395,12 +395,10 @@ void SoundFX::BindToScene()
 	}
 	*/
 
-	/*
 	BoundingBox SoundFX::GetBoundingBox()
 	{
 		return BoundingBox(position(), { 0.1f,0.1f,0.1f });
 	}
-	*/
 
 	/*
 	bool SoundFX::CanInteractWithGizmo(ImGuizmo::OPERATION operation)

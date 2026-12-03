@@ -10,7 +10,7 @@
 
 #define _EDITOR_BOUNDINGBOX
 #define _EDITOR_PICKINGPASS
-// #define _EDITOR_BILLBOARD
+#define _EDITOR_BILLBOARD
 
 #if defined(_EDITOR_PICKINGPASS)
 // #define _EDITOR_PICKINGPASS_EVERY_FRAME
@@ -62,10 +62,9 @@ namespace Editor {
 
 	//Editor LifeCycle
 	// void CreateSceneUnitGizmos(SceneUnitId id);
-	// void CreateSceneUnitSelection(SceneUnitId id);
+	
 	void CreateSceneUnitGameController(SceneUnitId id);
 	// void CreateSceneUnitPhysicsController(SceneUnitId id);
-	// void CreateSceneUnitBoundingBox(SceneUnitId id);
 
 	//Editor Camera
 	void CreateSceneUnitEditorIndependentCamera(SceneUnitId id);
@@ -166,10 +165,7 @@ namespace Editor {
 	// void InsertSceneObjectToSelection(SceneUnitId unit, JUUID uuid);
 	// void EraseSceneObjectFromSelection(SceneUnitId unit, JUUID uuid);
 	// void ClearSceneObjectsSelection(SceneUnitId unit);
-	
-	// //BoundingBox
-	// void UpdateBoundingBox(SceneUnitId unit);
-	
+		
 	// //Mouse Processing
 	void CreateMouseProcessingCallbacks();
 	EM_BOOL OnMouseMove(int eventType, const EmscriptenMouseEvent* e, void* userData);
@@ -192,7 +188,20 @@ namespace Editor {
 	void RenderPickingPass(SceneUnitId id, CameraID camera, wgpu::CommandEncoder& encoder);
 	void PickFromScene(SceneUnitId id);
 	void PickSceneObject(SceneUnitId id, unsigned int pickedObjectId);
+
+	//SceneObject Selection
+	void CreateSceneUnitSelection(SceneUnitId id);
 	void SelectSceneObject(SceneUnitId unit, RenderableID r);
+	void SelectSceneObject(SceneObjectID sceneObject);
+	//void ToggleSceneObjectFromSelection(SceneObjectID sceneObject);
+	// void SetSceneObjectSelection(SceneUnitId unit, JUUID uuid, bool selected);
+	// void InsertSceneObjectToSelection(SceneUnitId unit, JUUID uuid);
+	// void EraseSceneObjectFromSelection(SceneUnitId unit, JUUID uuid);
+	// void ClearSceneObjectsSelection(SceneUnitId unit);
+
+	//BoundingBox
+	void CreateSceneUnitBoundingBox(SceneUnitId id);
+	void UpdateBoundingBox(SceneUnitId id);
 
 	// //JObjects Creation
 	// void StartSceneObjectCreation(SceneObjectType type);

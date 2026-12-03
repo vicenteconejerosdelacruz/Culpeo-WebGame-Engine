@@ -74,6 +74,7 @@ namespace Scene
 	using namespace Game;
 	using namespace DeviceUtils;
 	using namespace Templates;
+	using namespace wgpu;
 	struct Renderable : Controller
 	{
 		inline static const std::string fallbackMaterialName = "BaseLighting";
@@ -158,7 +159,7 @@ namespace Scene
 #endif
 		void CreateBoundingBox();
 		bool HasBoundingBoxComputed();
-		BoundingBox GetBoundingBox();
+		BoundingBox GetBoundingBox() override;
 
 		// void WriteMaterialVariablesToConstantsBufferSpace(MaterialInstanceID material, ConstantsBufferID cbvData, unsigned int cbvFrameIndex);
 		// void WriteConstantsBuffer(std::string constantName, void* data, unsigned int backbufferIndex, unsigned int slot = 0U, size_t offset = 0ULL);

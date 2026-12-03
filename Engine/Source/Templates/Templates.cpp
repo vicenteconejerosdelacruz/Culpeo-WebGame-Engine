@@ -18,6 +18,14 @@ namespace Templates {
   path: Billboard.wgsl
   type: PIXEL_SHADER
   uuid: abeeba0f-8f50-4780-92c2-02226cecb5dd
+- name: BillboardPicking_vs
+  path: BillboardPicking.wgsl
+  type: VERTEX_SHADER
+  uuid: 744b10ef-4f0c-46d5-bd20-e94f7b66b8f9
+- name: BillboardPicking_ps
+  path: BillboardPicking.wgsl
+  type: PIXEL_SHADER
+  uuid: 2dbc1cfd-8bcb-484a-bfc2-ec8be5150e55
 - name: IBLBRDFLUT_cs
   path: CSBRDFLUT.hlsl
   systemCreated: true
@@ -49,7 +57,7 @@ namespace Templates {
   type: COMPUTE_SHADER
   uuid: c23ab559-be11-45ad-b598-1e48e5280914
 - name: BoundingBox_vs
-  path: BoundingBox.hlsl
+  path: BoundingBox.wgsl
   systemCreated: true
   type: VERTEX_SHADER
   uuid: ae7a35a5-f012-4eb6-bbe1-1f52e6203ccb
@@ -58,7 +66,7 @@ namespace Templates {
     - value: [1.0, 0.0, 0.0]
       variable: baseColor
       variableType: RGB
-  path: BoundingBox.hlsl
+  path: BoundingBox.wgsl
   systemCreated: true
   type: PIXEL_SHADER
   uuid: 1bf837a7-1282-4fae-a1ba-9e74e6a99b37
@@ -985,7 +993,7 @@ namespace Templates {
   uuid: 241cbc97-c047-4334-9393-ae5d33268220
 
 - depthStencilFormat: D32_FLOAT
-  fitWindow: false
+  fitWindow: true
   materialOverride: Picking
   name: PickingPass
   renderCallbackOverride: None

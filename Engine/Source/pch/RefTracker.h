@@ -62,4 +62,12 @@ struct RefTracker
 		instances.clear();
 		instancesRefCount.clear();
 	}
+
+	void ForEach(std::function<void(K)> callback)
+	{
+		for (auto& [key, _] : instances)
+		{
+			callback(key);
+		}
+	}
 };

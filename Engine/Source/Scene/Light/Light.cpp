@@ -376,7 +376,7 @@ namespace Scene
 
 		RenderableID bb = Editor::CreateBillboardFromMaterials(unit, camera, sceneObject->at("name"), "LightBulb", "LightBulbPicking");
 		bb->sceneObject->position(sceneObject->position());
-		// bb->OnPick = [&] {Editor::SelectLight(SUuuid()); };
+		bb->OnPick = [&] { Editor::SelectSceneObject(sceneObject); };
 		return bb;
 	}
 	/*
@@ -393,12 +393,13 @@ namespace Scene
 		renderable->WriteConstantsBuffer("baseColor", &baseColor, scene->Frame());
 		renderable->WriteConstantsBuffer(scene->Frame());
 	}
-
+*/
 	BoundingBox Light::GetBoundingBox()
 	{
 		return BoundingBox(position(), { 0.1f,0.1f,0.1f });
 	}
 
+/*
 	bool Light::CanInteractWithGizmo(ImGuizmo::OPERATION operation)
 	{
 		return lightType() != LT_Ambient;

@@ -94,7 +94,7 @@ export function handleBackspaceFallback(e, currentText, commitDraft, transformNe
     });
 }
 
-function SoNameEditor({ value, onCommit }) {
+function SoNameEditor({ object, attName, value, onCommit }) {
     const normalizedValue = value ?? "";
     const [draft, setDraft] = useState(normalizedValue);
     const isFocusedRef = useRef(false);
@@ -115,7 +115,7 @@ function SoNameEditor({ value, onCommit }) {
         if (candidateValue === "") return;
         if (candidateValue !== lastCommittedRef.current) {
             lastCommittedRef.current = candidateValue;
-            onCommit?.(candidateValue);
+            onCommit?.(object, attName, candidateValue);
         }
     };
 
@@ -212,7 +212,7 @@ function formatAxisString(num) {
     return Number.isFinite(num) ? String(Number(num.toFixed(4))) : "0";
 }
 
-function Float3Editor({ value, onCommit }) {
+function Float3Editor({ object, attName, value, onCommit }) {
     const isObjectFormat = Boolean(value && typeof value === "object" && !Array.isArray(value));
     const baseVec = normalizeFloat3(value);
 
@@ -262,7 +262,7 @@ function Float3Editor({ value, onCommit }) {
             const nextVec = [...lastCommittedVecRef.current];
             nextVec[index] = parsed;
             lastCommittedVecRef.current = nextVec;
-            onCommit?.(buildPayload(nextVec));
+            onCommit?.(object, attName, buildPayload(nextVec));
         }
     };
 
@@ -298,7 +298,7 @@ function Float3Editor({ value, onCommit }) {
             const nextVec = [...lastCommittedVecRef.current];
             nextVec[index] = finalNum;
             lastCommittedVecRef.current = nextVec;
-            onCommit?.(buildPayload(nextVec));
+            onCommit?.(object, attName, buildPayload(nextVec));
         }
     };
 
@@ -336,7 +336,7 @@ function Float3Editor({ value, onCommit }) {
                 const nextVec = [...lastCommittedVecRef.current];
                 nextVec[index] = resetNum;
                 lastCommittedVecRef.current = nextVec;
-                onCommit?.(buildPayload(nextVec));
+                onCommit?.(object, attName, buildPayload(nextVec));
             }
 
             focusedAxisRef.current = null;
@@ -396,7 +396,7 @@ function formatAngleString(num) {
     return Number.isFinite(num) ? String(Number(num.toFixed(3))) : "0";
 }
 
-function Float3AngleEditor({ value, onCommit }) {
+function Float3AngleEditor({ object, attName, value, onCommit }) {
     const isObjectFormat = Boolean(value && typeof value === "object" && !Array.isArray(value));
     const baseAngles = normalizeFloat3Angle(value);
     const valX = baseAngles[0];
@@ -450,7 +450,7 @@ function Float3AngleEditor({ value, onCommit }) {
             const nextAngles = [...lastCommittedAnglesRef.current];
             nextAngles[index] = parsed;
             lastCommittedAnglesRef.current = nextAngles;
-            onCommit?.(buildPayload(nextAngles));
+            onCommit?.(object, attName, buildPayload(nextAngles));
         }
     };
 
@@ -485,7 +485,7 @@ function Float3AngleEditor({ value, onCommit }) {
             const nextAngles = [...lastCommittedAnglesRef.current];
             nextAngles[index] = finalNum;
             lastCommittedAnglesRef.current = nextAngles;
-            onCommit?.(buildPayload(nextAngles));
+            onCommit?.(object, attName, buildPayload(nextAngles));
         }
     };
 
@@ -523,7 +523,7 @@ function Float3AngleEditor({ value, onCommit }) {
                 const nextAngles = [...lastCommittedAnglesRef.current];
                 nextAngles[index] = resetNum;
                 lastCommittedAnglesRef.current = nextAngles;
-                onCommit?.(buildPayload(nextAngles));
+                onCommit?.(object, attName, buildPayload(nextAngles));
             }
 
             focusedAxisRef.current = null;
@@ -561,12 +561,12 @@ function Float3AngleEditor({ value, onCommit }) {
     );
 }
 
-function ControllerEntry({ objectUUID, controllerName, controllerObj, path, editorData, onCommit, onDeleteController }) {
+function ControllerEntry({ controllerName, controllerObj, path, editorData, onCommit, onDeleteController }) {
     const [isOpen, setIsOpen] = useState(true);
     const entryPath = [...path, controllerName];
 
     const handleNestedCommit = (_targetObj, _att, newValue, nestedPath) => {
-        onCommit?.(newValue, nestedPath);
+        onCommit?.(_targetObj, _att, newValue, nestedPath);
     };
 
     if (!controllerObj || typeof controllerObj !== "object") {
@@ -623,7 +623,7 @@ function ControllerEntry({ objectUUID, controllerName, controllerObj, path, edit
     );
 }
 
-function ControllerMapEditor({ objectUUID, value, path = [], editorData, onCommit, onDeleteController }) {
+function ControllerMapEditor({ value, path = [], editorData, onCommit, onDeleteController }) {
     const mapObj = value && typeof value === "object" && !Array.isArray(value) ? value : {};
     const entries = Object.entries(mapObj);
 
@@ -636,7 +636,6 @@ function ControllerMapEditor({ objectUUID, value, path = [], editorData, onCommi
             {entries.map(([controllerName, controllerObj]) => (
                 <ControllerEntry
                     key={`${path.join(".")}.${controllerName}`}
-                    objectUUID={objectUUID}
                     controllerName={controllerName}
                     controllerObj={controllerObj}
                     path={path}
@@ -1269,21 +1268,22 @@ function LightTypeEditor({ value, onCommit }) {
 export const attributesMap = new Map([
     [
         "jedv_t_so_name",
-        ({ value, onCommit }) => <SoNameEditor value={value} onCommit={onCommit} />,
+        ({ object, attName, value, onCommit }) => <SoNameEditor object={object} attName={attName} value={value} onCommit={onCommit} />,
     ],
     [
         "jedv_t_float3",
-        ({ value, onCommit }) => <Float3Editor value={value} onCommit={onCommit} />,
+        ({ object, attName, value, onCommit }) => <Float3Editor object={object} attName={attName} value={value} onCommit={onCommit} />,
     ],
     [
         "jedv_t_float3_angle",
-        ({ value, onCommit }) => <Float3AngleEditor value={value} onCommit={onCommit} />,
+        ({ object, attName, value, onCommit }) => <Float3AngleEditor object={object} attName={attName} value={value} onCommit={onCommit} />,
     ],
     [
         "jedv_t_controller_map",
-       ({ objectUUID, value, path, editorData, onCommit, onDeleteController }) => (
+       ({ object, attName, value, path, editorData, onCommit, onDeleteController }) => (
             <ControllerMapEditor
-                objectUUID={objectUUID}
+                object={object}
+                attName={attName}
                 value={value}
                 path={path}
                 editorData={editorData}

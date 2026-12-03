@@ -154,6 +154,7 @@ namespace Game
 		void updateRotationQ();
 		XMFLOAT3 scale();
 		XMVECTOR scaleV();
+		virtual BoundingBox GetBoundingBox() { return BoundingBox(); };
 
 		virtual void SetInitialConditions() {};
 #if defined(_EDITOR)

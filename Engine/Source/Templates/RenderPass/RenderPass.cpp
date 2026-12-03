@@ -1,6 +1,5 @@
-// #include "pch.h"
 #include "RenderPass.h"
-// #include <Renderer.h>
+#include <Renderer.h>
 // #include <DeviceUtils/DescriptorHeap/DescriptorHeap.h>
 #include <DeviceUtils/RenderPass/SwapChainPass.h>
 #include <DeviceUtils/RenderPass/RenderToTexturePass.h>
@@ -10,7 +9,8 @@
 // #include <Builder/ReleaseBuilder.h>
 #endif
 
-// extern std::unique_ptr<JRenderer> renderer;
+extern std::unique_ptr<JRenderer> renderer;
+extern RECT hWndRect;
 
 using namespace wgpu;
 namespace Templates
@@ -195,16 +195,16 @@ namespace Templates
 		this->renderPassTemplate = renderPassTemplate;
 		this->renderPassInstance = renderPassInstance;
 		this->renderPassIndex = renderPassIndex;
-	// 	if (renderPassTemplate->fitWindow() && renderPassTemplate->type() == RenderPassType_RenderToTexturePass)
-	// 	{
-	// 		this->width = renderer->scissorRect.right;
-	// 		this->height = renderer->scissorRect.bottom;
-	// 	}
-	// 	else
-	// 	{
+		if (renderPassTemplate->fitWindow() && renderPassTemplate->type() == RenderPassType_RenderToTexturePass)
+		{
+			this->width = hWndRect.right - hWndRect.left;
+			this->height = hWndRect.bottom - hWndRect.top;
+		}
+		else
+		{
 			this->width = width;
 			this->height = height;
-	// 	}
+		}
 
 		renderPassTemplatesInstances[renderPassTemplate].insert(renderPassInstance);
 
@@ -388,7 +388,10 @@ namespace Templates
 		break;
 		case RenderPassType_RenderToTexturePass:
 		{
-			renderToTexturePass->Resize(width, height);
+			if(renderPassTemplate->fitWindow())
+			{
+				renderToTexturePass->Resize(width, height);
+			}
 		}
 		break;
 		}
@@ -450,5 +453,19 @@ namespace Templates
 	void RenderPassInstance::MarkForDelete()
 	{
 		renderPassesInstancesToDelete.insert(renderPassInstance);
+	}
+
+	namespace RenderPass
+	{
+		void Resize(unsigned int width, unsigned int height)
+		{
+			refTracker.ForEach([width, height](RenderPassInstanceID rpi)
+				{
+					if(rpi()==renderer->swapChainPass()) return;
+
+					rpi->Resize(width, height);
+				}
+			);
+		}
 	}
 };
