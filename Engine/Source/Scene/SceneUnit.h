@@ -63,7 +63,7 @@ namespace Scene
 		
 		// 		//Render
 		void Render();
-		void PushToPreRender(std::function<void()> cb);
+		void PushToPreRender(std::function<void()> cb, std::string name="");
 		void PreRender();
 // 		void PostRender();
 
@@ -96,7 +96,7 @@ namespace Scene
 		std::string unitName;
 		bool markedForDelete;
 		unsigned int frame;
-		std::vector<std::function<void()>> preRenderCallbacks;
+		std::vector<std::tuple<std::function<void()>, std::string>> preRenderCallbacks;
 // 		bool beingCreated;
 // 		bool beingDestroyed;
 // 		unsigned int deleteFrames = JRenderer::numFrames;

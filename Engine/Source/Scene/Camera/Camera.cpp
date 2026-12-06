@@ -291,6 +291,45 @@ namespace Scene
 		return std::make_tuple(static_cast<unsigned int>(screenX), static_cast<unsigned int>(screenY), clipSpacePos.vector4_f32[3] < 0);
 	}
 
+	std::pair<XMVECTOR, XMVECTOR> Camera::UnprojectRay(float screenX, float screenY)
+	{
+		using namespace DirectX;
+
+		const XMMATRIX viewM = view();
+		const XMMATRIX projM = projection();
+		const XMMATRIX viewProjection = XMMatrixMultiply(viewM, projM);
+
+		XMVECTOR det{};
+		const XMMATRIX invViewProjection = XMMatrixInverse(&det, viewProjection);
+
+		const float projWidth = projectionWidth();
+		const float projHeight = projectionHeight();
+
+		// Inversa exacta de:
+		// screenX = (ndc.x + 1.0f) * 0.5f * projWidth
+		// screenY = (1.0f - ndc.y) * 0.5f * projHeight
+		const float ndcX = (screenX / projWidth) * 2.0f - 1.0f;
+		const float ndcY = 1.0f - (screenY / projHeight) * 2.0f;
+
+		// En WebGPU el rango de profundidad en clip/NDC es [0.0, 1.0]
+		const XMVECTOR nearNdc = XMVectorSet(ndcX, ndcY, 0.0f, 1.0f);
+		const XMVECTOR farNdc  = XMVectorSet(ndcX, ndcY, 1.0f, 1.0f);
+
+		XMVECTOR nearWorldH = XMVector4Transform(nearNdc, invViewProjection);
+		XMVECTOR farWorldH  = XMVector4Transform(farNdc, invViewProjection);
+
+		const float nearW = XMVectorGetW(nearWorldH);
+		const float farW  = XMVectorGetW(farWorldH);
+
+		const XMVECTOR nearWorld = XMVectorScale(nearWorldH, 1.0f / nearW);
+		const XMVECTOR farWorld  = XMVectorScale(farWorldH, 1.0f / farW);
+
+		const XMVECTOR rayOrigin = nearWorld;
+		const XMVECTOR rayDir    = XMVector3Normalize(XMVectorSubtract(farWorld, nearWorld));
+
+		return { rayOrigin, rayDir };
+	}
+
 	float Camera::projectionWidth()
 	{
 		switch (projectionType())
@@ -506,21 +545,6 @@ namespace Scene
 	void Camera::Bind(JUUID uuid)
 	{
 		GetController(uuid)->BindToCamera(this->uuid());
-		/*
-		switch (GetSceneObjectType(unit, uuid))
-		{
-		case SO_Renderables:
-		{
-			BindRenderable(MAKESUUUID(unit, uuid));
-		}
-		break;
-		case SO_Lights:
-		{
-			BindLight(MAKESUUUID(unit, uuid));
-		}
-		break;
-		}
-		*/
 	}
 
 	void Camera::BindRenderable(RenderableID renderable)

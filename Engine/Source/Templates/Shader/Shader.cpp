@@ -241,7 +241,6 @@ namespace Templates {
 	void ShaderInstance::CreateShaderModule(SceneUnitId id)
 	{
 		GetSceneUnit(id)->PushToPreRender([&] {
-
 			WGPUShaderSourceWGSL wgslDesc{};
 			wgslDesc.chain.sType = static_cast<WGPUSType>(WGPUSType_ShaderSourceWGSL);
 			wgslDesc.chain.next = nullptr;

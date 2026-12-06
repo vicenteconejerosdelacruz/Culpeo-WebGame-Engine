@@ -61,7 +61,6 @@ namespace Editor {
 	static const float cameraEditorDistance = -10.0f;
 
 	//Editor LifeCycle
-	// void CreateSceneUnitGizmos(SceneUnitId id);
 	
 	void CreateSceneUnitGameController(SceneUnitId id);
 	// void CreateSceneUnitPhysicsController(SceneUnitId id);
@@ -147,24 +146,10 @@ namespace Editor {
 	// //Model3D Animation Sequencer
 	// void OpenAnimationSequencer(JUUID uuid);
 	
-	// //Gizmos
+	//Gizmos
+	void CreateSceneUnitGizmos(SceneUnitId id);
+	void RenderGizmos(SceneUnitId id, CameraID camera, wgpu::CommandEncoder encoder);
 	// void ResetGizmoVariableWorkers(SceneUnitId unit);
-	// bool InteractWithGizmos(SceneUnitId unit, std::set<SceneObject*>& objects2Gizmo);
-	// void DrawPickedObjectsGizmo(SceneUnitId unit, CameraID camera);
-	// void BeginGizmoInteraction(CameraID camera, std::function<void(DirectX::XMFLOAT4X4, DirectX::XMFLOAT4X4)> interaction = [](DirectX::XMFLOAT4X4, DirectX::XMFLOAT4X4) {});
-	
-	// //SceneObject Selection
-	// void SelectRenderable(RenderableID renderable);
-	// void SelectLight(LightID light);
-	// void SelectCamera(CameraID camera);
-	// void SelectSoundEffect(SoundFXID soundfx);
-	// void SelectTrigger(TriggerID trigger);
-	// void SelectBoundary(BoundaryID boundary);
-	// void ToggleSceneObjectFromSelection(SceneUnitId unit, JUUID uuid);
-	// void SetSceneObjectSelection(SceneUnitId unit, JUUID uuid, bool selected);
-	// void InsertSceneObjectToSelection(SceneUnitId unit, JUUID uuid);
-	// void EraseSceneObjectFromSelection(SceneUnitId unit, JUUID uuid);
-	// void ClearSceneObjectsSelection(SceneUnitId unit);
 		
 	// //Mouse Processing
 	void CreateMouseProcessingCallbacks();
@@ -172,6 +157,8 @@ namespace Editor {
 	EM_BOOL OnMouseDown(int eventType, const EmscriptenMouseEvent* e, void* userData);
 	EM_BOOL OnMouseUp(int eventType, const EmscriptenMouseEvent* e, void* userData);
 	EM_BOOL OnWheel(int eventType, const EmscriptenWheelEvent* e, void* userData);
+	EM_BOOL OnKeyDown(int eventType, const EmscriptenKeyboardEvent* e, void* userData);
+	EM_BOOL OnKeyUp(int eventType, const EmscriptenKeyboardEvent* e, void* userData);
 	void HandleEditorMouseMovements(SceneUnitId id);
 	// void MouseButtonCallback(GLFWwindow* window, int button, int action, int mods);
 	// void CursorPosCallback(GLFWwindow* window, double xpos, double ypos);

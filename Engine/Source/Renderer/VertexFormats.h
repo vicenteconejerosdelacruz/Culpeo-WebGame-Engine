@@ -21,6 +21,7 @@ enum VertexClass {
 	POS_TEXCOORD0,
 	POS_TEXCOORD0_SKINNING,
 	POS_NORMAL,
+	POS_NORMAL_COLOR4,
 	POS_NORMAL_TEXCOORD0,
 	POS_NORMAL_TANGENT_TEXCOORD0,
 	POS_NORMAL_TANGENT_TEXCOORD0_SKINNING,
@@ -36,6 +37,7 @@ static std::map<VertexClass, std::string> VertexClassToString =
 	{ POS_TEXCOORD0, "VertexPosTexCoord" },
 	{ POS_TEXCOORD0_SKINNING, "VertexPosTexCoordSkinning" },
 	{ POS_NORMAL, "VertexPosNormal" },
+	{ POS_NORMAL_COLOR4, "VertexPosNormalColor4" },
 	{ POS_NORMAL_TEXCOORD0, "VertexPosNormalTexCoord" },
 	{ POS_NORMAL_TANGENT_TEXCOORD0, "VertexPosNormalTangentTexCoord" },
 	{ POS_NORMAL_TANGENT_TEXCOORD0_SKINNING, "VertexPosNormalTangentTexCoordSkinning" },
@@ -70,6 +72,11 @@ template<> struct Vertex<VertexClass::POS_TEXCOORD0_SKINNING> {
 template<> struct Vertex<VertexClass::POS_NORMAL> {
 	XMFLOAT3 Position;
 	XMFLOAT3 Normal;
+};
+template<> struct Vertex<VertexClass::POS_NORMAL_COLOR4> {
+	XMFLOAT3 Position;
+	XMFLOAT3 Normal;
+	XMFLOAT4 Color;
 };
 template<> struct Vertex<VertexClass::POS_NORMAL_TEXCOORD0> {
 	XMFLOAT3 Position;
@@ -114,6 +121,7 @@ typedef Vertex<VertexClass::POS_COLOR> VertexPosColor;
 typedef Vertex<VertexClass::POS_TEXCOORD0> VertexPosTexCoord;
 typedef Vertex<VertexClass::POS_TEXCOORD0_SKINNING> VertexPosTexCoordSkinning;
 typedef Vertex<VertexClass::POS_NORMAL> VertexPosNormal;
+typedef Vertex<VertexClass::POS_NORMAL_COLOR4> VertexPosNormalColor4;
 typedef Vertex<VertexClass::POS_NORMAL_TEXCOORD0> VertexPosNormalTexCoord;
 typedef Vertex<VertexClass::POS_NORMAL_TANGENT_TEXCOORD0> VertexPosNormalTangentTexCoord;
 typedef Vertex<VertexClass::POS_NORMAL_TANGENT_TEXCOORD0_SKINNING> VertexPosNormalTangentTexCoordSkinning;
@@ -127,6 +135,7 @@ inline static const std::map<VertexClass, size_t> VertexStrides {
 	{ VertexClass::POS_TEXCOORD0, sizeof(Vertex<VertexClass::POS_TEXCOORD0>) },
 	{ VertexClass::POS_TEXCOORD0_SKINNING, sizeof(Vertex<VertexClass::POS_TEXCOORD0_SKINNING>) },
 	{ VertexClass::POS_NORMAL, sizeof(Vertex<VertexClass::POS_NORMAL>) },
+	{ VertexClass::POS_NORMAL_COLOR4, sizeof(Vertex<VertexClass::POS_NORMAL_COLOR4>) },
 	{ VertexClass::POS_NORMAL_TEXCOORD0, sizeof(Vertex<VertexClass::POS_NORMAL_TEXCOORD0>) },
 	{ VertexClass::POS_NORMAL_TANGENT_TEXCOORD0, sizeof(Vertex<VertexClass::POS_NORMAL_TANGENT_TEXCOORD0>) },
 	{ VertexClass::POS_NORMAL_TANGENT_TEXCOORD0_SKINNING, sizeof(Vertex<VertexClass::POS_NORMAL_TANGENT_TEXCOORD0_SKINNING>) },
@@ -134,180 +143,10 @@ inline static const std::map<VertexClass, size_t> VertexStrides {
 	{ VertexClass::POS_NORMAL_TANGENT_BITANGENT_TEXCOORD0_SKINNING, sizeof(Vertex<VertexClass::POS_NORMAL_TANGENT_BITANGENT_TEXCOORD0_SKINNING>) },
 };
 
-//define the D3D12 input layout of each vertex type
-//template<typename T> struct VertexInputLayout;
-// template<> struct VertexInputLayout<VertexPos> {
-// 	static constexpr D3D12_INPUT_ELEMENT_DESC inputLayout[] = {
-// 			{ "POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, offsetof(VertexPos,Position), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
-// 	};
-// };
-// template<> struct VertexInputLayout<VertexPos> {
-// 	static constexpr D3D12_INPUT_ELEMENT_DESC inputLayout[] = {
-// 			{ "POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, offsetof(VertexPos,Position), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
-// 	};
-// };
-// template<> struct VertexInputLayout<VertexPosSkinning> {
-// 	static constexpr D3D12_INPUT_ELEMENT_DESC inputLayout[] = {
-// 			{ "POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, offsetof(VertexPosSkinning,Position), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
-// 			{ "BLENDINDICES", 0, DXGI_FORMAT_R32G32B32A32_UINT, 0, offsetof(VertexPosSkinning,BoneIds), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
-// 			{ "BLENDWEIGHT", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, offsetof(VertexPosSkinning,BoneWeights), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
-// 	};
-// };
-// template<> struct VertexInputLayout<VertexPosColor> {
-// 	static constexpr D3D12_INPUT_ELEMENT_DESC inputLayout[] = {
-// 			{ "POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, offsetof(VertexPosColor,Position), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
-// 			{ "COLOR", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, offsetof(VertexPosColor,Color), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
-// 	};
-// };
-// template<> struct VertexInputLayout<VertexPosTexCoord> {
-// 	static constexpr D3D12_INPUT_ELEMENT_DESC inputLayout[] = {
-// 			{ "POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, offsetof(VertexPosTexCoord,Position), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
-// 			{ "TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, offsetof(VertexPosTexCoord,TexCoord), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 }
-// 	};
-// };
-// template<> struct VertexInputLayout<VertexPosTexCoordSkinning> {
-// 	static constexpr D3D12_INPUT_ELEMENT_DESC inputLayout[] = {
-// 			{ "POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, offsetof(VertexPosTexCoordSkinning,Position), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
-// 			{ "TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, offsetof(VertexPosTexCoordSkinning,TexCoord), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
-// 			{ "BLENDINDICES", 0, DXGI_FORMAT_R32G32B32A32_UINT, 0, offsetof(VertexPosTexCoordSkinning,BoneIds), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
-// 			{ "BLENDWEIGHT", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, offsetof(VertexPosTexCoordSkinning,BoneWeights), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
-// 	};
-// };
-// template<> struct VertexInputLayout<VertexPosNormal> {
-// 	static constexpr D3D12_INPUT_ELEMENT_DESC inputLayout[] = {
-// 			{ "POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, offsetof(VertexPosNormal,Position), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
-// 			{ "NORMAL", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, offsetof(VertexPosNormal,Normal), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0},
-// 	};
-// };
-// template<> struct VertexInputLayout<VertexPosNormalTexCoord> {
-// 	static constexpr D3D12_INPUT_ELEMENT_DESC inputLayout[] = {
-// 			{ "POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, offsetof(VertexPosNormalTexCoord,Position), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
-// 			{ "NORMAL", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, offsetof(VertexPosNormalTexCoord,Normal), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0},
-// 			{ "TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, offsetof(VertexPosNormalTexCoord,TexCoord), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 }
-// 	};
-// };
-// template<> struct VertexInputLayout<VertexPosNormalTangentTexCoord> {
-// 	static constexpr D3D12_INPUT_ELEMENT_DESC inputLayout[] = {
-// 			{ "POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, offsetof(VertexPosNormalTangentTexCoord,Position), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
-// 			{ "NORMAL", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, offsetof(VertexPosNormalTangentTexCoord,Normal), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0},
-// 			{ "TANGENT", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, offsetof(VertexPosNormalTangentTexCoord,Tangent), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
-// 			{ "TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, offsetof(VertexPosNormalTangentTexCoord,TexCoord), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 }
-// 	};
-// };
-// template<> struct VertexInputLayout<VertexPosNormalTangentTexCoordSkinning> {
-// 	static constexpr D3D12_INPUT_ELEMENT_DESC inputLayout[] = {
-// 			{ "POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, offsetof(VertexPosNormalTangentTexCoordSkinning,Position), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
-// 			{ "NORMAL", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, offsetof(VertexPosNormalTangentTexCoordSkinning,Normal), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0},
-// 			{ "TANGENT", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, offsetof(VertexPosNormalTangentTexCoordSkinning,Tangent), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
-// 			{ "TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, offsetof(VertexPosNormalTangentTexCoordSkinning,TexCoord), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
-// 			{ "BLENDINDICES", 0, DXGI_FORMAT_R32G32B32A32_UINT, 0, offsetof(VertexPosNormalTangentTexCoordSkinning,BoneIds), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
-// 			{ "BLENDWEIGHT", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, offsetof(VertexPosNormalTangentTexCoordSkinning,BoneWeights), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
-// 	};
-// };
-// template<> struct VertexInputLayout<VertexPosNormalTangentBiTangentTexCoord> {
-// 	static constexpr D3D12_INPUT_ELEMENT_DESC inputLayout[] = {
-// 			{ "POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, offsetof(VertexPosNormalTangentBiTangentTexCoord,Position), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
-// 			{ "NORMAL", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, offsetof(VertexPosNormalTangentBiTangentTexCoord,Normal), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0},
-// 			{ "TANGENT", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, offsetof(VertexPosNormalTangentBiTangentTexCoord,Tangent), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
-// 			{ "BITANGENT", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, offsetof(VertexPosNormalTangentBiTangentTexCoord,BiTangent), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
-// 			{ "TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, offsetof(VertexPosNormalTangentBiTangentTexCoord,TexCoord), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
-// 	};
-// };
-// template<> struct VertexInputLayout<VertexPosNormalTangentBiTangentTexCoordSkinning> {
-// 	static constexpr D3D12_INPUT_ELEMENT_DESC inputLayout[] = {
-// 			{ "POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, offsetof(VertexPosNormalTangentBiTangentTexCoordSkinning,Position), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
-// 			{ "NORMAL", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, offsetof(VertexPosNormalTangentBiTangentTexCoordSkinning,Normal), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0},
-// 			{ "TANGENT", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, offsetof(VertexPosNormalTangentBiTangentTexCoordSkinning,Tangent), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
-// 			{ "BITANGENT", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, offsetof(VertexPosNormalTangentBiTangentTexCoordSkinning,BiTangent), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
-// 			{ "TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, offsetof(VertexPosNormalTangentBiTangentTexCoordSkinning,TexCoord), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
-// 			{ "BLENDINDICES", 0, DXGI_FORMAT_R32G32B32A32_UINT, 0, offsetof(VertexPosNormalTangentBiTangentTexCoordSkinning,BoneIds), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
-// 			{ "BLENDWEIGHT", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, offsetof(VertexPosNormalTangentBiTangentTexCoordSkinning,BoneWeights), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
-// 	};
-// };
-
-// static std::map<VertexClass, std::vector<D3D12_INPUT_ELEMENT_DESC>> vertexInputLayoutsMap = {
-// 	{ VertexClass::POS,
-// 			std::vector<D3D12_INPUT_ELEMENT_DESC>(
-// 				VertexInputLayout<Vertex<VertexClass::POS>>::inputLayout,
-// 				VertexInputLayout<Vertex<VertexClass::POS>>::inputLayout + _countof(
-// 				VertexInputLayout<Vertex<VertexClass::POS>>::inputLayout
-// 			))
-// 	},
-// 	{ VertexClass::POS_SKINNING,
-// 			std::vector<D3D12_INPUT_ELEMENT_DESC>(
-// 				VertexInputLayout<Vertex<VertexClass::POS_SKINNING>>::inputLayout,
-// 				VertexInputLayout<Vertex<VertexClass::POS_SKINNING>>::inputLayout + _countof(
-// 				VertexInputLayout<Vertex<VertexClass::POS_SKINNING>>::inputLayout
-// 			))
-// 	},
-// 	{ VertexClass::POS_COLOR,
-// 			std::vector<D3D12_INPUT_ELEMENT_DESC>(
-// 				VertexInputLayout<Vertex<VertexClass::POS_COLOR>>::inputLayout,
-// 				VertexInputLayout<Vertex<VertexClass::POS_COLOR>>::inputLayout + _countof(
-// 				VertexInputLayout<Vertex<VertexClass::POS_COLOR>>::inputLayout
-// 			))
-// 	},
-// 	{ VertexClass::POS_TEXCOORD0,
-// 			std::vector<D3D12_INPUT_ELEMENT_DESC>(
-// 				VertexInputLayout<Vertex<VertexClass::POS_TEXCOORD0>>::inputLayout,
-// 				VertexInputLayout<Vertex<VertexClass::POS_TEXCOORD0>>::inputLayout + _countof(
-// 				VertexInputLayout<Vertex<VertexClass::POS_TEXCOORD0>>::inputLayout
-// 			))
-// 	},
-// 	{ VertexClass::POS_TEXCOORD0_SKINNING,
-// 			std::vector<D3D12_INPUT_ELEMENT_DESC>(
-// 				VertexInputLayout<Vertex<VertexClass::POS_TEXCOORD0_SKINNING>>::inputLayout,
-// 				VertexInputLayout<Vertex<VertexClass::POS_TEXCOORD0_SKINNING>>::inputLayout + _countof(
-// 				VertexInputLayout<Vertex<VertexClass::POS_TEXCOORD0_SKINNING>>::inputLayout
-// 			))
-// 	},
-// 	{ VertexClass::POS_NORMAL,
-// 			std::vector<D3D12_INPUT_ELEMENT_DESC>(
-// 				VertexInputLayout<Vertex<VertexClass::POS_NORMAL>>::inputLayout,
-// 				VertexInputLayout<Vertex<VertexClass::POS_NORMAL>>::inputLayout + _countof(
-// 				VertexInputLayout<Vertex<VertexClass::POS_NORMAL>>::inputLayout
-// 			))
-// 	},
-// 	{ VertexClass::POS_NORMAL_TEXCOORD0,
-// 			std::vector<D3D12_INPUT_ELEMENT_DESC>(
-// 				VertexInputLayout<Vertex<VertexClass::POS_NORMAL_TEXCOORD0>>::inputLayout,
-// 				VertexInputLayout<Vertex<VertexClass::POS_NORMAL_TEXCOORD0>>::inputLayout + _countof(
-// 				VertexInputLayout<Vertex<VertexClass::POS_NORMAL_TEXCOORD0>>::inputLayout
-// 			))
-// 	},
-// 	{ VertexClass::POS_NORMAL_TANGENT_TEXCOORD0,
-// 			std::vector<D3D12_INPUT_ELEMENT_DESC>(
-// 				VertexInputLayout<Vertex<VertexClass::POS_NORMAL_TANGENT_TEXCOORD0>>::inputLayout,
-// 				VertexInputLayout<Vertex<VertexClass::POS_NORMAL_TANGENT_TEXCOORD0>>::inputLayout + _countof(
-// 				VertexInputLayout<Vertex<VertexClass::POS_NORMAL_TANGENT_TEXCOORD0>>::inputLayout
-// 			))
-// 	},
-// 	{ VertexClass::POS_NORMAL_TANGENT_TEXCOORD0_SKINNING,
-// 			std::vector<D3D12_INPUT_ELEMENT_DESC>(
-// 				VertexInputLayout<Vertex<VertexClass::POS_NORMAL_TANGENT_TEXCOORD0_SKINNING>>::inputLayout,
-// 				VertexInputLayout<Vertex<VertexClass::POS_NORMAL_TANGENT_TEXCOORD0_SKINNING>>::inputLayout + _countof(
-// 				VertexInputLayout<Vertex<VertexClass::POS_NORMAL_TANGENT_TEXCOORD0_SKINNING>>::inputLayout
-// 			))
-// 	},
-// 	{ VertexClass::POS_NORMAL_TANGENT_BITANGENT_TEXCOORD0,
-// 			std::vector<D3D12_INPUT_ELEMENT_DESC>(
-// 				VertexInputLayout<Vertex<VertexClass::POS_NORMAL_TANGENT_BITANGENT_TEXCOORD0>>::inputLayout,
-// 				VertexInputLayout<Vertex<VertexClass::POS_NORMAL_TANGENT_BITANGENT_TEXCOORD0>>::inputLayout + _countof(
-// 				VertexInputLayout<Vertex<VertexClass::POS_NORMAL_TANGENT_BITANGENT_TEXCOORD0>>::inputLayout
-// 			))
-// 	},
-// 	{ VertexClass::POS_NORMAL_TANGENT_BITANGENT_TEXCOORD0_SKINNING,
-// 			std::vector<D3D12_INPUT_ELEMENT_DESC>(
-// 				VertexInputLayout<Vertex<VertexClass::POS_NORMAL_TANGENT_BITANGENT_TEXCOORD0_SKINNING>>::inputLayout,
-// 				VertexInputLayout<Vertex<VertexClass::POS_NORMAL_TANGENT_BITANGENT_TEXCOORD0_SKINNING>>::inputLayout + _countof(
-// 				VertexInputLayout<Vertex<VertexClass::POS_NORMAL_TANGENT_BITANGENT_TEXCOORD0_SKINNING>>::inputLayout
-// 			))
-// 	},
-// };
-
 enum VertexComponent {
 	_POS,
 	_COLOR,
+	_COLOR4,
 	_TEXCOORD0,
 	_TEXCOORD1,
 	_TEXCOORD2,
@@ -322,6 +161,7 @@ enum VertexComponent {
 inline static const std::map<VertexComponent, std::string> VertexComponentDefines = {
 	{ VertexComponent::_POS,"_HAS_POS" },
 	{ VertexComponent::_COLOR,"_HAS_COLOR" },
+	{ VertexComponent::_COLOR4,"_HAS_COLOR4" },
 	{ VertexComponent::_TEXCOORD0,"_HAS_TEXCOORD0" },
 	{ VertexComponent::_TEXCOORD1,"_HAS_TEXCOORD1" },
 	{ VertexComponent::_TEXCOORD2,"_HAS_TEXCOORD2" },
@@ -436,6 +276,27 @@ inline const std::map<VertexClass, std::vector<wgpu::VertexAttribute>> WebGPUVer
 					.format = wgpu::VertexFormat::Float32x3,
 					.offset = offsetof(Vertex<VertexClass::POS_NORMAL>, Normal),
 					.shaderLocation = 1
+				}
+			}
+		)
+ 	},
+	{ VertexClass::POS_NORMAL_COLOR4,
+		std::vector<wgpu::VertexAttribute>(
+			{
+				{
+					.format = wgpu::VertexFormat::Float32x3,
+					.offset = offsetof(Vertex<VertexClass::POS_NORMAL_COLOR4>, Position),
+					.shaderLocation = 0
+				},
+				{
+					.format = wgpu::VertexFormat::Float32x3,
+					.offset = offsetof(Vertex<VertexClass::POS_NORMAL_COLOR4>, Normal),
+					.shaderLocation = 1
+				},
+				{
+					.format = wgpu::VertexFormat::Float32x4,
+					.offset = offsetof(Vertex<VertexClass::POS_NORMAL_COLOR4>, Color),
+					.shaderLocation = 2
 				}
 			}
 		)
@@ -643,6 +504,12 @@ static const std::map<VertexClass, std::vector<std::string>> VertexClassDefines 
 	{ VertexClass::POS_NORMAL, {
 			VertexComponentDefines.at(VertexComponent::_POS),
 			VertexComponentDefines.at(VertexComponent::_NORMAL),
+		}
+	},
+	{ VertexClass::POS_NORMAL_COLOR4, {
+			VertexComponentDefines.at(VertexComponent::_POS),
+			VertexComponentDefines.at(VertexComponent::_NORMAL),
+			VertexComponentDefines.at(VertexComponent::_COLOR4),
 		}
 	},
 	{ VertexClass::POS_NORMAL_TEXCOORD0, {

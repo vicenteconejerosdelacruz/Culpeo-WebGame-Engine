@@ -10,6 +10,14 @@ extern std::atomic<bool> g_EngineReady;
 namespace Templates {
 
     const std::string systemShadersYaml = R"(
+- name: Gizmo_vs
+  path: Gizmo.wgsl
+  type: VERTEX_SHADER
+  uuid: f299119c-688b-426e-8fea-74c74aae1428
+- name: Gizmo_ps
+  path: Gizmo.wgsl
+  type: PIXEL_SHADER
+  uuid: 2256fe1b-2480-4220-8054-1e7b7e4a769e
 - name: Billboard_vs
   path: Billboard.wgsl
   type: VERTEX_SHADER

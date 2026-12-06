@@ -44,7 +44,9 @@ export function ViewportCanvas() {
         <div ref={containerRef} className="viewport-container">
             <canvas
                 id="canvas"
+                tabIndex={0}
                 ref={canvasRef}
+                onMouseDown={(e) => e.currentTarget.focus({ preventScroll: true })}
                 onContextMenu={(e) => e.preventDefault()}
             />
         </div>

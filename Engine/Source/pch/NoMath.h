@@ -151,7 +151,7 @@ inline XMFLOAT3 Quaternion2Euler(XMVECTOR Q)
 	}
 	else {
 		angles.y = std::atan2(2 * y * w - 2 * x * z, sqx - sqy - sqz + sqw); // roll or heading 
-		angles.z = std::asin(2 * test / unit); // pitch or attitude
+		angles.z = std::asin(std::clamp((2.0f * test) / unit, -1.0f, 1.0f)); // pitch or attitude
 		angles.x = std::atan2(2 * x * w - 2 * y * z, -sqx + sqy - sqz + sqw); // yaw or bank
 	}
 	angles.x = XMConvertToDegrees(angles.x);
@@ -230,4 +230,9 @@ inline wgpu::Color ToWGPUColor(XMVECTORF32 &v)
 {
 	wgpu::Color c{ .r = v.f[0], .g = v.f[1], .b = v.f[2], .a = v.f[3] };
 	return c;
+}
+
+inline XMVECTOR XMVecRotate(XMVECTOR v, XMVECTOR q)
+{
+	return XMVector3Rotate(XMVectorSetW(v, 0.0f), XMQuaternionNormalize(q));
 }

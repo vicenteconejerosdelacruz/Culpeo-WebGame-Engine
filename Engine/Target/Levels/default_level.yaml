@@ -47,6 +47,58 @@
         - 10000.0
         - 10000.0
         - 10000.0
+- uuid: 99d62499-343f-4664-b281-540a3216c4da
+  name: renderables/female2
+  position:
+    - 3.0
+    - -1.0
+    - 0.0
+  scale:
+    - 0.0001
+    - -0.0001
+    - -0.0001
+  controllers:
+    renderable:
+      cameras:
+        - 06de4a6c-0393-42b1-91ab-1d2389cb2cbd
+      castShadows: true
+      model: 8826c636-9ff2-456a-a905-90a8a8ad7d9e
+      shadowed: true
+      checkBoundingBox: false
+      AABBCenter:
+        - 0.0
+        - -10000.0
+        - 0.0
+      AABBExtent:
+        - 10000.0
+        - 10000.0
+        - 10000.0
+- uuid: 3808c178-dd29-47c6-8435-30a1c525fa8f
+  name: renderables/female3
+  position:
+    - 2.0
+    - -1.0
+    - -4.0
+  scale:
+    - 0.0001
+    - -0.0001
+    - -0.0001
+  controllers:
+    renderable:
+      cameras:
+        - 06de4a6c-0393-42b1-91ab-1d2389cb2cbd
+      castShadows: true
+      model: 8826c636-9ff2-456a-a905-90a8a8ad7d9e
+      shadowed: true
+      checkBoundingBox: false
+      AABBCenter:
+        - 0.0
+        - -10000.0
+        - 0.0
+      AABBExtent:
+        - 10000.0
+        - 10000.0
+        - 10000.0
 - uuid: 06de4a6c-0393-42b1-91ab-1d2389cb2cbd
   name: cameras/default.cam.0
   position:

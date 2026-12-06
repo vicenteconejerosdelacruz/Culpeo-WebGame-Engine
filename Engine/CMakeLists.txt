@@ -64,6 +64,8 @@ add_executable(CulpeoEngine
     "Source/Editor/Editor.cpp"
     "Source/Editor/EditorMouseCamera.h"
     "Source/Editor/EditorMouseCamera.cpp"
+    "Source/Editor/GizmoInteraction.h"
+    "Source/Editor/GizmoInteraction.cpp"
     "Source/Editor/MousePicking.h"
     "Source/Editor/MousePicking.cpp"
     "Source/Game/Game.h"
@@ -188,6 +190,7 @@ add_executable(CulpeoEngine
     "Source/Utils/CustomIOSystem.cpp"
     "Source/Utils/CustomIOStream.h"
     "Source/Utils/CustomIOStream.cpp"
+    ${CMAKE_SOURCE_DIR}/SDKs/tinygizmo/tiny-gizmo.cpp
 )
 
 # 2. Configura la ruta de salida usando directamente el nombre de la configuración
@@ -219,6 +222,7 @@ target_include_directories(CulpeoEngine PRIVATE
     ${CMAKE_SOURCE_DIR}/SDKs/miniaudio/include
     ${SDK_BUILD_DIR_STANDARD}/SDKs/assimp/include
     ${CMAKE_SOURCE_DIR}/SDKs/DirectXMath/Inc
+    ${CMAKE_SOURCE_DIR}/SDKs/tinygizmo
 )
 
 # 4. Configurar Precompiled Header (PCH) global para el motor

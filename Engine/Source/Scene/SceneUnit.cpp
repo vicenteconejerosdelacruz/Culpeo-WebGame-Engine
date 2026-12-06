@@ -19,6 +19,8 @@ namespace Editor
 }
 #endif
 
+static std::mutex preRenderMutex;
+
 namespace Scene
 {
 	// extern void RenderSceneCameras(SceneUnitId id);
@@ -221,22 +223,24 @@ namespace Scene
 		if (processRendering)
 		{
 			#if defined(_EDITOR)
-				if (!IsPlaying(id))
-					HandleEditorMouseMovements(id);
+			CameraID camera(editorCameraUUID.at(id));
+			if (!IsPlaying(id))
+				HandleEditorMouseMovements(id);
 			#endif
 			WriteUniformBuffers(id);
 
 			#if defined(_EDITOR)
 			if (GetCountFromSwapChainCameras(id) > 0 && editorCameraUUID.contains(id))
 			{
-				using namespace Editor;
-				CameraID camera(editorCameraUUID.at(id));
 				RenderPickingPass(id, camera, encoder);
 			}
 			#endif
 
 			RenderSceneShadowMaps(id, encoder);
 			RenderSceneCameras(id, encoder);
+			#if defined(_EDITOR)
+			RenderGizmos(id, camera, encoder);
+			#endif
 		}
 
 		wgpu::CommandBuffer commands = encoder.Finish();
@@ -247,18 +251,27 @@ namespace Scene
 		#endif
 	}
 
-	void SceneUnit::PushToPreRender(std::function<void()> cb)
+	void SceneUnit::PushToPreRender(std::function<void()> cb, std::string name)
 	{
-		preRenderCallbacks.push_back(cb);
+		std::lock_guard<std::mutex> lock(preRenderMutex);
+		preRenderCallbacks.push_back(std::make_tuple(cb,name));
 	}
 
 	void SceneUnit::PreRender()
 	{
-		for(auto& cb:preRenderCallbacks)
+		std::lock_guard<std::mutex> lock(preRenderMutex);
+
+		if(preRenderCallbacks.empty())
+			return;
+
+		for(auto& [cb,name]:preRenderCallbacks)
 		{
+			// if(!name.empty())
+			// 	std::cout << "executing preRenderCallback(" << name << ")" << std::endl;
 			cb();
 		}
 		preRenderCallbacks.clear();
+		preRenderCallbacks.shrink_to_fit();
 	}
 
 // 	void SceneUnit::PostRender()

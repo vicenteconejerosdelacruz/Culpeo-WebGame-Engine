@@ -131,6 +131,7 @@ namespace Scene {
 		XMMATRIX projection();
 		void CopyProjection(CameraID cam);
 		std::tuple<unsigned int, unsigned int, bool> Project(XMVECTOR world_pos);
+		std::pair<XMVECTOR, XMVECTOR> UnprojectRay(float screenX, float screenY);
 
 		float projectionWidth();
 		float projectionRight();

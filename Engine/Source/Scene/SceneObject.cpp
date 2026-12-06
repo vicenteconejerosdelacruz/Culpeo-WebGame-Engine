@@ -67,6 +67,13 @@ namespace Scene
 		updateRotationQ();
 	}
 
+	void SceneObject::rotation(XMVECTOR r)
+	{
+		XMFLOAT3 mr{};
+        XMStoreFloat3(&mr, r);
+		rotation(mr);
+	}
+
 	void SceneObject::Initialize()
 	{
 	}
@@ -115,10 +122,24 @@ namespace Scene
 		);
 	}
 
+	void SceneObject::position(XMVECTOR p)
+	{
+		XMFLOAT3 pos{};
+        XMStoreFloat3(&pos, p);
+		position(pos);
+	}
+
 	XMVECTOR SceneObject::positionV()
 	{
 		XMFLOAT3 pos = position();
 		return XMLoadFloat3(&pos);
+	}
+
+	void SceneObject::scale(XMVECTOR s)
+	{
+		XMFLOAT3 sc{};
+        XMStoreFloat3(&sc, s);
+		scale(sc);
 	}
 
 	XMVECTOR SceneObject::scaleV()
@@ -144,24 +165,6 @@ namespace Scene
 			return BoundingBox(position(), { 0.1f,0.1f,0.1f });
 
 		return GetContainedBoundingBox(controllers);
-		/*
-		BoundingBox bb = BoundingBox();
-		bool first = true;
-		for(auto& [name, uuid]:at("controllers").items())
-		{
-			auto& controller = *GetController<Controller>(uuid);
-			if(first)
-			{
-				bb = controller.GetBoundingBox();
-				first = false;
-			}
-			else
-			{
-				bb = BoundingBox::CreateMerged(bb, controller.GetBoundingBox());
-			}
-		}
-		return bb;
-		*/
 	}
 
 // #if defined(_EDITOR)

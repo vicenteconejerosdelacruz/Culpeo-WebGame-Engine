@@ -155,10 +155,13 @@ namespace Scene
 		}
 
 		//transformations
+		void rotation(XMVECTOR r);
 		XMVECTOR rotationQ();
 		void rotationQ(XMVECTOR Q);
 		void updateRotationQ();
+		void position(XMVECTOR p);
 		XMVECTOR positionV();
+		void scale(XMVECTOR s);
 		XMVECTOR scaleV();
 		// XMVECTOR positionV();
 		// void updateRotationQ();

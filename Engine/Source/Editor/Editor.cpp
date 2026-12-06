@@ -8,7 +8,7 @@
 #include <SceneObject.h>
 // #include <LoadingProgress.h>
 #include <BillboardRegistry.h>
-// #include <GizmoInteraction.h>
+#include <GizmoInteraction.h>
 // #include <PhysicsDrawState.h>
 #include <Renderer.h>
 // #include <DeviceUtils/CommandsProcessor/CommandsProcessor.h>
@@ -40,6 +40,7 @@
 
 extern std::unique_ptr<JRenderer> renderer;
 
+
 namespace Editor
 {
 	// //workbench & loading
@@ -53,14 +54,15 @@ namespace Editor
 	MouseGameAreaMode currentMouseMode = MOUSE_GAMEAREA_MODE_NONE;
 	MousePicking mousePicking;
 	EditorMouseCamera mouseCamera;
+	bool shiftPressed = false;
 
 	//SceneUnits/levels
 	SceneUnitId currentSceneUnitId=0ULL;
 	// std::vector<std::tuple<SceneUnitId, std::string>> currentLevelName;
 	// std::unordered_map<SceneUnitId, bool> levelModified;
 	// std::unordered_map<SceneUnitId, bool> defaultLevel;
-	// //Gizmos
-	// std::unordered_map<SceneUnitId, GizmoInteraction> gizmos;
+	//Gizmos
+	std::unordered_map<SceneUnitId, std::unique_ptr<GizmoInteraction>> gizmos;
 	//SceneObject selection
 	std::unordered_map<SceneUnitId, std::set<SceneObjectID>> selectedSceneObjects;
 	//Game Interaction
@@ -93,11 +95,6 @@ namespace Editor
 // 	ScriptEditModal scriptEditModal;
 // 	ScripBindingModal scriptBindingModal;
 // 	BuildModal buildModal;
-
-// 	void CreateSceneUnitGizmos(SceneUnitId id)
-// 	{
-// 		gizmos.insert_or_assign(id, GizmoInteraction());
-// 	}
 
 	void CreateSceneUnitGameController(SceneUnitId id)
 	{
@@ -154,13 +151,13 @@ namespace Editor
 
 	void SwitchToSceneUnitEditorCamera(SceneUnitId id)
 	{
-		CameraID editorCam(editorCameraUUID[id]->at("controllers").at("camera"));
+		CameraID editorCam(editorCameraUUID[id]);
 		editorCam->sceneObject = editorCameraUUID[id];
 	}
 
 	void SwitchToSceneUnitEditorPlayCamera(SceneUnitId id)
 	{
-		CameraID editorCam(editorCameraUUID[id]->at("controllers").at("camera"));
+		CameraID editorCam(editorCameraUUID[id]);
 		editorCam->sceneObject = levelCameraUUID[id];
 	}
 
@@ -342,6 +339,7 @@ namespace Editor
 		currentSceneUnitId = id;
 		MarkSceneHierarchyModified(id);
 		CreateSceneUnitSelection(id);
+		CreateSceneUnitGizmos(id);
 
 		/*
 		currentLevelName.push_back(std::make_tuple(id, loadingProgress.levelName));
@@ -352,7 +350,6 @@ namespace Editor
 		BindPickingRenderables(id);
 		ResetRenderableScenes();
 		EnableSceneUnitRendering(id);
-		CreateSceneUnitGizmos(id);
 		CreateSceneUnitGameController(id);
 		loadingProgress.Reset();
 		*/
@@ -1488,377 +1485,43 @@ namespace Editor
 	*/
 
 	//Gizmos
-	/*
-	void ResetGizmoVariableWorkers(SceneUnitId id)
+	void CreateSceneUnitGizmos(SceneUnitId id)
 	{
-		gizmos.at(id).gizmoApplyOp = false;
-		gizmos.at(id).soRotation.clear();
-		gizmos.at(id).soScale.clear();
-		gizmos.at(id).so2bb.clear();
-		gizmos.at(id).bb2gizmo.clear();
-		gizmos.at(id).gizmoRotation = XMFLOAT3();
-		gizmos.at(id).gizmoPosition = XMFLOAT3();
-		gizmos.at(id).gizmoScale = XMFLOAT3(1.0f, 1.0f, 1.0f);
+		gizmos.insert_or_assign(id, std::make_unique<GizmoInteraction>());
+		gizmos.at(id)->CreateShadersInstances(id);
 	}
-	*/
 
-	/*
-	bool InteractWithGizmos(SceneUnitId id, std::set<SceneObject*>& objects2Gizmo)
+	void RenderGizmos(SceneUnitId id, CameraID camera, wgpu::CommandEncoder encoder)
 	{
-		std::set<SceneObject*> objects;
-		std::transform(selectedSceneObjects.at(id).begin(), selectedSceneObjects.at(id).end(), std::inserter(objects, objects.begin()), [&](JUUID uuid)
-			{
-				return GetSceneObjectPointer(id, uuid);
-			}
-		);
+		if(!gizmos.contains(id) || !selectedSceneObjects.contains(id) || selectedSceneObjects.at(id).empty()) return;
 
-		std::copy_if(objects.begin(), objects.end(), std::inserter(objects2Gizmo, objects2Gizmo.begin()), [&](auto so)
-			{
-				return so->CanInteractWithGizmo(gizmos.at(id).gizmoOperation);
-			}
-		);
-		return !objects2Gizmo.empty();
-	}
-	*/
-
-	/*
-	void DrawPickedObjectsGizmo(SceneUnitId id, CameraID camera)
-	{
-		ImGuiIO& io = ImGui::GetIO();
-		if (!gizmos.contains(id) || io.WantCaptureKeyboard || io.WantTextInput || io.WantCaptureMouseUnlessPopupClose) return;
-
-		if (ImGui::IsKeyPressed(ImGuiKey_T)) // t ky
+		if(!gizmos.at(id)->ShadersReady())
 		{
-			gizmos.at(id).gizmoOperation = ImGuizmo::OPERATION::TRANSLATE;
-			gizmos.at(id).gizmoMode = ImGuizmo::MODE::WORLD;
-			ResetGizmoVariableWorkers(id);
-		}
-		if (ImGui::IsKeyPressed(ImGuiKey_R)) // r key
-		{
-			gizmos.at(id).gizmoOperation = ImGuizmo::OPERATION::ROTATE;
-			gizmos.at(id).gizmoMode = ImGuizmo::MODE::WORLD;
-			ResetGizmoVariableWorkers(id);
-		}
-		if (ImGui::IsKeyPressed(ImGuiKey_S)) // s Key
-		{
-			gizmos.at(id).gizmoOperation = ImGuizmo::OPERATION::SCALE;
-			gizmos.at(id).gizmoMode = ImGuizmo::MODE::LOCAL;
-			ResetGizmoVariableWorkers(id);
-		}
-
-		std::set<SceneObject*> objects2Gizmo;
-		if (!InteractWithGizmos(id, objects2Gizmo))
 			return;
+		}
 
-		auto translateObjects = [&](XMFLOAT4X4 view, XMFLOAT4X4 proj)
-			{
-				if (!gizmos.at(id).gizmoApplyOp)
-				{
-					gizmos.at(id).gizmoCentroidMx = GetBoundindBoxesCentroid(objects2Gizmo);
-				}
-				XMFLOAT4X4 delta;
-				ImGuizmo::Manipulate(*view.m, *proj.m, gizmos.at(id).gizmoOperation, gizmos.at(id).gizmoMode, *gizmos.at(id).gizmoCentroidMx.m, *delta.m, NULL, NULL, NULL);
-				XMMATRIX XMdelta = XMLoadFloat4x4(&delta);
-				XMVECTOR XMtranslation, XMrotation, XMscale;
-				XMMatrixDecompose(&XMscale, &XMrotation, &XMtranslation, XMdelta);
-
-				XMVECTOR len = XMVector3Length(XMtranslation);
-				if (len.m128_f32[0] < g_XMEpsilon.f[0])
-					return;
-
-				gizmos.at(id).gizmoApplyOp = true;
-				for (auto& o : objects2Gizmo)
-				{
-					if (!o->contains("position")) continue;
-					XMFLOAT3 p = ToXMFLOAT3(o->at("position"));
-					p.x += XMtranslation.m128_f32[0];
-					p.y += XMtranslation.m128_f32[1];
-					p.z += XMtranslation.m128_f32[2];
-					nlohmann::json patch = { {"position", FromXMFLOAT3(p) } };
-					o->JUpdate(patch);
-				}
-			};
-		auto rotateObjects = [&](XMFLOAT4X4 view, XMFLOAT4X4 proj)
-			{
-				//if the rotation gizmo has not been initialized, create a map of the initial rotations
-				//vector from the bounding box to the object's position
-				//and vector from the bounding box to the gizmo position
-				if (!gizmos.at(id).gizmoApplyOp)
-				{
-					gizmos.at(id).gizmoCentroidMx = GetBoundindBoxesCentroid(objects2Gizmo);
-					gizmos.at(id).gizmoPosition = { gizmos.at(id).gizmoCentroidMx._41, gizmos.at(id).gizmoCentroidMx._42, gizmos.at(id).gizmoCentroidMx._43 };
-					gizmos.at(id).gizmoApplyOp = true;
-
-					for (auto& o : objects2Gizmo)
-					{
-						XMFLOAT3 p = ToXMFLOAT3(o->at("position"));
-						XMFLOAT3 r = o->contains("rotation") ? ToXMFLOAT3(o->at("rotation")) : XMFLOAT3();
-						BoundingBox bb = o->GetBoundingBox();
-
-						gizmos.at(id).soRotation.insert_or_assign(o, r);
-						gizmos.at(id).so2bb.insert_or_assign(o, p - bb.Center);
-						gizmos.at(id).bb2gizmo.insert_or_assign(o, bb.Center - gizmos.at(id).gizmoPosition);
-					}
-				}
-
-				XMFLOAT4X4 delta;
-				ImGuizmo::Manipulate(*view.m, *proj.m, gizmos.at(id).gizmoOperation, gizmos.at(id).gizmoMode, *gizmos.at(id).gizmoCentroidMx.m, *delta.m, NULL, NULL, NULL);
-				XMMATRIX XMdelta = XMLoadFloat4x4(&delta);
-				XMVECTOR XMtranslation, XMrotation, XMscale;
-				XMMatrixDecompose(&XMscale, &XMrotation, &XMtranslation, XMdelta);
-
-				gizmos.at(id).gizmoRotation.x += XMConvertToDegrees(2.0f * XMrotation.m128_f32[0]);
-				gizmos.at(id).gizmoRotation.y += XMConvertToDegrees(2.0f * XMrotation.m128_f32[1]);
-				gizmos.at(id).gizmoRotation.z += XMConvertToDegrees(2.0f * XMrotation.m128_f32[2]);
-
-				XMVECTOR rotQ = XMQuaternionRotationRollPitchYaw(
-					XMConvertToRadians(gizmos.at(id).gizmoRotation.x),
-					XMConvertToRadians(gizmos.at(id).gizmoRotation.y),
-					XMConvertToRadians(gizmos.at(id).gizmoRotation.z)
-				);
-
-				auto rotateXM3 = [](XMFLOAT3 v, XMVECTOR q)
-					{
-						XMMATRIX R = XMMatrixRotationQuaternion(q);
-						XMMATRIX T = XMMatrixTranslation(v.x, v.y, v.z);
-						XMMATRIX TR = XMMatrixMultiply(T, R);
-						XMVECTOR s, r, t;
-						XMMatrixDecompose(&s, &r, &t, TR);
-						XMFLOAT3 nv;
-						XMStoreFloat3(&nv, t);
-						return nv;
-					};
-
-				for (auto& o : objects2Gizmo)
-				{
-					XMFLOAT3 s2b = gizmos.at(id).so2bb.at(o);
-					XMFLOAT3 b2g = gizmos.at(id).bb2gizmo.at(o);
-
-					XMFLOAT3 ds2b = rotateXM3(s2b, rotQ);
-					XMFLOAT3 db2g = rotateXM3(b2g, rotQ);
-
-					XMFLOAT3 p = gizmos.at(id).gizmoPosition + ds2b + db2g;
-					XMFLOAT3 r = gizmos.at(id).soRotation.at(o) + gizmos.at(id).gizmoRotation;
-
-					nlohmann::json patch = { { "position", FromXMFLOAT3(p) } };
-					if (o->contains("rotation"))
-						patch["rotation"] = FromXMFLOAT3(r);
-
-					o->JUpdate(patch);
-				}
-			};
-		auto scaleObjects = [&](XMFLOAT4X4 view, XMFLOAT4X4 proj)
-			{
-				if (!gizmos.at(id).gizmoApplyOp)
-				{
-					gizmos.at(id).gizmoCentroidMx = GetBoundindBoxesCentroid(objects2Gizmo);
-				}
-				XMFLOAT4X4 delta;
-				ImGuizmo::Manipulate(*view.m, *proj.m, gizmos.at(id).gizmoOperation, gizmos.at(id).gizmoMode, *gizmos.at(id).gizmoCentroidMx.m, *delta.m, NULL, NULL, NULL);
-				XMMATRIX XMdelta = XMLoadFloat4x4(&delta);
-				XMVECTOR XMtranslation, XMrotation, XMscale;
-				XMMatrixDecompose(&XMscale, &XMrotation, &XMtranslation, XMdelta);
-
-				XMVECTOR len = XMVector3Length(XMscale);
-				if (len.m128_f32[0] < g_XMEpsilon.f[0])
-					return;
-
-				if (!gizmos.at(id).gizmoApplyOp)
-				{
-					gizmos.at(id).gizmoApplyOp = true;
-					gizmos.at(id).gizmoPosition = { gizmos.at(id).gizmoCentroidMx._41, gizmos.at(id).gizmoCentroidMx._42, gizmos.at(id).gizmoCentroidMx._43 };
-
-					for (auto& o : objects2Gizmo)
-					{
-						XMFLOAT3 p = ToXMFLOAT3(o->at("position"));
-						XMFLOAT3 s = o->contains("scale") ? ToXMFLOAT3(o->at("scale")) : XMFLOAT3(1.0f, 1.0f, 1.0f);
-						BoundingBox bb = o->GetBoundingBox();
-
-						gizmos.at(id).soScale.insert_or_assign(o, s);
-						gizmos.at(id).so2bb.insert_or_assign(o, p - bb.Center);
-						gizmos.at(id).bb2gizmo.insert_or_assign(o, bb.Center - gizmos.at(id).gizmoPosition);
-					}
-				}
-
-				gizmos.at(id).gizmoScale.x *= XMscale.m128_f32[0];
-				gizmos.at(id).gizmoScale.y *= XMscale.m128_f32[1];
-				gizmos.at(id).gizmoScale.z *= XMscale.m128_f32[2];
-
-				auto scaleXM3 = [](XMFLOAT3 v, XMFLOAT3 s)
-					{
-						XMMATRIX S = XMMatrixScaling(s.x, s.y, s.z);
-						XMMATRIX T = XMMatrixTranslation(v.x, v.y, v.z);
-						XMMATRIX TS = XMMatrixMultiply(T, S);
-						XMVECTOR sc, r, t;
-						XMMatrixDecompose(&sc, &r, &t, TS);
-						XMFLOAT3 nv;
-						XMStoreFloat3(&nv, t);
-						return nv;
-					};
-
-				for (auto& o : objects2Gizmo)
-				{
-					XMFLOAT3 s2b = gizmos.at(id).so2bb.at(o);
-					XMFLOAT3 b2g = gizmos.at(id).bb2gizmo.at(o);
-
-					XMFLOAT3 ds2b = scaleXM3(s2b, gizmos.at(id).gizmoScale);
-					XMFLOAT3 db2g = scaleXM3(b2g, gizmos.at(id).gizmoScale);
-
-					XMFLOAT3 p = gizmos.at(id).gizmoPosition + ds2b + db2g;
-					XMFLOAT3 s = gizmos.at(id).soScale.at(o) * gizmos.at(id).gizmoScale;
-
-					nlohmann::json patch = { { "position", FromXMFLOAT3(p) } };
-					if (o->contains("scale"))
-						patch["scale"] = FromXMFLOAT3(s);
-
-					o->JUpdate(patch);
-				}
-			};
-
-		std::unordered_map<ImGuizmo::OPERATION, std::function<void(XMFLOAT4X4, XMFLOAT4X4)>> operators =
+		if(!gizmos.at(id)->pipelineReady)
 		{
-			{ ImGuizmo::OPERATION::TRANSLATE, translateObjects },
-			{ ImGuizmo::OPERATION::ROTATE, rotateObjects},
-			{ ImGuizmo::OPERATION::SCALE, scaleObjects }
-		};
-
-		BeginGizmoInteraction(camera, [&](XMFLOAT4X4 view, XMFLOAT4X4 proj)
-			{
-				operators.at(gizmos.at(id).gizmoOperation)(view, proj);
-			}
-		);
-	}
-	*/
-
-	/*
-	void BeginGizmoInteraction(CameraID camera, std::function<void(XMFLOAT4X4 view, XMFLOAT4X4 proj)> interaction)
-	{
-		ImGuizmo::BeginFrame();
-		ImGuizmo::SetOrthographic(false);
-		ImGuizmo::AllowAxisFlip(false);
-
-		ImGuiIO& io = ImGui::GetIO();
-		ImGuizmo::SetRect(0, 0, io.DisplaySize.x, io.DisplaySize.y);
-
-		ImGuizmo::SetID(0);
-
-		XMFLOAT4X4 view;
-		XMFLOAT4X4 proj;
-		XMStoreFloat4x4(&view, camera->view());
-		XMStoreFloat4x4(&proj, camera->perspectiveProjection.projectionMatrix);
-
-		interaction(view, proj);
-	}
-	*/
-
-	//SceneObject Selection
-	
-
-	/*
-	void SelectRenderable(RenderableID renderable)
-	{
-		ToggleSceneObjectFromSelection(FROMSUUUID(renderable()));
-	}
-	*/
-
-	/*
-	void SelectLight(LightID light)
-	{
-		ToggleSceneObjectFromSelection(FROMSUUUID(light()));
-	}
-	*/
-
-	/*
-	void SelectCamera(CameraID camera)
-	{
-		ToggleSceneObjectFromSelection(FROMSUUUID(camera()));
-	}
-	*/
-
-	/*
-	void SelectSoundEffect(SoundFXID soundfx)
-	{
-		ToggleSceneObjectFromSelection(FROMSUUUID(soundfx()));
-	}
-	*/
-
-	/*
-	void SelectTrigger(TriggerID trigger)
-	{
-		ToggleSceneObjectFromSelection(FROMSUUUID(trigger()));
-	}
-	*/
-
-	/*
-	void SelectBoundary(BoundaryID boundary)
-	{
-		ToggleSceneObjectFromSelection(FROMSUUUID(boundary()));
-	}
-	*/
-
-	/*
-	void ToggleSceneObjectFromSelection(SceneUnitId unit, JUUID uuid)
-	{
-		if (!sceneObjectEdition.at(unit).selected.contains(uuid))
-		{
-			InsertSceneObjectToSelection(unit, uuid);
+			gizmos.at(id)->CreateBindGroup(camera);
+			gizmos.at(id)->CreatePipeline();
+			gizmos.at(id)->pipelineReady = true;
 		}
 		else
 		{
-			EraseSceneObjectFromSelection(unit, uuid);
+			gizmos.at(id)->Update(selectedSceneObjects.at(id), camera, mousePicking.x, mousePicking.y, currentMouseMode == MOUSE_GAMEAREA_MODE_GIZMO, shiftPressed);
+			gizmos.at(id)->Render(id, encoder);
 		}
-		ResetGizmoVariableWorkers(unit);
 	}
-	*/
 
-	/*
-	void SetSceneObjectSelection(SceneUnitId unit, JUUID uuid, bool selected)
-	{
-		if (selected)
-		{
-			selectedSceneObjects.at(unit).insert(uuid);
-		}
-		else
-		{
-			selectedSceneObjects.at(unit).erase(uuid);
-
-		}
-		gizmos.at(unit).gizmoApplyOp = false;
-	}
-	*/
-
-	/*
-	void InsertSceneObjectToSelection(SceneUnitId unit, JUUID uuid)
-	{
-		sceneObjectEdition.at(unit).selected.insert(uuid);
-		SetSceneObjectSelection(unit, uuid, true);
-	}
-	*/
-
-	/*
-	void EraseSceneObjectFromSelection(SceneUnitId unit, JUUID uuid)
-	{
-		if (!sceneObjectEdition.contains(unit)) return;
-		sceneObjectEdition.at(unit).selected.erase(uuid);
-		SetSceneObjectSelection(unit, uuid, false);
-	}
-	*/
-
-	/*
-	void ClearSceneObjectsSelection(SceneUnitId unit)
-	{
-		selectedSceneObjects.at(unit).clear();
-		ResetGizmoVariableWorkers(unit);
-	}
-	*/
-	
 	//Mouse Processing
 	void CreateMouseProcessingCallbacks()
 	{
 		emscripten_set_mousemove_callback("#canvas", nullptr, EM_TRUE, OnMouseMove);
 		emscripten_set_mousedown_callback("#canvas", nullptr, EM_TRUE, OnMouseDown);
-		emscripten_set_mouseup_callback("#canvas",   nullptr, EM_TRUE, OnMouseUp);
-		emscripten_set_wheel_callback("#canvas",     nullptr, EM_TRUE, OnWheel);
+		emscripten_set_mouseup_callback("#canvas", nullptr, EM_TRUE, OnMouseUp);
+		emscripten_set_wheel_callback("#canvas", nullptr, EM_TRUE, OnWheel);
+		emscripten_set_keydown_callback(EMSCRIPTEN_EVENT_TARGET_WINDOW, nullptr, EM_TRUE, OnKeyDown);
+    	emscripten_set_keyup_callback(EMSCRIPTEN_EVENT_TARGET_WINDOW, nullptr, EM_TRUE, OnKeyUp);
 	}
 
 	EM_BOOL OnMouseMove(int eventType, const EmscriptenMouseEvent* e, void* userData)
@@ -1927,6 +1590,66 @@ namespace Editor
 	{
 		mouseCamera.CaptureWheel(-e->deltaY);
 		return EM_TRUE;
+	}
+
+	EM_BOOL OnKeyDown(int eventType, const EmscriptenKeyboardEvent* e, void* userData)
+	{
+		const int focused = emscripten_run_script_int(
+			"(function() {"
+			"  const canvas = document.getElementById('canvas');"
+			"  return (canvas && document.activeElement === canvas) ? 1 : 0;"
+			"})()"
+    	);
+
+		if(focused==0)
+			return EM_FALSE;
+
+		shiftPressed = (e->shiftKey != EM_FALSE);
+
+		if (e->repeat)
+		{
+			return EM_FALSE;
+		}
+
+		// Revisar e->code ("KeyT", "KeyR", "KeyS") o e->key ("t"/"T", "r"/"R", "s"/"S")
+		bool matchT = (std::strcmp(e->code, "KeyT") == 0) || (e->key[0] == 't' || e->key[0] == 'T');
+		bool matchR = (std::strcmp(e->code, "KeyR") == 0) || (e->key[0] == 'r' || e->key[0] == 'R');
+		bool matchS = (std::strcmp(e->code, "KeyS") == 0) || (e->key[0] == 's' || e->key[0] == 'S');
+
+		// std::cout << "matchR:" << matchR << std::endl;
+
+		if(currentSceneUnitId!=0ULL && gizmos.contains(currentSceneUnitId))
+		{
+			auto& gizmo = gizmos.at(currentSceneUnitId);
+			if (matchT && e->key[1] == '\0' && gizmo->gizmoOperation != GizmoInteraction::GizmoOperation::Translate)
+			{
+				gizmo->gizmoOperation = GizmoInteraction::GizmoOperation::Translate;
+				gizmo->ResetGizmoTransformation();
+			}
+			else if (matchR && e->key[1] == '\0' && gizmo->gizmoOperation != GizmoInteraction::GizmoOperation::Rotate)
+			{
+				gizmo->gizmoOperation = GizmoInteraction::GizmoOperation::Rotate;
+				gizmo->ResetGizmoTransformation();
+			}
+			else if (matchS && e->key[1] == '\0' && gizmo->gizmoOperation != GizmoInteraction::GizmoOperation::Scale)
+			{
+				gizmo->gizmoOperation = GizmoInteraction::GizmoOperation::Scale;
+				gizmo->ResetGizmoTransformation();
+			}
+		}
+
+		if (e->ctrlKey || e->metaKey || e->altKey)
+		{
+			return EM_FALSE;
+		}
+
+		return EM_FALSE;
+	}
+
+	EM_BOOL OnKeyUp(int eventType, const EmscriptenKeyboardEvent* e, void* userData)
+	{
+		shiftPressed = (e->shiftKey != EM_FALSE);
+    	return EM_FALSE;
 	}
 
 	void HandleEditorMouseMovements(SceneUnitId id)
@@ -2022,6 +1745,12 @@ namespace Editor
 
 	void GameAreaMouseProcessing(CameraID camera)
 	{
+		bool overGizmo = false;
+		if(currentSceneUnitId!=0ULL && gizmos.contains(currentSceneUnitId))
+		{
+			overGizmo = gizmos.at(currentSceneUnitId)->overGizmo;
+		}
+
 		auto resetMouseProcessing = []()
 			{
 				currentMouseMode = MOUSE_GAMEAREA_MODE_NONE;
@@ -2035,11 +1764,16 @@ namespace Editor
 		{
 			if(mouseCamera.LeftButton())
 			{
-				currentMouseMode = MOUSE_GAMEAREA_MODE_PICKING;
-				mousePicking.pickX = mousePicking.x;
-				mousePicking.pickY = mousePicking.y;
-				// std::cout << "to picking mode" << std::endl;
-				// mousePicking.StartPicking();
+				if(!overGizmo)
+				{
+					currentMouseMode = MOUSE_GAMEAREA_MODE_PICKING;
+					mousePicking.pickX = mousePicking.x;
+					mousePicking.pickY = mousePicking.y;
+				}
+				else
+				{
+					currentMouseMode = MOUSE_GAMEAREA_MODE_GIZMO;
+				}
 			}
 			if (mouseCamera.RightButton())
 			{
@@ -2063,7 +1797,6 @@ namespace Editor
 				{
 					if(mousePicking.MouseMoved())
 					{
-						// std::cout << "left button mouse moved" << std::endl;
 						currentMouseMode = MOUSE_GAMEAREA_MODE_CAMERA;
 						mouseCamera.ResetSxSy();
 						mousePicking.Reset();
@@ -2071,16 +1804,13 @@ namespace Editor
 				}
 				else
 				{
-					// std::cout << "not left button" << std::endl;
 					if(!mousePicking.MouseMoved())
 					{
-						// std::cout << "start picking" << std::endl;
 						mousePicking.StartPicking();
 						currentMouseMode = MOUSE_GAMEAREA_MODE_NONE;
 					}
 					else
 					{
-						// std::cout << "not start picking" << std::endl;	
 						resetMouseProcessing();
 					}
 				}
@@ -2089,6 +1819,10 @@ namespace Editor
 		break;
 		case MOUSE_GAMEAREA_MODE_GIZMO:
 		{
+			if(!mouseCamera.LeftButton())
+			{
+				currentMouseMode = MOUSE_GAMEAREA_MODE_NONE;
+			}
 		}
 		break;
 		case MOUSE_GAMEAREA_MODE_CAMERA:
@@ -2344,6 +2078,8 @@ namespace Editor
 		{
 			selectionSet.insert(sceneObject);
 		}
+
+		gizmos.at(sceneObject.unit())->ResetGizmoTransformation();
 
 		// ResetGizmoVariableWorkers(unit);
 	}
