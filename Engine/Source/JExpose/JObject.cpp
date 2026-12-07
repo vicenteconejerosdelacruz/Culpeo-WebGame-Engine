@@ -51,6 +51,34 @@ void JObject::JPatch(nlohmann::json p)
 	patch_inplace(p);
 }
 
+#if defined(_EDITOR)
+bool JObject::dirty(size_t flag, size_t* fromEditor) const
+{
+	if(fromEditor)
+		*fromEditor |= (updateFromEditor & (1ULL << flag));
+	return !!(updateFlag & (1ULL << flag));
+}
+
+bool JObject::dirty(std::vector<size_t> flags, size_t* fromEditor)
+{
+	return std::any_of(flags.begin(), flags.end(), [&](size_t flag) { return dirty(flag); });
+}
+
+void JObject::flag(size_t flag, bool fromEditor)
+{
+	updateFlag |= (1ULL << flag);
+	if(fromEditor)
+		updateFromEditor |= (1ULL << flag);
+}
+void JObject::flag(std::vector<size_t> flags, bool fromEditor)
+{
+	std::for_each(flags.begin(), flags.end(), [&](size_t f) { flag(f, fromEditor); });
+}
+void JObject::flag(std::string key, bool fromEditor)
+{
+	flag(GetStringToFlags().at(key), fromEditor);
+}
+#else
 bool JObject::dirty(size_t flag) const
 {
 	return !!(updateFlag & (1ULL << flag));
@@ -73,10 +101,14 @@ void JObject::flag(std::string key)
 {
 	flag(GetStringToFlags().at(key));
 }
+#endif
 
 void JObject::clean(size_t flag)
 {
 	updateFlag &= ~(1ULL << flag);
+	#if defined(_EDITOR)
+	updateFromEditor &= ~(1ULL << flag);
+	#endif
 }
 
 void JObject::clean(std::vector<size_t> flags)
@@ -87,6 +119,9 @@ void JObject::clean(std::vector<size_t> flags)
 void JObject::clear()
 {
 	updateFlag = 0ULL;
+	#if defined(_EDITOR)
+	updateFromEditor = 0ULL;
+	#endif
 }
 
 // #if defined(_EDITOR)

@@ -287,7 +287,6 @@ void GizmoInteraction::RebuildMeshFromContext()
 void GizmoInteraction::ResetGizmoTransformation()
 {
     applyOp = false;
-    // overGizmo = false;
     soRotation.clear();
     soScale.clear();
     so2bb.clear();

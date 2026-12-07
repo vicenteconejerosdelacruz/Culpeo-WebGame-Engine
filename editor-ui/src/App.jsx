@@ -58,6 +58,7 @@ export default function App() {
             )
         }
 
+        //this will patch opened scene objects
         ui.PatchSceneObject = (uuid, jsonString) => {
             try
             {

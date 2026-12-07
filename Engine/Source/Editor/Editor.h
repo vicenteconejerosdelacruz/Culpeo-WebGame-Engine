@@ -149,6 +149,7 @@ namespace Editor {
 	//Gizmos
 	void CreateSceneUnitGizmos(SceneUnitId id);
 	void RenderGizmos(SceneUnitId id, CameraID camera, wgpu::CommandEncoder encoder);
+	void ResetGizmoForSceneObject(SceneObjectID so);
 	// void ResetGizmoVariableWorkers(SceneUnitId unit);
 		
 	//Input Processing

@@ -272,15 +272,39 @@ namespace Scene
 
 	void SceneObjectStep(SceneUnitId id)
 	{
+		#if defined(_EDITOR)
+		using namespace Editor;
+		#endif
 		auto& uuidSceneObjects = SUSceneObjects.at(id);
 
 		for(auto& [uuid, tup]:uuidSceneObjects)
 		{
 			std::unique_ptr<SceneObject>& so = std::get<1>(tup);
-			if(so->dirty(SceneObject::SceneObject_UpdateFlags::Update_rotation))
+			size_t fromEditor = 0ULL;
+
+			fromEditor = 0ULL;
+			if(so->dirty(SceneObject::SceneObject_UpdateFlags::Update_position, &fromEditor))
+			{
+				so->clean(SceneObject::SceneObject_UpdateFlags::Update_position);
+				if(fromEditor)
+					ResetGizmoForSceneObject(so->SUuuid());
+			}
+
+			fromEditor = 0ULL;
+			if(so->dirty(SceneObject::SceneObject_UpdateFlags::Update_rotation, &fromEditor))
 			{
 				so->updateRotationQ();
 				so->clean(SceneObject::SceneObject_UpdateFlags::Update_rotation);
+				if(fromEditor)
+					ResetGizmoForSceneObject(so->SUuuid());
+			}
+
+			fromEditor = 0ULL;
+			if(so->dirty(SceneObject::SceneObject_UpdateFlags::Update_scale, &fromEditor))
+			{
+				so->clean(SceneObject::SceneObject_UpdateFlags::Update_scale);
+				if(fromEditor)
+					ResetGizmoForSceneObject(so->SUuuid());
 			}
 
 			if(so->dirty(SceneObject::SceneObject_UpdateFlags::Update_name))

@@ -1513,6 +1513,14 @@ namespace Editor
 		}
 	}
 
+	void ResetGizmoForSceneObject(SceneObjectID so)
+	{
+		if(!selectedSceneObjects.contains(so.unit()) || !selectedSceneObjects.at(so.unit()).contains(so))
+			return;
+
+		gizmos.at(so.unit())->ResetGizmoTransformation();
+	}
+
 	//Mouse Processing
 	void CreateInputProcessingCallbacks()
 	{
@@ -3126,13 +3134,13 @@ namespace Editor
 		{
 			SceneObjectID so(currentSceneUnitId, uuid);
 			so->merge_patch(patch);
-			so->flag(attName);
+			so->flag(attName, true);
 		}
 		else if(ControllerExists(uuid))
 		{
 			std::unique_ptr<Controller>& controller = GetController(uuid);
 			controller->merge_patch(patch);
-			controller->flag(attName);
+			controller->flag(attName, true);
 		}
 		else if(TemplateExists(uuid))
 		{

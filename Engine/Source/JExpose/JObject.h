@@ -27,11 +27,20 @@ struct JObject : nlohmann::json
 	virtual void JUpdate(nlohmann::json p);
 	virtual void JPatch(nlohmann::json p);
 
+	#if defined(_EDITOR)
+	bool dirty(size_t flag, size_t* fromEditor=nullptr) const;
+	bool dirty(std::vector<size_t> flags, size_t* fromEditor=nullptr);
+	void flag(size_t flag, bool fromEditor=false);
+	void flag(std::vector<size_t> flags, bool fromEditor=false);
+	void flag(std::string key, bool fromEditor=false);
+	#else
 	bool dirty(size_t flag) const;
 	bool dirty(std::vector<size_t> flags);
 	void flag(size_t flag);
 	void flag(std::vector<size_t> flags);
 	void flag(std::string key);
+	#endif
+
 	void clean(size_t flag);
 	void clean(std::vector<size_t> flags);
 	void clear();
@@ -48,7 +57,10 @@ struct JObject : nlohmann::json
     //Update flags management
     std::map<std::string, std::tuple<size_t, bool>> UpdateFlagsMap;
     std::map<std::string, nlohmann::json> UpdatePrevValues;
-    size_t updateFlag = 0U;
+    size_t updateFlag = 0ULL;
+	#if defined(_EDITOR)
+	size_t updateFromEditor = 0ULL;
+	#endif
 
 	//scripting
 	// static void RegisterScript(Isolate* isolate, Local<ObjectTemplate> proto, SceneUnitScripting* script) {}
