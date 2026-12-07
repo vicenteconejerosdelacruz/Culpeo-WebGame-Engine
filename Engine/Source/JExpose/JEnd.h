@@ -39,6 +39,10 @@ return created; }
 #undef JEXPOSE_ATT_DESTROY
 #endif
 
+#ifdef JEXPOSE_ATT_PATCH
+#undef JEXPOSE_ATT_PATCH
+#endif
+
 #ifdef JEXPOSE_V8_ATT
 #undef JEXPOSE_V8_ATT
 #endif
@@ -127,19 +131,70 @@ return creatorValidator; }
 #undef JEXPOSE_CREATOR_VALIDATOR_DEF
 #endif
 
+#ifdef JCLASS
 #undef JCLASS
+#endif
+
+#ifdef JTYPE
 #undef JTYPE
+#endif
+
+#ifdef JCONTROLLER
+#undef JCONTROLLER
+#endif
+
+#ifdef JEXPOSE
 #undef JEXPOSE
+#endif
+
+#ifdef JEXPOSE_CALLBACK
 #undef JEXPOSE_CALLBACK
+#endif
+
+#ifdef JEXPOSE_TRANSFORM
 #undef JEXPOSE_TRANSFORM
+#endif
+
+#ifdef JEXPOSE_TRANSFORM_CALLBACK
 #undef JEXPOSE_TRANSFORM_CALLBACK
+#endif
+
+#ifdef JEXPOSE_ENUM
 #undef JEXPOSE_ENUM
+#endif
+
+#ifdef JEXPOSE_VECTOR
 #undef JEXPOSE_VECTOR
+#endif
+
+#ifdef JEXPOSE_VECTOR_TRANSFORM
 #undef JEXPOSE_VECTOR_TRANSFORM
+#endif
+
+#ifdef JEXPOSE_SET
 #undef JEXPOSE_SET
+#endif
+
+#ifdef JEXPOSE_MAP_TRANSFORM
 #undef JEXPOSE_MAP_TRANSFORM
+#endif
+
+#ifdef JEXPOSE_MAP_OBJECT
 #undef JEXPOSE_MAP_OBJECT
+#endif
+
+#ifdef JEXPOSE_VECTOR_OBJECT
 #undef JEXPOSE_VECTOR_OBJECT
+#endif
+
+#ifdef JEXPOSE_FLAG
 #undef JEXPOSE_FLAG
+#endif
+
+#ifdef JPREVIEW
 #undef JPREVIEW
+#endif
+
+#ifdef JTRACKUUID
 #undef JTRACKUUID
+#endif

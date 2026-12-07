@@ -164,6 +164,13 @@ namespace Scene
 
 		Controller::WriteEditorJson(j);
 	}
+
+	void Renderable::EditorStep()
+	{
+		#include <Editor/JPatchController.h>
+		#include "RenderableAtt.h"
+		#include <JEnd.h>
+	}
 #endif
 
 	/*

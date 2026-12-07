@@ -199,6 +199,7 @@ namespace Scene
 		// virtual bool CanInteractWithGizmo(ImGuizmo::OPERATION operation) { return true; }
 		void WriteJson(nlohmann::json& j) override;
 		void WriteEditorJson(nlohmann::json& j) override;
+		void EditorStep() override;
 #endif
 
 		//State

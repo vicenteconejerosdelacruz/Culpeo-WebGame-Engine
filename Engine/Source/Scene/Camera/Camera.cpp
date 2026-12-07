@@ -122,6 +122,13 @@ namespace Scene
 
 		Controller::WriteEditorJson(j);
 	}
+
+	void Camera::EditorStep()
+	{
+		#include <Editor/JPatchController.h>
+		#include "CameraAtt.h"
+		#include <JEnd.h>
+	}
 #endif
 /*
 #if defined(_EDITOR)

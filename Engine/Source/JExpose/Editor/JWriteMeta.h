@@ -2,6 +2,7 @@
 
 #define JCLASS(CLASS,GETJOBJECTS) if(!j.contains("_meta")) j["_meta"]=nlohmann::json::array({});
 #define JTYPE(TYPE,VALUE)
+#define JCONTROLLER(CONTROLLER)
 #define JEXPOSE(TYPE,ATT,INITIAL,JEDVALUETYPE,UPDATEMASK,REQUIREDTOCREATE) \
     {\
         nlohmann::json obj = { {"name", #ATT}, { "type", #JEDVALUETYPE } };\

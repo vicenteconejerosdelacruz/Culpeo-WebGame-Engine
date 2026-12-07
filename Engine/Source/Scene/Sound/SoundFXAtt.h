@@ -1,4 +1,5 @@
 JCLASS(SoundFX, _)
+JCONTROLLER(soundfx)
 JEXPOSE(std::string, sound, "", jedv_t_te_sound, 1, true)
 JEXPOSE(float, volume, 1.0f, jedv_t_float, 1, false)
 JEXPOSE(bool, autoPlay, false, jedv_t_boolean, 1, true)

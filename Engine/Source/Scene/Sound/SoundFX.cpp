@@ -120,6 +120,13 @@ namespace Scene
 
 		Controller::WriteEditorJson(j);
 	}
+
+	void SoundFX::EditorStep()
+	{
+		#include <Editor/JPatchController.h>
+		#include "SoundFXAtt.h"
+		#include <JEnd.h>
+	}
 // 	void SoundFX::GatherFiles(nlohmann::json& json, std::set<std::filesystem::path>& filesToCopy, std::set<JUUID>& templates, ThreadSafeStream& logStream)
 // 	{
 // #include <Editor/JReleaseBuilder.h>

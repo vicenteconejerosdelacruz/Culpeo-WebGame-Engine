@@ -221,6 +221,14 @@ namespace Game
 		}
 	}
 
+	void ControllersEditorStep(SceneUnitId id)
+	{
+		for(auto cuuid: GetControllersInSceneUnit(id))
+		{
+			GetController<Controller>(cuuid)->EditorStep();
+		}
+	}
+
 	std::set<JUUID> GetControllersInSceneUnit(SceneUnitId id)
 	{
 		std::set<JUUID> controllers;

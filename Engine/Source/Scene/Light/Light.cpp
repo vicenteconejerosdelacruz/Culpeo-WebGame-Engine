@@ -105,6 +105,14 @@ namespace Scene
 
 		Controller::WriteEditorJson(j);
 	}
+
+	void Light::EditorStep()
+	{
+		#include <Editor/JPatchController.h>
+		#include "LightAtt.h"
+		#include <JEnd.h>
+	}
+
 // 	void Light::GatherFiles(nlohmann::json& json, std::set<std::filesystem::path>& filesToCopy, std::set<JUUID>& templates, ThreadSafeStream& logStream)
 // 	{
 // #include <Editor/JReleaseBuilder.h>

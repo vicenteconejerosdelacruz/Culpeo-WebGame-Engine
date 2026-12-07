@@ -1,4 +1,5 @@
 JCLASS(Light, _)
+JCONTROLLER(light)
 JEXPOSE(bool, hidden, false, jedv_t_hidden, 0, false)
 JEXPOSE_ENUM(LightType, lightType, LT_Ambient, jedv_t_lighttype, 1, true)
 JEXPOSE_TRANSFORM(XMFLOAT3, color, ToXMFLOAT3, FromXMFLOAT3, XMFLOAT3(1.0f, 1.0f, 1.0f), jedv_t_hidden, 1, true)

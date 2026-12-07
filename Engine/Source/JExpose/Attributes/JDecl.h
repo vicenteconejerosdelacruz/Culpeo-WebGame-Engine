@@ -5,7 +5,7 @@
 	std::string GetJClassName() override { return GetClassName(); }
 
 #define JTYPE(TYPE,VALUE) TYPE JType() override { return VALUE; }
-
+#define JCONTROLLER(CONTROLLER)
 #define JEXPOSE(TYPE,ATT,INITIAL,JEDVALUETYPE,UPDATEMASK,REQUIREDTOCREATE) \
 	void create_##ATT(TYPE t)\
 	{\

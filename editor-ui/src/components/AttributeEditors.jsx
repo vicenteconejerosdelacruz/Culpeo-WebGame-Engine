@@ -648,7 +648,6 @@ function ControllerMapEditor({ value, path = [], editorData, onCommit, onDeleteC
     );
 }
 
-/*
 function normalizeBoolean(raw) {
     if (typeof raw === "boolean") return raw;
     if (typeof raw === "number") return raw !== 0;
@@ -660,13 +659,13 @@ function normalizeBoolean(raw) {
     return Boolean(raw);
 }
 
-function BooleanEditor({ value, onCommit }) {
+function BooleanEditor({ object, attName, value, onCommit }) {
     const checked = normalizeBoolean(value);
 
     const handleChange = (e) => {
         const nextChecked = e.target.checked;
         if (nextChecked !== checked) {
-            onCommit?.(nextChecked);
+            onCommit?.(object, attName, nextChecked);
         }
     };
 
@@ -683,6 +682,7 @@ function BooleanEditor({ value, onCommit }) {
     );
 }
 
+/*
 function normalizeFloat(raw) {
     const num = typeof raw === "number" ? raw : Number(raw);
     return Number.isFinite(num) ? num : 0;
@@ -1291,12 +1291,12 @@ export const attributesMap = new Map([
                 onDeleteController={onDeleteController}
             />
         ),
-    ]
-    /*,
+    ],
     [
         "jedv_t_boolean",
-        ({ value, onCommit }) => <BooleanEditor value={value} onCommit={onCommit} />,
-    ],
+        ({ object, attName, value, onCommit }) => <BooleanEditor object={object} attName={attName} value={value} onCommit={onCommit} />,
+    ]
+    /*,
     [
         "jedv_t_float",
         ({ value, onCommit }) => <FloatEditor value={value} onCommit={onCommit} />,

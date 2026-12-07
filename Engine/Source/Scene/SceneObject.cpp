@@ -2,6 +2,7 @@
 #include <memory>
 #include <mutex>
 #include <SimpleMath.h>
+#include <Controller.h>
 #if defined(_EDITOR)
 #include <Editor.h>
 #endif
@@ -273,6 +274,7 @@ namespace Scene
 	void SceneObjectStep(SceneUnitId id)
 	{
 		#if defined(_EDITOR)
+		using namespace Game;
 		using namespace Editor;
 		#endif
 		auto& uuidSceneObjects = SUSceneObjects.at(id);
@@ -313,5 +315,8 @@ namespace Scene
 				so->clean(SceneObject::SceneObject_UpdateFlags::Update_name);
 			}
 		}
+		#if defined(_EDITOR)
+		ControllersEditorStep(id);
+		#endif
 	}
 }

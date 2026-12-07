@@ -164,6 +164,7 @@ namespace Game
 		// virtual std::map<std::string, JEdvEditorDrawerFunction> GetControllerDrawers() { return Game::GetControllerDrawers(); }
 		// virtual std::vector<std::pair<std::string, JsonToEditorValueType>> GetControllerAttributes() { return Game::GetControllerAttributes(); }
 		// virtual void SwitchToPlayMode() {};
+		virtual void EditorStep(){};
 #endif
 		virtual void Map(SUUUID so);
 		virtual void Unmap();
@@ -222,6 +223,7 @@ namespace Game
 		SortUUIDByName(controllers);
 		return controllers;
 	}
+	void ControllersEditorStep(SceneUnitId id);
 	std::set<JUUID> GetControllersInSceneUnit(SceneUnitId id);
 	bool ControllerExists(JUUID uuid);
 	std::unique_ptr<Controller>& GetController(JUUID uuid);

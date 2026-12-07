@@ -1,4 +1,5 @@
 JCLASS(Camera, _)
+JCONTROLLER(camera)
 JEXPOSE(bool, hidden, false, jedv_t_hidden, 1, false)
 JEXPOSE(bool, fitWindow, true, jedv_t_boolean, 1, true)
 JEXPOSE(std::string, IBLIrradiance, "", jedv_t_te_texture, 1, false)
