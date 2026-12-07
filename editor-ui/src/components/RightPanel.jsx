@@ -3,6 +3,7 @@ import { buildHierarchyTree } from "../utils/hierarchyTree";
 import { SceneTree } from "./SceneTree";
 import { drawAttributes } from "./drawAttributes";
 import { EngineBridge } from "../bridge/engineBridge";
+import { getObjectKey } from "../utils/JObject"
 
 const HeaderItem = ({
         title,
@@ -41,15 +42,11 @@ const ObjectDetail = ({activeObject, handleAttributeChange, hierarchyTree, templ
     )
 }
 
-function getObjectKey(obj) {
-    if (!obj || typeof obj !== "object") return null;
-    return obj.uuid ?? obj.id ?? obj.fullPath ?? obj.name ?? null;
-}
-
 export function RightPanel({
     sceneObjects = [],
     selectedSceneObject = null,
-    setSelectedSceneObject, 
+    setSelectedSceneObject,
+    handleSelectSceneObject, 
     openedSceneObjects = [],
     closeSceneObject,
     templates = [],
@@ -94,19 +91,6 @@ export function RightPanel({
         }
     }, [openObjectUuids, activeObjectUuid]);
     */
-
-    const handleSelectSceneObject = (obj) => {
-        const key = getObjectKey(obj);
-        if (key == null) return;
-        const uuid = String(key);
-
-        if(openedSceneObjects.some(o=>o.uuid===uuid)) {
-            setSelectedSceneObject(uuid)
-            return
-        }
-        
-        EngineBridge.OpenSceneObject(uuid);
-    };
 
     const handleCloseTab = (uuid) => {
         /*

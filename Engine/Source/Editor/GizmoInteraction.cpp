@@ -4,6 +4,7 @@
 #include <Camera/Camera.h>
 #include <Shader/Shader.h>
 #include <ShaderCompiler.h>
+#include <Editor.h>
 
 namespace
 {
@@ -351,13 +352,20 @@ void GizmoInteraction::ApplyGizmoTranslation(const std::set<SceneObjectID>& scen
     {
         gizmoPosition = newPosVec;
 
-        for (const auto& so : sceneObjects)
+        for (const auto& o : sceneObjects)
         {
-            XMVECTOR p = so->positionV();
+            XMVECTOR p = o->positionV();
             p = XMVectorAdd(deltaVec, p);
             XMFLOAT3 pos{};
             XMStoreFloat3(&pos, p);
-            so->position(pos);
+            o->position(pos);
+
+            nlohmann::json patch = 
+            {
+                { "position", o->at("position") }
+            };
+
+            Editor::Call("PatchSceneObject", o->uuid(), patch.dump());
         }
     }
 }
@@ -382,6 +390,14 @@ void GizmoInteraction::ApplyGizmoRotation(const std::set<SceneObjectID>& sceneOb
         o->position(p);
         o->rotationQ(r);
         o->at("rotation") = FromXMFLOAT3(Quaternion2Euler(r));
+
+        nlohmann::json patch = 
+        {
+            { "position", o->at("position") },
+            { "rotation", o->at("rotation")}
+        };
+
+        Editor::Call("PatchSceneObject", o->uuid(), patch.dump());
     }
 }
 
@@ -415,6 +431,14 @@ void GizmoInteraction::ApplyGizmoScale(const std::set<SceneObjectID>& sceneObjec
 
         o->position(p);
         o->scale(s);
+
+        nlohmann::json patch = 
+        {
+            { "position", o->at("position") },
+            { "scale", o->at("scale") }
+        };
+
+        Editor::Call("PatchSceneObject", o->uuid(), patch.dump());
     }
 }
 

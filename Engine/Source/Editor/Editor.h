@@ -151,8 +151,8 @@ namespace Editor {
 	void RenderGizmos(SceneUnitId id, CameraID camera, wgpu::CommandEncoder encoder);
 	// void ResetGizmoVariableWorkers(SceneUnitId unit);
 		
-	// //Mouse Processing
-	void CreateMouseProcessingCallbacks();
+	//Input Processing
+	void CreateInputProcessingCallbacks();
 	EM_BOOL OnMouseMove(int eventType, const EmscriptenMouseEvent* e, void* userData);
 	EM_BOOL OnMouseDown(int eventType, const EmscriptenMouseEvent* e, void* userData);
 	EM_BOOL OnMouseUp(int eventType, const EmscriptenMouseEvent* e, void* userData);

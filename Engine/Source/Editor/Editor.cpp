@@ -221,7 +221,7 @@ namespace Editor
 	//Editor LifeCycle
 	void InitEditor()
 	{
-		CreateMouseProcessingCallbacks();
+		CreateInputProcessingCallbacks();
 		// initialized = true;
 		// loadingProgress.loadSceneUnitModal = true;
 		// LoadWorkbench();
@@ -1514,7 +1514,7 @@ namespace Editor
 	}
 
 	//Mouse Processing
-	void CreateMouseProcessingCallbacks()
+	void CreateInputProcessingCallbacks()
 	{
 		emscripten_set_mousemove_callback("#canvas", nullptr, EM_TRUE, OnMouseMove);
 		emscripten_set_mousedown_callback("#canvas", nullptr, EM_TRUE, OnMouseDown);
@@ -2021,7 +2021,6 @@ namespace Editor
 	{
 		if (pickedObjectId == 0U)
 		{
-			// SelectSceneObject(id, "");
 			return;
 		}
 
@@ -2077,11 +2076,10 @@ namespace Editor
 		else
 		{
 			selectionSet.insert(sceneObject);
+			OpenSceneObject(sceneObject.uuid());
 		}
 
 		gizmos.at(sceneObject.unit())->ResetGizmoTransformation();
-
-		// ResetGizmoVariableWorkers(unit);
 	}
 
 	//BoundingBox

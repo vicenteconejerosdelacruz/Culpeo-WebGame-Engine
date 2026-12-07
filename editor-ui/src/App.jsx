@@ -3,6 +3,7 @@ import { TopToolbar } from "./components/TopToolbar";
 import { RightPanel } from "./components/RightPanel";
 import { ViewportCanvas } from "./components/ViewportCanvas";
 import { EngineBridge } from "./bridge/engineBridge";
+import { getObjectKey,  patchJObject } from "./utils/JObject"
 
 export default function App() {
     // "stopped" | "playing" | "paused"
@@ -57,6 +58,22 @@ export default function App() {
             )
         }
 
+        ui.PatchSceneObject = (uuid, jsonString) => {
+            try
+            {
+                let elemIdx = openedSceneObjects.findIndex(o=>o.uuid===uuid)
+                if(elemIdx===-1) return
+
+                let newObjects = JSON.parse(JSON.stringify(openedSceneObjects))
+                const patch = typeof jsonString === "string" ? JSON.parse(jsonString) : jsonString
+                patchJObject(newObjects[elemIdx], patch)
+
+                setOpenedSceneObjects(newObjects)
+            } catch(err) {
+                console.error("Error parsing scene object patch from C++:", err);
+            }
+        }
+
         // C++ puede enviar el JSON de jerarquía cuando cambie la escena
         ui.UpdateTemplates = (jsonString) => {
             try {
@@ -92,7 +109,6 @@ export default function App() {
             }
         }
 
-
         return () => {
             delete ui.onPlayStateChanged;
             delete ui.onHierarchyUpdated;
@@ -100,7 +116,7 @@ export default function App() {
     }, [
         openedSceneObjects,
         setSelectedSceneObject,
-        setSelectedSceneObject
+        setOpenedSceneObjects,
     ]);
 
     const changeState = (nextState) => {
@@ -138,6 +154,19 @@ export default function App() {
         console.log("Acción de menú:", actionId);
     };
 
+    const handleSelectSceneObject = (obj) => {
+        const key = getObjectKey(obj);
+        if (key == null) return;
+        const uuid = String(key);
+
+        if(openedSceneObjects.some(o=>o.uuid===uuid)) {
+            setSelectedSceneObject(uuid)
+            return
+        }
+        
+        EngineBridge.OpenSceneObject(uuid);
+    };
+
     const closeSceneObject = (uuid) => {
         if(selectedSceneObject === uuid)
         {
@@ -162,6 +191,7 @@ export default function App() {
                 <RightPanel
                     sceneObjects={sceneObjects}
                     selectedSceneObject={selectedSceneObject}
+                    handleSelectSceneObject={handleSelectSceneObject}
                     setSelectedSceneObject={setSelectedSceneObject}
                     openedSceneObjects={openedSceneObjects}
                     closeSceneObject={closeSceneObject}
