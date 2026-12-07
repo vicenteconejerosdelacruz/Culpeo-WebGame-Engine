@@ -682,7 +682,6 @@ function BooleanEditor({ object, attName, value, onCommit }) {
     );
 }
 
-/*
 function normalizeFloat(raw) {
     const num = typeof raw === "number" ? raw : Number(raw);
     return Number.isFinite(num) ? num : 0;
@@ -692,7 +691,7 @@ function formatFloatString(num) {
     return Number.isFinite(num) ? String(Number(num.toFixed(4))) : "0";
 }
 
-function FloatEditor({ value, onCommit }) {
+function FloatEditor({ object, attName, value, onCommit }) {
     const baseNum = normalizeFloat(value);
     const [draft, setDraft] = useState(() => formatFloatString(baseNum));
     const isFocusedRef = useRef(false);
@@ -724,7 +723,7 @@ function FloatEditor({ value, onCommit }) {
         setDraft(formatted);
 
         if (finalNum !== baseNum) {
-            onCommit?.(finalNum);
+            onCommit?.(object, attName, finalNum);
         }
     };
 
@@ -813,7 +812,7 @@ function resolveSelectedOptionIndex(options, currentValue) {
     return foundIdx;
 }
 
-function EnumEditor({ value, attrMeta, onCommit }) {
+function EnumEditor({ object, attName, value, attrMeta, onCommit }) {
     const options = normalizeEnumOptions(attrMeta?.values);
     const selectedIdx = resolveSelectedOptionIndex(options, value);
 
@@ -823,7 +822,7 @@ function EnumEditor({ value, attrMeta, onCommit }) {
         if (!chosen) return;
 
         if (chosen.value !== value) {
-            onCommit?.(chosen.value);
+            onCommit?.(object, attName, chosen.value);
         }
     };
 
@@ -851,6 +850,7 @@ function EnumEditor({ value, attrMeta, onCommit }) {
     );
 }
 
+/*
 function sanitizeSection(rawSection, defaults) {
     const src = rawSection && typeof rawSection === "object" ? rawSection : {};
     const result = {};
@@ -1296,17 +1296,17 @@ export const attributesMap = new Map([
         "jedv_t_boolean",
         ({ object, attName, value, onCommit }) => <BooleanEditor object={object} attName={attName} value={value} onCommit={onCommit} />,
     ]
-    /*,
+    ,
     [
         "jedv_t_float",
-        ({ value, onCommit }) => <FloatEditor value={value} onCommit={onCommit} />,
+        ({ object, attName, value, onCommit }) => <FloatEditor object={object} attName={attName} value={value} onCommit={onCommit} />,
     ],
     [
         "jedv_t_enum",
-        ({ value, attrMeta, onCommit }) => (
-            <EnumEditor value={value} attrMeta={attrMeta} onCommit={onCommit} />
+        ({ object, attName, value, attrMeta, onCommit }) => (
+            <EnumEditor object={object} attName={attName} value={value} attrMeta={attrMeta} onCommit={onCommit} />
         ),
-    ],
+    ]/*,
     [
         "jedv_t_projection_type",
         ({ value, onCommit }) => <ProjectionTypeEditor value={value} onCommit={onCommit} />,
