@@ -108,6 +108,14 @@ namespace Scene
 
 	void Light::EditorStep()
 	{
+		if(hasShadowMaps() && !shadowMapCameras.empty())
+		{
+			if(sceneObject->dirty(SceneObject::SceneObject_UpdateFlags::Update_position) || sceneObject->dirty(SceneObject::SceneObject_UpdateFlags::Update_rotation))
+			{
+				UpdateShadowMapCameraTransformation();
+			}
+		}
+
 		#include <Editor/JPatchController.h>
 		#include "LightAtt.h"
 		#include <JEnd.h>

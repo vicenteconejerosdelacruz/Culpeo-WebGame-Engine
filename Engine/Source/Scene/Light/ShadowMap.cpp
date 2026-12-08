@@ -664,8 +664,8 @@ namespace Scene
 
 		shadowMapNearFarPlanes.clear();
 
-		SceneObjectID viewObj = SceneObjectID(unit, *cameras().begin());
-		CameraID viewCamera = CameraID(viewObj);
+		SceneObjectID viewObj(unit, *cameras().begin());
+		CameraID viewCamera(viewObj);
 
 		unsigned int numCascades = static_cast<unsigned int>(ARRAYSIZE(cascadePartitionsZeroToOne) - 1ULL);
 
@@ -706,8 +706,6 @@ namespace Scene
 	void Light::UpdateSpotShadowMapCameraProperties()
 	{
 		float spotDim = 2.0f * sinf(XMConvertToRadians(coneAngle())) * farZ();
-		// shadowMapScissorRect.push_back({ 0, 0, static_cast<long>(shadowMapWidth()), static_cast<long>(shadowMapHeight()) });
-		//shadowMapViewport.push_back({ 0.0f , 0.0f, static_cast<float>(shadowMapSize()), static_cast<float>(shadowMapSize()), 0.0f, 1.0f });
 		JRect& rect = shadowMapAtlasRects.at(0);
 		shadowMapViewport.push_back({
 			static_cast<float>(rect.left),
@@ -725,15 +723,11 @@ namespace Scene
 	void Light::UpdatePointShadowMapCameraProperties()
 	{
 		float fDim = static_cast<float>(shadowMapSize());
-		// long lDim = static_cast<long>(shadowMapWidth());
 
 		// shadowMapScissorRect.clear();
 		shadowMapViewport.clear();
 		for (unsigned int i = 0U; i < 6U; i++)
 		{
-			// shadowMapScissorRect.push_back({ 0, static_cast<long>(i) * lDim, lDim, static_cast<long>(i + 1U) * lDim });
-			//shadowMapViewport.push_back({ 0.0f, static_cast<float>(i) * fDim, fDim, fDim, 0.0f, 1.0f });
-			// shadowMapViewport.push_back({ 0.0f , 0.0f, static_cast<float>(shadowMapSize()), static_cast<float>(shadowMapSize()), 0.0f, 1.0f });
 			JRect& rect = shadowMapAtlasRects.at(i);
 			shadowMapViewport.push_back({
 				static_cast<float>(rect.left),

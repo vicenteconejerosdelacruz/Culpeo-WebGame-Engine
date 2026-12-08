@@ -276,7 +276,10 @@ namespace Scene
 		#if defined(_EDITOR)
 		using namespace Game;
 		using namespace Editor;
+
+		ControllersEditorStep(id);
 		#endif
+		
 		auto& uuidSceneObjects = SUSceneObjects.at(id);
 
 		for(auto& [uuid, tup]:uuidSceneObjects)
@@ -315,8 +318,5 @@ namespace Scene
 				so->clean(SceneObject::SceneObject_UpdateFlags::Update_name);
 			}
 		}
-		#if defined(_EDITOR)
-		ControllersEditorStep(id);
-		#endif
 	}
 }

@@ -358,6 +358,7 @@ void GizmoInteraction::ApplyGizmoTranslation(const std::set<SceneObjectID>& scen
             XMFLOAT3 pos{};
             XMStoreFloat3(&pos, p);
             o->position(pos);
+            o->flag(SceneObject::SceneObject_UpdateFlags::Update_position);
 
             nlohmann::json patch = 
             {
@@ -389,6 +390,7 @@ void GizmoInteraction::ApplyGizmoRotation(const std::set<SceneObjectID>& sceneOb
         o->position(p);
         o->rotationQ(r);
         o->at("rotation") = FromXMFLOAT3(Quaternion2Euler(r));
+        o->flag(std::vector<size_t>({ SceneObject::SceneObject_UpdateFlags::Update_position, SceneObject::SceneObject_UpdateFlags::Update_rotation }));
 
         nlohmann::json patch = 
         {
@@ -430,6 +432,7 @@ void GizmoInteraction::ApplyGizmoScale(const std::set<SceneObjectID>& sceneObjec
 
         o->position(p);
         o->scale(s);
+        o->flag(std::vector<size_t>({ SceneObject::SceneObject_UpdateFlags::Update_position, SceneObject::SceneObject_UpdateFlags::Update_scale }));
 
         nlohmann::json patch = 
         {
