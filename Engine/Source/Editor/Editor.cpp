@@ -58,7 +58,7 @@ namespace Editor
 
 	//SceneUnits/levels
 	SceneUnitId currentSceneUnitId=0ULL;
-	// std::vector<std::tuple<SceneUnitId, std::string>> currentLevelName;
+	std::vector<std::tuple<SceneUnitId, std::string>> currentLevelName;
 	// std::unordered_map<SceneUnitId, bool> levelModified;
 	// std::unordered_map<SceneUnitId, bool> defaultLevel;
 	//Gizmos
@@ -341,6 +341,7 @@ namespace Editor
 		CreateSceneUnitSelection(id);
 		CreateSceneUnitGizmos(id);
 
+		currentLevelName.push_back(std::make_tuple(id, "defaultLevel"));
 		/*
 		currentLevelName.push_back(std::make_tuple(id, loadingProgress.levelName));
 		levelModified.insert_or_assign(id, false);
@@ -353,6 +354,11 @@ namespace Editor
 		CreateSceneUnitGameController(id);
 		loadingProgress.Reset();
 		*/
+	}
+
+	SceneUnitId GetCurrentSceneUnitId()
+	{
+		return currentSceneUnitId;
 	}
 
 	void MarkSceneHierarchyModified(SceneUnitId id)
@@ -3109,6 +3115,14 @@ namespace Editor
 	void OnCanvasResize(int width, int height)
 	{
 		renderer->ResizeSwapChain(width, height);
+
+		for(auto& [id,_] : currentLevelName)
+		{
+			for(auto& cam:GetWindowCameras(id))
+			{
+				cam->UpdateProjection();
+			}
+		}
 	}
 
 	void OpenSceneObject(JUUID uuid)

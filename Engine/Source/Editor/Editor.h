@@ -84,6 +84,7 @@ namespace Editor {
 	// void SaveWorkbench(std::string topItem = "");
 	// void LevelLoadingProgress(std::string asset, unsigned int count, unsigned int total);
 	void OnLevelLoaded(SceneUnitId id);
+	SceneUnitId GetCurrentSceneUnitId();
 	// void CloseScene(SceneUnitId id, std::function<void()> onCloseScene = [] {});
 	// void LoadGameLevel(std::string levelName,
 	// 	std::function<void(SceneUnitId id)> onLevelLoaded,

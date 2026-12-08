@@ -850,7 +850,7 @@ function EnumEditor({ object, attName, value, attrMeta, onCommit }) {
     );
 }
 
-/*
+//jedv_t_projection
 function sanitizeSection(rawSection, defaults) {
     const src = rawSection && typeof rawSection === "object" ? rawSection : {};
     const result = {};
@@ -945,21 +945,21 @@ function ScalarNumberField({ label, value, onCommitNumber }) {
     );
 }
 
-function ProjectionTypeEditor({ value, onCommit }) {
+function ProjectionTypeEditor({ object, attName, value, onCommit }) {
     const data = normalizeProjectionData(value);
     const isOrtho = data.projectionType === "orthographic";
     const activeSection = isOrtho ? data.orthographic : data.perspective;
     const activeFields = isOrtho ? ORTHOGRAPHIC_FIELDS : PERSPECTIVE_FIELDS;
 
     const emitFullObject = (nextType, nextPerspective, nextOrthographic) => {
-        onCommit?.({
+        onCommit?.(object, attName, {
             projectionType: nextType,
             perspective: { ...nextPerspective },
             orthographic: { ...nextOrthographic },
         });
     };
 
-const handleTypeChange = (e) => {
+    const handleTypeChange = (e) => {
         const nextType = e.target.value === "orthographic" ? "orthographic" : "perspective";
         if (nextType !== data.projectionType) {
             emitFullObject(nextType, data.perspective, data.orthographic);
@@ -1008,6 +1008,7 @@ const handleTypeChange = (e) => {
     );
 }
 
+/*
 function normalizeVec3Array(raw, fallback = [0, 0, 0]) {
     if (Array.isArray(raw)) {
         return [
@@ -1306,11 +1307,11 @@ export const attributesMap = new Map([
         ({ object, attName, value, attrMeta, onCommit }) => (
             <EnumEditor object={object} attName={attName} value={value} attrMeta={attrMeta} onCommit={onCommit} />
         ),
-    ]/*,
+    ],
     [
         "jedv_t_projection_type",
-        ({ value, onCommit }) => <ProjectionTypeEditor value={value} onCommit={onCommit} />,
-    ],
+        ({ object, attName, value, onCommit }) => <ProjectionTypeEditor object={object} attName={attName} value={value} onCommit={onCommit} />,
+    ]/*,
     [
         "jedv_t_lighttype",
         ({ value, onCommit }) => <LightTypeEditor value={value} onCommit={onCommit} />,
