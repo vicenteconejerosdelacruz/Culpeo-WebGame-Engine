@@ -5,7 +5,10 @@
 #include <Editor.h>
 // #include <Builder/ReleaseBuilder.h>
 #endif
+#include <Renderer.h>
 #include <SimpleMath.h>
+
+extern std::unique_ptr<JRenderer> renderer;
 
 namespace Scene
 {
@@ -395,21 +398,25 @@ namespace Scene
 		bb->OnPick = [&] { Editor::SelectSceneObject(sceneObject); };
 		return bb;
 	}
-	/*
 
-	void Light::UpdateBillboard(RenderableID renderable)
+	void Light::UpdateBillboard(RenderableID r)
 	{
-		assert(!renderable.empty());
-		if (renderable.empty()) return;
+		assert(r);
+		if (!r) return;
 
+		r->sceneObject->position(position());
+		r->WriteUniformBuffer(renderer->GetBackBufferIndex());
+
+		/*
 		auto& scene = GetSceneUnit(unit);
 
 		XMFLOAT3 baseColor = color();
 		renderable->position(position());
 		renderable->WriteConstantsBuffer("baseColor", &baseColor, scene->Frame());
 		renderable->WriteConstantsBuffer(scene->Frame());
+		*/
 	}
-*/
+
 	BoundingBox Light::GetBoundingBox()
 	{
 		return BoundingBox(position(), { 0.1f,0.1f,0.1f });

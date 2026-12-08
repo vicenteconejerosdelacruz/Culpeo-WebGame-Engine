@@ -157,7 +157,8 @@ namespace Game
 		virtual BoundingBox GetBoundingBox() { return BoundingBox(); };
 
 		virtual void SetInitialConditions() {};
-#if defined(_EDITOR)
+		
+		#if defined(_EDITOR)
 		void WriteJson(nlohmann::json& j) override;
 		void WriteEditorJson(nlohmann::json& j) override;
 		// static void GatherFiles(nlohmann::json& json, std::set<std::filesystem::path>& filesToCopy, std::set<JUUID>& templates, ThreadSafeStream& logStream) {}
@@ -165,7 +166,8 @@ namespace Game
 		// virtual std::vector<std::pair<std::string, JsonToEditorValueType>> GetControllerAttributes() { return Game::GetControllerAttributes(); }
 		// virtual void SwitchToPlayMode() {};
 		virtual void EditorStep(){};
-#endif
+		#endif
+
 		virtual void Map(SUUUID so);
 		virtual void Unmap();
 
@@ -183,7 +185,10 @@ namespace Game
 		// virtual void BindNestedControllers(Local<Context> context, Isolate* isolate, std::unique_ptr<SceneUnitScripting>& scriptData) {}
 
 		//Billboard
+		#if defined(_EDITOR)
 		virtual RenderableID CreateBillboard(CameraID camera) { return RenderableID(); }
+		virtual void UpdateBillboard(RenderableID r) {}
+		#endif
 
 		SceneUnitId unit;
 		SceneObjectID sceneObject;

@@ -5,8 +5,11 @@
 #include <Editor.h>
 // #include <Builder/ReleaseBuilder.h>
 #endif
+#include <Renderer.h>
 // #include <AudioSystem.h>
 // #include <Sound/Sound.h>
+
+extern std::unique_ptr<JRenderer> renderer;
 
 namespace Scene
 {
@@ -387,20 +390,23 @@ void SoundFX::BindToScene()
 		return bb;
 	}
 
-	/*
-	void SoundFX::UpdateBillboard(RenderableID renderable)
+	void SoundFX::UpdateBillboard(RenderableID r)
 	{
-		assert(!renderable.empty());
-		if (renderable.empty()) return;
+		assert(r);
+		if (!r) return;
 
-		auto& scene = GetSceneUnit(unit);
+		r->sceneObject->position(position());
+		r->WriteUniformBuffer(renderer->GetBackBufferIndex());
+		// assert(!renderable.empty());
+		// if (renderable.empty()) return;
 
-		XMFLOAT3 baseColor = { 1.0f,1.0f,1.0f };
-		renderable->position(position());
-		renderable->WriteConstantsBuffer("baseColor", &baseColor, scene->Frame());
-		renderable->WriteConstantsBuffer(scene->Frame());
+		// auto& scene = GetSceneUnit(unit);
+
+		// XMFLOAT3 baseColor = { 1.0f,1.0f,1.0f };
+		// renderable->position(position());
+		// renderable->WriteConstantsBuffer("baseColor", &baseColor, scene->Frame());
+		// renderable->WriteConstantsBuffer(scene->Frame());
 	}
-	*/
 
 	BoundingBox SoundFX::GetBoundingBox()
 	{

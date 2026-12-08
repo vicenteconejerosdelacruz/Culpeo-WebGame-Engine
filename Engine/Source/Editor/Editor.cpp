@@ -535,7 +535,7 @@ namespace Editor
 		}
 
 		UpdateBoundingBox(currentSceneUnitId);
-		// UpdateBillboards(currentSceneUnitId);
+		UpdateBillboards(currentSceneUnitId);
 	}
 
 	/*
@@ -2348,8 +2348,8 @@ namespace Editor
 
 		auto& reg = billboards.at(id).billboardRegistry;
 
-		//CameraID camera(editorCameraUUID.at(id)->at("controllers").at("camera"));
-		CameraID camera(levelCameraUUID.at(id)->at("controllers").at("camera"));
+		// CameraID camera(levelCameraUUID.at(id)->at("controllers").at("camera"));
+		CameraID camera(levelCameraUUID.at(id));
 
 		for (auto it = reg.begin(); it != reg.end(); it++)
 		{
@@ -2360,18 +2360,6 @@ namespace Editor
 			if (so->contains("hidden") && so->at("hidden") == true) continue;
 
 			it->second = controller->CreateBillboard(camera);
-			/*
-			it->second = so->CreateBillboard(camera);
-			*/
-			if (!it->second.empty())
-			{
-				/*
-				auto& bb = it->second;
-				bb->BindToScene();
-				BindRenderableToPickingPass(bb);
-				so->UpdateBillboard(bb);
-				*/
-			}
 		}
 	}
 
@@ -2432,22 +2420,24 @@ namespace Editor
 	}
 	*/
 
-	/*
-	void UpdateBillboards()
+	void UpdateBillboards(SceneUnitId id)
 	{
+		/*
 		if (!currentSceneUnitId || GetCountFromMouseCameras(currentSceneUnitId) == 0ULL) return;
-
-		auto& reg = billboards.at(currentSceneUnitId).billboardRegistry;
+		*/
+		auto& reg = billboards.at(id).billboardRegistry;
 
 		for (auto it = reg.begin(); it != reg.end(); it++)
 		{
+			GetController<Controller>(it->first)->UpdateBillboard(it->second);
+			/*
 			if (it->second.empty()) continue;
 
 			auto so = GetSceneObjectPointer(currentSceneUnitId, it->first);
 			so->UpdateBillboard(it->second);
+			*/
 		}
 	}
-	*/
 
 	/*
 	void DestroyPendingBillboards()

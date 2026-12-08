@@ -245,15 +245,16 @@ namespace Scene {
 		void WriteUniformBufferShadowMapAttributes(ShadowMapAttributes& atts, unsigned int& index);
 		void RenderShadowMap(std::function<void(unsigned int)> renderScene, wgpu::RenderPassEncoder& passEncoder);
 
-#if defined(_EDITOR)
+		#if defined(_EDITOR)
 		// virtual void EditorPreview(size_t flags);
 		// virtual void DestroyEditorPreview();
 		// void CreateShadowMapMinMaxChain();
 		// void DestroyShadowMapMinMaxChain();
 		// void RenderShadowMapMinMaxChain();
 
-		// //Billboard
+		//Billboard
 		RenderableID CreateBillboard(CameraID camera) override;
+		void UpdateBillboard(RenderableID r) override;
 		// virtual void UpdateBillboard(RenderableID renderable);
 		BoundingBox GetBoundingBox() override;
 		// //Gizmo
@@ -262,7 +263,7 @@ namespace Scene {
 		void WriteEditorJson(nlohmann::json& j) override;
 		void EditorStep() override;
 		// static void GatherFiles(nlohmann::json& json, std::set<std::filesystem::path>& filesToCopy, std::set<JUUID>& templates, ThreadSafeStream& logStream);
-#endif
+		#endif
 
 		// DeleteHook markedForDelete;
 		bool renderReady = false;
@@ -275,13 +276,13 @@ namespace Scene {
 		// RenderToTexturePassID shadowMapRenderPass;
 		std::vector<std::tuple<float, float>> shadowMapNearFarPlanes;
 		XMFLOAT2 shadowMapTexelInvSize;
-#if defined(_EDITOR)
+		#if defined(_EDITOR)
 		// unsigned int const destroyStepsCount = 2U;
 		// unsigned int destroySteps;
 		// bool destroySMChain = false;
 		// std::vector<RenderPassInstanceID> shadowMapMinMaxChainRenderPass;
 		// RenderPassInstanceID shadowMapMinMaxChainResultRenderPass;
-#endif
+		#endif
 	};
 
 	CONTROLLER_DECL_FULL(Light);

@@ -1209,20 +1209,24 @@ namespace Scene
 		return bb;
 	}
 
-/*
-	void Camera::UpdateBillboard(RenderableID renderable)
+	void Camera::UpdateBillboard(RenderableID r)
 	{
-		assert(!renderable.empty());
-		if (renderable.empty()) return;
+		assert(r);
+		if (!r) return;
 
-		auto& scene = GetSceneUnit(unit);
+		r->sceneObject->position(position());
+		r->WriteUniformBuffer(renderer->GetBackBufferIndex());
 
-		XMFLOAT3 baseColor = { 1.0f,1.0f,1.0f };
-		renderable->position(position());
-		renderable->WriteConstantsBuffer("baseColor", &baseColor, scene->Frame());
-		renderable->WriteConstantsBuffer(scene->Frame());
+		// assert(!renderable.empty());
+		// if (renderable.empty()) return;
+
+		// auto& scene = GetSceneUnit(unit);
+
+		// XMFLOAT3 baseColor = { 1.0f,1.0f,1.0f };
+		// renderable->position(position());
+		// renderable->WriteConstantsBuffer("baseColor", &baseColor, scene->Frame());
+		// renderable->WriteConstantsBuffer(scene->Frame());
 	}
-*/
 
 	BoundingBox Camera::GetBoundingBox()
 	{

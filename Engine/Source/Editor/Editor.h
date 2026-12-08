@@ -210,7 +210,7 @@ namespace Editor {
 	void ShowBillboard(RenderableID billboard);
 	void HideBillboards(SceneUnitId id);
 	void HideBillboard(RenderableID billboard);
-	void UpdateBillboards();
+	void UpdateBillboards(SceneUnitId id);
 
 	//Game Mode Activation
 	bool IsPlaying(SceneUnitId id);

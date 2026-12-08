@@ -3,6 +3,6 @@
 
 struct BillboardRegistry
 {
-	std::map<JUUID, RenderableID> billboardRegistry; //scene object -> renderable billboard
+	std::map<JUUID, RenderableID> billboardRegistry; //controller -> renderable billboard
 	std::set<RenderableID> billboardsToDestroy;
 };

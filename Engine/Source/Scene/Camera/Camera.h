@@ -219,6 +219,7 @@ namespace Scene {
 		// virtual void EditorPreview(size_t flags);
 		// virtual void DestroyEditorPreview();
 		RenderableID CreateBillboard(CameraID camera) override;
+		void UpdateBillboard(RenderableID r) override;
 		// virtual void UpdateBillboard(RenderableID renderable);
 		BoundingBox GetBoundingBox() override;
 

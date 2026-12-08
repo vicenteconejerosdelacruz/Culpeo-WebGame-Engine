@@ -97,6 +97,7 @@ namespace Scene
 
 #if defined(_EDITOR)
 		RenderableID CreateBillboard(CameraID camera) override;
+		void UpdateBillboard(RenderableID r) override;
 		// virtual void UpdateBillboard(RenderableID renderable);
 		BoundingBox GetBoundingBox() override;
 
