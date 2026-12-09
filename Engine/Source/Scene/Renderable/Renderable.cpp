@@ -994,7 +994,7 @@ namespace Scene
 	}
 
 	#if defined(_EDITOR)
-	void Renderable::WriteUniformObjectId(RenderPassInstanceID pass, unsigned int objectId, unsigned int frame)
+	void Renderable::WriteUniformObjectId(RenderPassInstanceID pass, unsigned int objectId)
 	{
 		if(!materials.contains(pass))
 			return;
@@ -1009,6 +1009,22 @@ namespace Scene
 		}
 	}
 	#endif
+
+	void Renderable::WriteMaterialAttribute(std::function<bool(RenderableID r, RenderPassInstanceID pass, MaterialInstanceID mat)> writer)
+	{
+		for(auto &[pass,matsvec] : materials)
+		{
+			for(unsigned int i = 0; i < matsvec.size(); i++)
+			{
+				auto& mi = materials[pass].at(i);
+				if(writer(uuid(), pass, mi))
+				{
+					auto& ub = uniformBuffers[pass].at(i);
+					ub->push(mi->materialAttributes,0);
+				}
+			}
+		}
+	}
 	
 	//Animation
 	void Renderable::CreateAnimationSequences()

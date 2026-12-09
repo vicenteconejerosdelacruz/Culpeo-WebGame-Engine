@@ -1935,8 +1935,6 @@ namespace Editor
 
 	void RenderPickingPass(SceneUnitId id, CameraID camera, wgpu::CommandEncoder& encoder)
 	{
-		unsigned int frame = renderer->GetBackBufferIndex();
-
 		#if !defined(_EDITOR_PICKINGPASS)
 		return;
 		#endif
@@ -1962,7 +1960,7 @@ namespace Editor
 						#endif
 						) continue;
 
-					r->WriteUniformObjectId(rp, objectId, frame);
+					r->WriteUniformObjectId(rp, objectId);
 					r->Render(id, passEncoder, rp, camera);
 					objectId++;
 				}

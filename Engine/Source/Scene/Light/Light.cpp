@@ -404,17 +404,14 @@ namespace Scene
 		assert(r);
 		if (!r) return;
 
-		r->sceneObject->position(position());
-		r->WriteUniformBuffer(renderer->GetBackBufferIndex());
-
-		/*
-		auto& scene = GetSceneUnit(unit);
-
 		XMFLOAT3 baseColor = color();
-		renderable->position(position());
-		renderable->WriteConstantsBuffer("baseColor", &baseColor, scene->Frame());
-		renderable->WriteConstantsBuffer(scene->Frame());
-		*/
+
+		r->sceneObject->position(position());
+		r->WriteMaterialAttribute([baseColor](RenderableID r, RenderPassInstanceID pass, MaterialInstanceID mat){
+			mat->materialAttributes.baseColor = baseColor;
+			return true;
+		});
+		r->WriteUniformBuffer(renderer->GetBackBufferIndex());
 	}
 
 	BoundingBox Light::GetBoundingBox()

@@ -166,8 +166,9 @@ namespace Scene
 		void WriteAnimationUniformBuffer(unsigned int frame);
 		void WriteUniformBuffer(unsigned int frame);
 		#if defined(_EDITOR)
-		void WriteUniformObjectId(RenderPassInstanceID pass, unsigned int objectId, unsigned int frame);
+		void WriteUniformObjectId(RenderPassInstanceID pass, unsigned int objectId);
 		#endif
+		void WriteMaterialAttribute(std::function<bool(RenderableID r, RenderPassInstanceID pass, MaterialInstanceID mat)> writer);
 
 		//Animation
 		void CreateAnimationSequences();
