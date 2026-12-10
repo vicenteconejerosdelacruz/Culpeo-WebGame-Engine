@@ -25,7 +25,7 @@ const HeaderItem = ({
     )
 }
 
-const ObjectDetail = ({activeObject, handleAttributeChange, hierarchyTree, templates, onDeleteController}) =>
+const ObjectDetail = ({activeObject, handleAttributeChange, hierarchyTree, templates, onDeleteController, controllersByType, templatesByType}) =>
 {
     return (
         <div className="object-details-panel">
@@ -35,7 +35,9 @@ const ObjectDetail = ({activeObject, handleAttributeChange, hierarchyTree, templ
                     handleAttributeChange,
                     [],
                     { sceneHierarchy: hierarchyTree, templates },
-                    onDeleteController
+                    onDeleteController,
+                    controllersByType,
+                    templatesByType
                 )}
             </ul>
         </div>
@@ -50,10 +52,9 @@ export function RightPanel({
     openedSceneObjects = [],
     closeSceneObject,
     templates = [],
+    controllersByType,
+    templatesByType,
 }) {
-    // const [openObjectUuids, setOpenObjectUuids] = useState([]);
-    // const [selectedTemplateId, setSelectedTemplateId] = useState(null);
-    // const [activeObjectUuid, setActiveObjectUuid] = useState(null);
 
     const hierarchyTree = useMemo(
         () => buildHierarchyTree(sceneObjects),
@@ -72,50 +73,6 @@ export function RightPanel({
         }
         return map;
     }, [openedSceneObjects]);
-
-    /*
-    useEffect(() => {
-        setOpenObjectUuids((prev) => {
-            const filtered = prev.filter((uuid) => objectsByUuid.has(uuid));
-            return filtered.length === prev.length ? prev : filtered;
-        });
-    }, [objectsByUuid]);
-
-    useEffect(() => {
-        if (openObjectUuids.length === 0) {
-            setActiveObjectUuid(null);
-            return;
-        }
-        if (!activeObjectUuid || !openObjectUuids.includes(activeObjectUuid)) {
-            setActiveObjectUuid(openObjectUuids[openObjectUuids.length - 1]);
-        }
-    }, [openObjectUuids, activeObjectUuid]);
-    */
-
-    const handleCloseTab = (uuid) => {
-        /*
-        e.stopPropagation();
-
-        setOpenObjectUuids((prev) => {
-            const idx = prev.indexOf(uuidToClose);
-            if (idx === -1) return prev;
-
-            const next = prev.filter((u) => u !== uuidToClose);
-
-            if (activeObjectUuid === uuidToClose) {
-                const fallback = next[idx] ?? next[idx - 1] ?? null;
-                setActiveObjectUuid(fallback);
-            }
-
-            return next;
-        });
-        */
-    };
-
-    // const hasOpenInspectorTabs = openObjectUuids.length > 0;
-    // const activeObject = activeObjectUuid
-    //     ? objectsByUuid.get(activeObjectUuid) ?? null
-    //     : null;
 
     const handleTemplateClick = (tpl) => {
         //setSelectedTemplateId(tpl.id ?? tpl.name);
@@ -153,6 +110,8 @@ export function RightPanel({
                         hierarchyTree={hierarchyTree}
                         templates={templates}
                         onDeleteController={handleDeleteController}
+                        controllersByType={controllersByType}
+                        templatesByType={templatesByType}
                     />
                     }
                     {/*

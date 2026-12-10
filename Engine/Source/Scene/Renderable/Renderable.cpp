@@ -380,24 +380,16 @@ namespace Scene
 
 		XMMATRIX worldM = XMMatrixMultiply(XMMatrixMultiply(scaleM, rotationM), positionM);
 
-		/*
 		XMMATRIX animT = (!animationUseTransformation()) ? worldM : XMMatrixMultiply(animationTransformation, worldM);
 		if (attachedTo().empty())
-		{
 			return animT;
-		}
+
 		if (attachedBone().empty())
-		{
-			return XMMatrixMultiply(animT, RenderableID(unit, attachedTo())->world());
-		}
-		else
-		{
-			RenderableID parent(unit, attachedTo());
-			auto [mm, pos, a, b, c] = parent->GetBoneTransformation(attachedBone());
-			return XMMatrixMultiply(animT, mm);
-		}
-		*/
-		return worldM;
+			return XMMatrixMultiply(animT, RenderableID(SceneObjectID(unit, attachedTo()))->world());
+
+		RenderableID parent(SceneObjectID(unit, attachedTo()));
+		auto [mm, pos, a, b, c] = parent->GetBoneTransformation(attachedBone());
+		return XMMatrixMultiply(animT, mm);
 	}
 
 	void Renderable::CreateMeshInstances()

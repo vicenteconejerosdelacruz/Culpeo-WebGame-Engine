@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useMemo } from "react";
 import { drawAttributes } from "./drawAttributes";
 
 const AXES = ["X", "Y", "Z"];
@@ -51,6 +51,17 @@ const DEFAULT_LIGHT_DATA = {
     farZ: 100,
     zBias: 0.0005,
 };
+
+const TEMPLATES_TYPES = [
+    "Textures",
+    "HtmlUIs", 
+    "Sounds",
+    "Shaders", 
+    "RenderPass",
+    "Molds",
+    "Model3Ds",
+    "Materials"
+]
 
 function generateFallbackObjectName() {
     const randomNum = Math.floor(Math.random() * 1000);
@@ -561,7 +572,7 @@ function Float3AngleEditor({ object, attName, value, onCommit }) {
     );
 }
 
-function ControllerEntry({ controllerName, controllerObj, path, editorData, onCommit, onDeleteController }) {
+function ControllerEntry({ controllerName, controllerObj, path, editorData, onCommit, onDeleteController, controllersByType,templatesByType }) {
     const [isOpen, setIsOpen] = useState(true);
     const entryPath = [...path, controllerName];
 
@@ -615,7 +626,9 @@ function ControllerEntry({ controllerName, controllerObj, path, editorData, onCo
                         handleNestedCommit,
                         entryPath,
                         editorData,
-                        onDeleteController
+                        onDeleteController,
+                        controllersByType,
+                        templatesByType
                     )}
                 </ul>
             )}
@@ -623,7 +636,7 @@ function ControllerEntry({ controllerName, controllerObj, path, editorData, onCo
     );
 }
 
-function ControllerMapEditor({ value, path = [], editorData, onCommit, onDeleteController }) {
+function ControllerMapEditor({ value, path = [], editorData, onCommit, onDeleteController, controllersByType, templatesByType }) {
     const mapObj = value && typeof value === "object" && !Array.isArray(value) ? value : {};
     const entries = Object.entries(mapObj);
 
@@ -642,6 +655,8 @@ function ControllerMapEditor({ value, path = [], editorData, onCommit, onDeleteC
                     editorData={editorData}
                     onCommit={onCommit}
                     onDeleteController={onDeleteController}
+                    controllersByType={controllersByType}
+                    templatesByType={templatesByType}
                 />
             ))}
         </div>
@@ -1008,7 +1023,6 @@ function ProjectionTypeEditor({ object, attName, value, onCommit }) {
     );
 }
 
-/*
 function normalizeVec3Array(raw, fallback = [0, 0, 0]) {
     if (Array.isArray(raw)) {
         return [
@@ -1057,38 +1071,40 @@ function normalizeLightData(raw) {
     };
 }
 
-function LightTypeEditor({ value, onCommit }) {
-    const data = normalizeLightData(value);
+const clamp01 = (v) => Math.min(1, Math.max(0, Number.isFinite(v) ? v : 0));
+
+function float01ToHex([r, g, b]) {
+    const toByte = (v) =>
+        Math.round(clamp01(v) * 255)
+            .toString(16)
+            .padStart(2, "0");
+    return `#${toByte(r)}${toByte(g)}${toByte(b)}`;
+}
+
+function hexToFloat01(hex) {
+    const clean = hex.replace("#", "");
+    if (clean.length !== 6) return [1, 1, 1];
+    const r = parseInt(clean.slice(0, 2), 16) / 255;
+    const g = parseInt(clean.slice(2, 4), 16) / 255;
+    const b = parseInt(clean.slice(4, 6), 16) / 255;
+    return [r, g, b];
+}
+
+function LightTypeEditor({ object, attName, onCommit }) {
+    const data = normalizeLightData(object);
     const { lightType, hasShadowMaps } = data;
 
     const isAmbient = lightType === "Ambient";
-    const hasPosition = !isAmbient;
-    const hasRotation = lightType === "Spot" || lightType === "Directional";
     const hasAttenuation = lightType === "Spot" || lightType === "Point";
     const hasConeAngle = lightType === "Spot";
     const supportsShadows = !isAmbient;
     const showShadowDetails = supportsShadows && hasShadowMaps;
 
     const emitFullLightObject = (nextPatch) => {
-        const nextData = {
-            ...data,
-            ...nextPatch,
-        };
-
-        onCommit?.({
-            lightType: nextData.lightType,
-            color: [...nextData.color],
-            brightness: nextData.brightness,
-            position: [...nextData.position],
-            rotation: [...nextData.rotation],
-            attenuation: [...nextData.attenuation],
-            coneAngle: nextData.coneAngle,
-            hasShadowMaps: nextData.hasShadowMaps,
-            shadowMapSize: nextData.shadowMapSize,
-            nearZ: nextData.nearZ,
-            farZ: nextData.farZ,
-            zBias: nextData.zBias,
-        });
+        for (const [key, value] of Object.entries(nextPatch)) {
+            console.log(key,value)
+            onCommit?.(object, key, value)
+        }
     };
 
     const handleTypeChange = (e) => {
@@ -1115,10 +1131,17 @@ function LightTypeEditor({ value, onCommit }) {
             <div className="light-params-box">
                 <div className="projection-field-row">
                     <span className="projection-field-label">color</span>
-                    <div className="light-field-control">
+                    <div className="light-field-control" style={{ display: "flex", gap: "6px", alignItems: "center" }}>
+                        <input
+                            type="color"
+                            value={float01ToHex(data.color)}
+                            onChange={(e) =>
+                                emitFullLightObject({ color: hexToFloat01(e.target.value) })
+                            }
+                        />
                         <Float3Editor
                             value={data.color}
-                            onCommit={(nextColor) =>
+                            onCommit={(_,__, nextColor) =>
                                 emitFullLightObject({ color: normalizeVec3Array(nextColor, data.color) })
                             }
                         />
@@ -1130,40 +1153,12 @@ function LightTypeEditor({ value, onCommit }) {
                     <div className="light-field-control">
                         <FloatEditor
                             value={data.brightness}
-                            onCommit={(nextBrightness) =>
+                            onCommit={(_,__,nextBrightness) =>
                                 emitFullLightObject({ brightness: nextBrightness })
                             }
                         />
                     </div>
                 </div>
-
-                {hasPosition && (
-                    <div className="projection-field-row">
-                        <span className="projection-field-label">position</span>
-                        <div className="light-field-control">
-                            <Float3Editor
-                                value={data.position}
-                                onCommit={(nextPos) =>
-                                    emitFullLightObject({ position: normalizeVec3Array(nextPos, data.position) })
-                                }
-                            />
-                        </div>
-                    </div>
-                )}
-
-                {hasRotation && (
-                    <div className="projection-field-row">
-                        <span className="projection-field-label">rotation</span>
-                        <div className="light-field-control">
-                            <Float3AngleEditor
-                                value={data.rotation}
-                                onCommit={(nextRot) =>
-                                    emitFullLightObject({ rotation: normalizeVec3Array(nextRot, data.rotation) })
-                                }
-                            />
-                        </div>
-                    </div>
-                )}
 
                 {hasAttenuation && (
                     <div className="projection-field-row">
@@ -1171,7 +1166,7 @@ function LightTypeEditor({ value, onCommit }) {
                         <div className="light-field-control">
                             <Float3Editor
                                 value={data.attenuation}
-                                onCommit={(nextAtt) =>
+                                onCommit={(_,__, nextAtt) =>
                                     emitFullLightObject({ attenuation: normalizeVec3Array(nextAtt, data.attenuation) })
                                 }
                             />
@@ -1185,7 +1180,7 @@ function LightTypeEditor({ value, onCommit }) {
                         <div className="light-field-control">
                             <FloatEditor
                                 value={data.coneAngle}
-                                onCommit={(nextConeAngle) =>
+                                onCommit={(_,__, nextConeAngle) =>
                                     emitFullLightObject({ coneAngle: nextConeAngle })
                                 }
                             />
@@ -1200,7 +1195,7 @@ function LightTypeEditor({ value, onCommit }) {
                             <div className="light-field-control">
                                 <BooleanEditor
                                     value={hasShadowMaps}
-                                    onCommit={(nextHasShadows) =>
+                                    onCommit={(_,__, nextHasShadows) =>
                                         emitFullLightObject({ hasShadowMaps: nextHasShadows })
                                     }
                                 />
@@ -1214,7 +1209,7 @@ function LightTypeEditor({ value, onCommit }) {
                                     <div className="light-field-control">
                                         <FloatEditor
                                             value={data.shadowMapSize}
-                                            onCommit={(nextSize) =>
+                                            onCommit={(_,__, nextSize) =>
                                                 emitFullLightObject({ shadowMapSize: nextSize })
                                             }
                                         />
@@ -1226,7 +1221,7 @@ function LightTypeEditor({ value, onCommit }) {
                                     <div className="light-field-control">
                                         <FloatEditor
                                             value={data.nearZ}
-                                            onCommit={(nextNearZ) =>
+                                            onCommit={(_,__, nextNearZ) =>
                                                 emitFullLightObject({ nearZ: nextNearZ })
                                             }
                                         />
@@ -1238,7 +1233,7 @@ function LightTypeEditor({ value, onCommit }) {
                                     <div className="light-field-control">
                                         <FloatEditor
                                             value={data.farZ}
-                                            onCommit={(nextFarZ) =>
+                                            onCommit={(_,__, nextFarZ) =>
                                                 emitFullLightObject({ farZ: nextFarZ })
                                             }
                                         />
@@ -1250,7 +1245,7 @@ function LightTypeEditor({ value, onCommit }) {
                                     <div className="light-field-control">
                                         <FloatEditor
                                             value={data.zBias}
-                                            onCommit={(nextZBias) =>
+                                            onCommit={(_,__, nextZBias) =>
                                                 emitFullLightObject({ zBias: nextZBias })
                                             }
                                         />
@@ -1264,7 +1259,217 @@ function LightTypeEditor({ value, onCommit }) {
         </div>
     );
 }
-*/
+
+function ResourceVector({ type, object, attName, value, onCommit, resourcesByType }) {
+    const resources = useMemo(
+        () => resourcesByType.get(type) ?? [],
+        [type, resourcesByType]
+    );
+
+    const safeValue = Array.isArray(value) ? value : [];
+
+    const selectedResources = useMemo(
+        () =>
+            safeValue.map((uuid) => {
+                const found = resources.find((controller) => controller.uuid === uuid);
+                return { uuid, name: found?.name ?? uuid };
+            }),
+        [safeValue, resources]
+    );
+
+    const nonSelectedResources = useMemo(
+        () => resources.filter(({ uuid }) => !safeValue.includes(uuid)),
+        [safeValue, resources]
+    );
+
+    const handleChange = (index, newUuid) => {
+        if (!newUuid) return;
+
+        if (index < safeValue.length) {
+            const nextValue = safeValue.map((item, idx) => (idx === index ? newUuid : item));
+            onCommit?.(object, attName, nextValue);
+        } else {
+            const nextValue = [...safeValue, newUuid];
+            onCommit?.(object, attName, nextValue);
+        }
+    };
+
+    return (
+        <div className="resources-vector">
+            {selectedResources.map((selected, index) => {
+                const options = [selected, ...nonSelectedResources];
+                return (
+                    <select
+                        key={`${selected.uuid}-${index}`}
+                        className="attr-select"
+                        value={selected.uuid}
+                        onChange={(e) => handleChange(index, e.target.value)}
+                    >
+                        {options.map((opt) => (
+                            <option key={opt.uuid} value={opt.uuid}>
+                                {opt.name}
+                            </option>
+                        ))}
+                    </select>
+                );
+            })}
+
+            {nonSelectedResources.length > 0 &&
+            <select
+                key={`add-${safeValue.length}`}
+                className="attr-select"
+                value=""
+                onChange={(e) => {
+                    const chosenUuid = e.target.value;
+                    e.target.value = "";
+                    handleChange(safeValue.length, chosenUuid);
+                }}
+            >
+                <option value="" disabled>
+                    + Seleccionar {type}...
+                </option>
+                {nonSelectedResources.map((opt) => (
+                    <option key={opt.uuid} value={opt.uuid}>
+                        {opt.name}
+                    </option>
+                ))}
+            </select>
+            }
+        </div>
+    );
+}
+
+function ResourceSingle({ type, object, attName, value, onCommit, resourcesByType }) {
+    const resources = useMemo(
+        () => resourcesByType.get(type) ?? [],
+        [type, resourcesByType]
+    );
+
+    const currentUuid = typeof value === "string" ? value : "";
+
+    const options = useMemo(() => {
+        if (!currentUuid) return resources;
+        const alreadyInList = resources.some((res) => res.uuid === currentUuid);
+        if (alreadyInList) return resources;
+        return [{ uuid: currentUuid, name: currentUuid }, ...resources];
+    }, [resources, currentUuid]);
+
+    const handleChange = (e) => {
+        const nextUuid = e.target.value;
+        onCommit?.(object, attName, nextUuid);
+    };
+
+    return (
+        <div className="resource-single">
+            <select
+                className="attr-select"
+                value={currentUuid}
+                onChange={handleChange}
+            >
+                <option value="">
+                    -- Sin {type} --
+                </option>
+                {options.map((opt) => (
+                    <option key={opt.uuid} value={opt.uuid}>
+                        {opt.name}
+                    </option>
+                ))}
+            </select>
+        </div>
+    );
+}
+
+function extractMeshUuid(rawMesh) {
+    if (typeof rawMesh === "string") return rawMesh;
+    if (rawMesh && typeof rawMesh === "object") {
+        if (typeof rawMesh.primitive === "string") return rawMesh.primitive;
+        if (typeof rawMesh.uuid === "string") return rawMesh.uuid;
+    }
+    return "";
+}
+
+function MeshMaterial({ object, attName, value, onCommit, resourcesByType }) {
+    const meshes = useMemo(
+        () => resourcesByType?.get("Meshes") ?? [],
+        [resourcesByType]
+    );
+
+    const materials = useMemo(
+        () => resourcesByType?.get("Materials") ?? [],
+        [resourcesByType]
+    );
+
+    const src = value && typeof value === "object" ? value : {};
+    const rawMesh = src.mesh ?? src.Mesh;
+    const meshUuid = extractMeshUuid(rawMesh);
+    const materialUuid =
+        typeof (src.material ?? src.Material) === "string" ? (src.material ?? src.Material) : "";
+
+    const meshOptions = useMemo(() => {
+        if (!meshUuid) return meshes;
+        if (meshes.some((item) => item.uuid === meshUuid)) return meshes;
+        return [{ uuid: meshUuid, name: meshUuid }, ...meshes];
+    }, [meshes, meshUuid]);
+
+    const materialOptions = useMemo(() => {
+        if (!materialUuid) return materials;
+        if (materials.some((item) => item.uuid === materialUuid)) return materials;
+        return [{ uuid: materialUuid, name: materialUuid }, ...materials];
+    }, [materials, materialUuid]);
+
+    const emitChange = (nextMeshUuid, nextMaterialUuid) => {
+        const baseMeshObj = rawMesh && typeof rawMesh === "object" ? rawMesh : {};
+        const nextMesh = nextMeshUuid
+            ? { ...baseMeshObj, primitive: nextMeshUuid }
+            : { ...baseMeshObj, primitive: "" };
+
+        onCommit?.(object, attName, {
+            ...src,
+            mesh: nextMesh,
+            material: nextMaterialUuid,
+        });
+    };
+
+    return (
+        <div className="mesh-material-editor">
+            <div className="projection-field-row">
+                <span className="projection-field-label">Mesh</span>
+                <div className="light-field-control">
+                    <select
+                        className="attr-select"
+                        value={meshUuid}
+                        onChange={(e) => emitChange(e.target.value, materialUuid)}
+                    >
+                        <option value="">-- Sin Mesh --</option>
+                        {meshOptions.map((opt) => (
+                            <option key={opt.uuid} value={opt.uuid}>
+                                {opt.name}
+                            </option>
+                        ))}
+                    </select>
+                </div>
+            </div>
+
+            <div className="projection-field-row">
+                <span className="projection-field-label">Material</span>
+                <div className="light-field-control">
+                    <select
+                        className="attr-select"
+                        value={materialUuid}
+                        onChange={(e) => emitChange(meshUuid, e.target.value)}
+                    >
+                        <option value="">-- Sin Material --</option>
+                        {materialOptions.map((opt) => (
+                            <option key={opt.uuid} value={opt.uuid}>
+                                {opt.name}
+                            </option>
+                        ))}
+                    </select>
+                </div>
+            </div>
+        </div>
+    );
+}
 
 export const attributesMap = new Map([
     [
@@ -1281,7 +1486,7 @@ export const attributesMap = new Map([
     ],
     [
         "jedv_t_controller_map",
-       ({ object, attName, value, path, editorData, onCommit, onDeleteController }) => (
+       ({ object, attName, value, path, editorData, onCommit, onDeleteController, controllersByType, templatesByType }) => (
             <ControllerMapEditor
                 object={object}
                 attName={attName}
@@ -1290,6 +1495,8 @@ export const attributesMap = new Map([
                 editorData={editorData}
                 onCommit={onCommit}
                 onDeleteController={onDeleteController}
+                controllersByType={controllersByType}
+                templatesByType={templatesByType}
             />
         ),
     ],
@@ -1304,17 +1511,30 @@ export const attributesMap = new Map([
     ],
     [
         "jedv_t_enum",
-        ({ object, attName, value, attrMeta, onCommit }) => (
-            <EnumEditor object={object} attName={attName} value={value} attrMeta={attrMeta} onCommit={onCommit} />
-        ),
+        ({ object, attName, value, attrMeta, onCommit }) =>  <EnumEditor object={object} attName={attName} value={value} attrMeta={attrMeta} onCommit={onCommit} />,
     ],
     [
         "jedv_t_projection_type",
         ({ object, attName, value, onCommit }) => <ProjectionTypeEditor object={object} attName={attName} value={value} onCommit={onCommit} />,
-    ]/*,
+    ],
     [
         "jedv_t_lighttype",
-        ({ value, onCommit }) => <LightTypeEditor value={value} onCommit={onCommit} />,
+        ({ object, attName, value, onCommit, controllersByType }) => <LightTypeEditor object={object} attName={attName} value={value} onCommit={onCommit} controllersByType={controllersByType} />,
     ],
-    */
+    [
+        "jedv_t_so_camera_vector",
+        ({ object, attName, value, onCommit, controllersByType }) => <ResourceVector type="camera" object={object} attName={attName} value={value} onCommit={onCommit} resourcesByType={controllersByType} />,
+    ],
+    [
+        "jedv_t_te_model3d",
+        ({ object, attName, value, onCommit, templatesByType }) => <ResourceSingle type="Model3Ds" object={object} attName={attName} value={value} onCommit={onCommit} resourcesByType={templatesByType} />,
+    ],
+    [
+        "jedv_t_so_renderable",
+        ({ object, attName, value, onCommit, controllersByType }) => <ResourceSingle type="renderable" object={object} attName={attName} value={value} onCommit={onCommit} resourcesByType={controllersByType} />,
+    ],
+    [
+        "jedv_t_mesh_material",
+        ({ object, attName, value, onCommit, templatesByType }) => <MeshMaterial object={object} attName={attName} value={value} onCommit={onCommit} resourcesByType={templatesByType} />,
+    ],
 ]);

@@ -16,7 +16,9 @@ export function drawAttributes(
     onAttributeChange,
     path = [],
     editorData = { sceneHierarchy: null, templates: [] },
-    onDeleteController
+    onDeleteController,
+    controllersByType,
+    templatesByType
     ) {
     const meta = Array.isArray(targetObj?._meta) ? targetObj._meta : [];
     const { sceneHierarchy = null, templates = [] } = editorData ?? {};
@@ -46,6 +48,8 @@ export function drawAttributes(
                                 onAttributeChange?.(obj, attName, newValue, nestedPath);
                             },
                             onDeleteController,
+                            controllersByType,
+                            templatesByType,
                         })}
                     </div>
                 </li>

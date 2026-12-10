@@ -1,9 +1,5 @@
 ﻿
-// #include <imgui.h>
-// #include <imgui_impl_win32.h>
-// #include <imgui_impl_dx12.h>
-// #include <IconsFontAwesome5.h>
-// #include <ImGuizmo.h>
+#include <algorithm>
 #include <Editor.h>
 #include <SceneObject.h>
 // #include <LoadingProgress.h>
@@ -530,6 +526,7 @@ namespace Editor
 		if(hierarchy.contains(currentSceneUnitId) && hierarchy_modified.contains(currentSceneUnitId) && hierarchy_modified.at(currentSceneUnitId)==true)
 		{
 			UpdateSceneHierarchy(hierarchy[currentSceneUnitId]);
+			UpdateSceneControllers(currentSceneUnitId);
 			hierarchy_modified[currentSceneUnitId] = false;
 			UpdateTemplates();
 		}
@@ -3182,10 +3179,62 @@ namespace Editor
 		Call("UpdateSceneHierarchy", hierarchyJson);
 	}
 
+	void UpdateSceneControllers(SceneUnitId id)
+	{
+		using namespace Game;
+		auto uuidNames = GetControllersInstancesInSceneUnit(id);
+		std::vector<JUUIDName> filtered;
+		std::copy_if(uuidNames.begin(), uuidNames.end(), std::back_inserter(filtered), [id](auto& uuidName){
+			auto& [uuid, name] = uuidName;
+			SceneObjectID so(id, uuid);
+			return !(so->contains("hidden") && so->at("hidden"));
+		});
+		auto payload = nlohmann::json::array();
+		for(auto& [uuid, type]:filtered)
+		{
+			SceneObjectID so(id, uuid);
+			payload.push_back({
+				{ "name", so->name() },
+				{ "uuid", so->uuid() },
+				{ "type", type }
+			});
+		}
+
+		Call("UpdateSceneControllers", payload.dump());
+	}
+
+	void UpdateTemplatesHierarchy()
+	{
+
+	}
+
 	void UpdateTemplates()
 	{
 		nlohmann::json templatesWithPath = nlohmann::json::array({});
 		
+		auto pushToTemplatesPath=[&](std::string templateName, auto templs){
+			std::transform(templs.begin(), templs.end(), std::back_inserter(templatesWithPath), [&](auto& tup) -> nlohmann::json {
+				return {
+					{ "name", templateName + "/" + std::get<1>(tup) },
+					{ "uuid", std::get<0>(tup) },
+					{ "type", templateName }
+				};
+			});
+		};
+
+		pushToTemplatesPath("Meshes", GetMeshesUUIDsNames());
+		pushToTemplatesPath("Textures", GetTexturesUUIDsNames());
+		pushToTemplatesPath("HtmlUIs", GetHtmlUIsUUIDsNames());
+		pushToTemplatesPath("Sounds", GetSoundsUUIDsNames());
+		pushToTemplatesPath("Shaders", GetShadersUUIDsNames());
+		pushToTemplatesPath("RenderPasses", GetRenderPasssUUIDsNames());
+		pushToTemplatesPath("Molds", GetMoldsUUIDsNames());
+		pushToTemplatesPath("Model3Ds", GetModel3DsUUIDsNames());
+		pushToTemplatesPath("Materials", GetMaterialsUUIDsNames());
+
+		Call("UpdateTemplates", templatesWithPath.dump());
+
+		/*
 		auto writeTemplates = [&templatesWithPath](std::string templateName, auto fn)
 		{
 			nlohmann::json templates;
@@ -3208,6 +3257,7 @@ namespace Editor
 		writeTemplates("Materials", WriteMaterialsEditorJson);
 
 		Call("UpdateTemplates", templatesWithPath.dump());
+		*/
 	}
 
 	EMSCRIPTEN_BINDINGS(CulpeoEditorBindings) {

@@ -266,6 +266,8 @@ namespace Editor {
 	//Backend<->Html
 	void MarkSceneHierarchyModified(SceneUnitId id);
 	void UpdateSceneHierarchy(nlohmann::json hierarchy);
+	void UpdateSceneControllers(SceneUnitId id);
+	void UpdateTemplatesHierarchy();
 	void UpdateTemplates();
 	void OnEditorPlay();
 	void OnEditorPause();

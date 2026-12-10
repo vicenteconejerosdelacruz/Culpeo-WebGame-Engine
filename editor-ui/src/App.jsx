@@ -1,9 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { TopToolbar } from "./components/TopToolbar";
 import { RightPanel } from "./components/RightPanel";
 import { ViewportCanvas } from "./components/ViewportCanvas";
 import { EngineBridge } from "./bridge/engineBridge";
-import { getObjectKey,  patchJObject } from "./utils/JObject"
+import { getObjectKey,  patchJObject, byType } from "./utils/JObject"
 
 export default function App() {
     // "stopped" | "playing" | "paused"
@@ -13,9 +13,15 @@ export default function App() {
     const [sceneObjects, setSceneObjects] = useState([]);
     const [selectedSceneObject, setSelectedSceneObject] = useState(null);
     const [openedSceneObjects, setOpenedSceneObjects] = useState([])
+
+    const [controllers, setControllers] = useState([])
+    const controllersByType = byType(controllers)
     
     //templates
     const [templates, setTemplates] = useState([]);
+    const templatesByType = byType(templates)
+
+    // console.log(templatesByType)
 
     useEffect(() => {
         window.CulpeoEditorUI = window.CulpeoEditorUI || {};
@@ -110,6 +116,15 @@ export default function App() {
             }
         }
 
+        ui.UpdateSceneControllers = (jsonString) => {
+            try {
+                const parsed = typeof jsonString === "string" ? JSON.parse(jsonString) : jsonString;
+                setControllers(parsed)
+            } catch (err) {
+                console.error("Error parseando scene object desde C++:", err);
+            }
+        }
+
         return () => {
             delete ui.onPlayStateChanged;
             delete ui.onHierarchyUpdated;
@@ -118,6 +133,7 @@ export default function App() {
         openedSceneObjects,
         setSelectedSceneObject,
         setOpenedSceneObjects,
+        setControllers,
     ]);
 
     const changeState = (nextState) => {
@@ -196,8 +212,10 @@ export default function App() {
                     setSelectedSceneObject={setSelectedSceneObject}
                     openedSceneObjects={openedSceneObjects}
                     closeSceneObject={closeSceneObject}
-                    
-                    templates={templates} />
+                    controllersByType={controllersByType}
+                    templates={templates}
+                    templatesByType={templatesByType}
+                />
             </div>
         </div>
     );
