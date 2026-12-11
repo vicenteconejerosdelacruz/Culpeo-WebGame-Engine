@@ -19,7 +19,6 @@ enum JEXPOSE_TYPE
 enum JsonToEditorValueType
 {
 	jedv_t_hidden,
-	jedv_t_object,
 	jedv_t_vector,
 	jedv_t_set,
 	jedv_t_map,
@@ -77,8 +76,8 @@ enum JsonToEditorValueType
 	jedv_t_so_scenecontroller,
 	jedv_t_so_controller_instance,
 	jedv_t_te_mesh,
-	jedv_t_te_material,
 	jedv_t_te_material_name,
+	jedv_t_te_material,
 	jedv_t_te_material_vector,
 	jedv_t_te_model3d,
 	jedv_t_te_model3d_name,
@@ -107,6 +106,9 @@ enum JsonToEditorValueType
 	jedv_t_physic_object_vector,
 	jedv_t_physic_behavior,
 	jedv_t_skip_meshes,
+	jedv_t_depthstencildesc,
+	jedv_t_rasterizerdesc,
+	jedv_t_blenddesc,
 	jedv_draw_renderpass_vector,
 	jedv_draw_animator_sequencer,
 	jedv_cook_physx_mesh,
@@ -119,3 +121,32 @@ typedef std::function<void(std::string attribute, std::vector<JObject*>& json)> 
 typedef std::function<void(std::string attribute, nlohmann::json& json, nlohmann::json& modalProperties)> JEdvCreatorDrawerFunction;
 
 typedef std::function<bool(std::string attribute, nlohmann::json& json)> JEdvCreatorValidatorFunction;
+
+template<typename T, JsonToEditorValueType jedvT>
+struct MetaWriter
+{
+	static void Write(T* o, nlohmann::json& j, std::string AttType, std::string AttName, std::string JedvType)
+	{
+        nlohmann::json obj = { { "attType", AttType }, { "name", AttName }, { "type", JedvType } };
+        j.at("_meta").push_back(obj);
+	}
+
+	static void WriteEnum(T* o, nlohmann::json& j, std::string AttType, std::string AttName, std::string JedvType, std::vector<std::string> values)
+	{
+        nlohmann::json obj = { { "attType", AttType }, { "name", AttName }, { "type", JedvType }, {"values", values } };
+        j.at("_meta").push_back(obj);
+	}
+};
+
+namespace Scene
+{
+	struct Renderable;
+};
+using namespace Scene;
+
+template<>
+struct MetaWriter<Renderable, jedv_t_animation_sequence>
+{
+	static void Write(Renderable* o, nlohmann::json& j, std::string AttType, std::string AttName, std::string JedvType);
+	static void WriteEnum(Renderable* o, nlohmann::json& j, std::string AttType, std::string AttName, std::string JedvType, std::vector<std::string> values){}
+};

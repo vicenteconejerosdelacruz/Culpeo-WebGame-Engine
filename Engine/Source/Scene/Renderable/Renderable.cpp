@@ -12,6 +12,14 @@
 
 extern std::unique_ptr<JRenderer> renderer;
 
+#if defined(_EDITOR)
+void MetaWriter<Scene::Renderable, jedv_t_animation_sequence>::Write(Scene::Renderable* o, nlohmann::json& j, std::string AttType, std::string AttName, std::string JedvType)
+{
+	nlohmann::json obj = { { "attType", AttType }, { "name", AttName }, { "type", JedvType }, {"values", nostd::GetKeysFromMap(o->animationsSequences.sequences) } };
+	j.at("_meta").push_back(obj);
+}
+#endif
+
 namespace Scene
 {
 	// SODEF_FULL(Renderable);
@@ -167,6 +175,18 @@ namespace Scene
 
 	void Renderable::EditorStep()
 	{
+		#if defined(_EDITOR)
+		size_t changeAnimFromEditor=0ULL;
+		if(dirty(Renderable::Update_animationSequence,&changeAnimFromEditor))
+		{
+			if(changeAnimFromEditor)
+			{
+				animationTime(0.0f);
+				SetCurrentAnimation(animationSequence(), animationTime(), animationTimeFactor(), animationPlay(), animationLoop());
+			}
+		}
+		#endif
+
 		#include <Editor/JPatchController.h>
 		#include "RenderableAtt.h"
 		#include <JEnd.h>

@@ -187,7 +187,6 @@ void SequencePlayer::DestroySequenceTriggers()
 
 void SequencePlayer::Step(float dt)
 {
-	/*
 	if (!sequence.Runnable()) return;
 	newSequence = false;
 
@@ -234,12 +233,10 @@ void SequencePlayer::Step(float dt)
 			break;
 		}
 	}
-	*/
 }
 
 void SequencePlayer::SetTime(float t)
 {
-	/*
 	if (!sequence.Runnable()) return;
 	newSequence = false;
 
@@ -286,12 +283,10 @@ void SequencePlayer::SetTime(float t)
 			break;
 		}
 	}
-	*/
 }
 
 void SequencePlayer::StepFrame(int df)
 {
-	/*
 	if (!sequence.Runnable()) return;
 	newSequence = false;
 
@@ -333,12 +328,10 @@ void SequencePlayer::StepFrame(int df)
 			break;
 		}
 	}
-	*/
 }
 
 void SequencePlayer::SetFrame(int frame, bool runningPlayer)
 {
-	/*
 	if (!sequence.Runnable()) return;
 	newSequence = false;
 
@@ -382,12 +375,10 @@ void SequencePlayer::SetFrame(int frame, bool runningPlayer)
 			break;
 		}
 	}
-	*/
 }
 
 void SequencePlayer::ApplyFrameValues()
 {
-	/*
 	SequenceChannelElementAnimation* animation = sequence.GetAnimationElementAtFrame(currentFrame);
 	if (animation == nullptr)
 	{
@@ -413,7 +404,6 @@ void SequencePlayer::ApplyFrameValues()
 
 	renderable->animationTransformation = sequence.GetTransformationAtFrame(currentFrame);
 	renderable->sequenceBoneTransformations = sequence.GetBonesTransformations(currentFrame);
-	*/
 }
 
 #if defined(_DEVELOPMENT)

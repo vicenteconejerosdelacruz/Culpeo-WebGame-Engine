@@ -1,4 +1,4 @@
-JCLASS(HtmlUI, _)
+JCLASS(HtmlUIJson, _)
 JTYPE(TemplateType, T_HtmlUIs)
 JEXPOSE(std::string, uuid, "", jedv_t_hidden, 0, false)
 JEXPOSE(std::string, name, "", jedv_t_te_htmlui_name, 0, true)

@@ -150,9 +150,11 @@ namespace Animation {
 
 		XMMATRIX* bones = reinterpret_cast<XMMATRIX*>(bonesUb->mappedBuffer.data() + bonesUb->alignedBufferSize * backbufferIndex);
 
-		for (auto it = bonesTransformation.begin(); it != bonesTransformation.end(); it++, bones++)
+		int i = 0;
+		for (auto it = bonesTransformation.begin(); it != bonesTransformation.end(); it++, bones++, i++)
 		{
-			*bones = it->second;
+			*bones = XMMatrixTranspose(it->second);
+			// MatrixDump(std::string("bone[" + std::to_string(i) + "]=" + it->first), *bones);
 		}
 		bonesUb->sync(backbufferIndex);
 	}

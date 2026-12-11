@@ -1526,6 +1526,14 @@ export const attributesMap = new Map([
         ({ object, attName, value, onCommit, controllersByType }) => <ResourceVector type="camera" object={object} attName={attName} value={value} onCommit={onCommit} resourcesByType={controllersByType} />,
     ],
     [
+        "jedv_t_te_renderpass_vector",
+        ({ object, attName, value, onCommit, templatesByType }) =>  <ResourceVector type="RenderPasses" object={object} attName={attName} value={value} onCommit={onCommit} resourcesByType={templatesByType} />,
+    ],
+    [
+        "jedv_t_te_sound",
+        ({ object, attName, value, onCommit, templatesByType }) =>  <ResourceVector type="Sounds" object={object} attName={attName} value={value} onCommit={onCommit} resourcesByType={templatesByType} />,
+    ],
+    [
         "jedv_t_te_model3d",
         ({ object, attName, value, onCommit, templatesByType }) => <ResourceSingle type="Model3Ds" object={object} attName={attName} value={value} onCommit={onCommit} resourcesByType={templatesByType} />,
     ],
@@ -1536,5 +1544,9 @@ export const attributesMap = new Map([
     [
         "jedv_t_mesh_material",
         ({ object, attName, value, onCommit, templatesByType }) => <MeshMaterial object={object} attName={attName} value={value} onCommit={onCommit} resourcesByType={templatesByType} />,
+    ],
+    [
+        "jedv_t_animation_sequence",
+        ({ object, attName, value, attrMeta, onCommit }) =>  <EnumEditor object={object} attName={attName} value={value} attrMeta={attrMeta} onCommit={onCommit} />,
     ],
 ]);

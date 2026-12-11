@@ -1,4 +1,4 @@
-JCLASS(Shader, _)
+JCLASS(ShaderJson, _)
 JTYPE(TemplateType, T_Shaders)
 JEXPOSE(std::string, uuid, "", jedv_t_hidden, 0, false)
 JEXPOSE(std::string, name, "", jedv_t_te_shader_name, 0, true)

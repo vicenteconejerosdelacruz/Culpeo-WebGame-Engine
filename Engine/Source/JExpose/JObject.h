@@ -1,9 +1,6 @@
 #pragma once
 
 #include <nlohmann/json.hpp>
-//#include <v8.h>
-//#include <ScriptBinding.h>
-//#include <NoV8.h>
 
 #define DEF_STRING2FLAGS_FUNC(JClass,ParentJClass)\
 std::unordered_map<std::string, size_t> GetStringToFlags() override {\
