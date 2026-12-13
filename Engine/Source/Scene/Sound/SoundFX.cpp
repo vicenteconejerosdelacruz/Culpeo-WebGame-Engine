@@ -104,10 +104,6 @@ namespace Scene
 		#include "SoundFXAtt.h"
 		#include <JEnd.h>
 
-		#include <Editor/JWriteMeta.h>
-		#include "SoundFXAtt.h"
-		#include <JEnd.h>
-
 		Controller::WriteJson(j);
 	}
 

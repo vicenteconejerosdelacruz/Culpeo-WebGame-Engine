@@ -15,11 +15,13 @@
 #include <Templates.h>
 #include <AudioSystem.h>
 #include <SceneObject.h>
+#include <StepTimer.h>
 #if defined(_EDITOR)
 #include <Editor.h>
 #endif
 
 std::atomic<bool> g_EngineReady{false};
+StepTimer timer;
 
 namespace Scene
 {
@@ -62,6 +64,7 @@ void Render() {
         return; 
     }
   
+  timer.Tick();
   SceneUnitsSteps();
   // 1. Polling de eventos de GLFW (resize, teclado, mouse)
 

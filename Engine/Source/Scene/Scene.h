@@ -141,7 +141,6 @@ std::unique_ptr<SceneUnit>& CreateScene(SceneUnitId unit, std::string unitName =
 	void RenderSceneCameras(SceneUnitId id, wgpu::CommandEncoder& encoder);
 // 	void RenderControllers(SceneUnitId id);
 
-// 	void AnimableStep(SceneUnitId id, double elapsedSeconds);
 	void SceneRender();
 // 	void ScenePostRender();
 // 	void RunComputeShaders();

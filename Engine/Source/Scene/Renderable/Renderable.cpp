@@ -153,10 +153,6 @@ namespace Scene
 		#include "RenderableAtt.h"
 		#include <JEnd.h>
 
-		#include <Editor/JWriteMeta.h>
-		#include "RenderableAtt.h"
-		#include <JEnd.h>
-
 		Controller::WriteJson(j);
 	}
 
@@ -1175,7 +1171,7 @@ namespace Scene
 
 	void Renderable::StepAnimation(double elapsedSeconds)
 	{
-		if (animable.empty()) return;
+		if (!animable) return;
 
 		if (lastAnimationTime == animationTime() && !forceAnimation)
 			return;
@@ -1646,4 +1642,23 @@ namespace Scene
 	}
 #endif
 	*/
+
+	void AnimableStep(SceneUnitId id, double elapsedSeconds)
+	{
+		double dt = elapsedSeconds;
+		#if defined(_EDITOR)
+		if (!Editor::IsPlaying(id) || Editor::IsPaused(id)) dt=0.0;
+		#else
+		if (GetSceneUnit(id)->IsPaused()) dt=0.0;
+		#endif
+		
+		for (RenderableID r : GetAnimables(id))
+		{
+			auto* player = animationPlayers.at(r());
+			player->Step(dt * 1000.0f * r->animationTimeFactor());
+			player->ApplyFrameValues();
+			player->ApplyFrameTriggerValues();
+			r->StepAnimation(dt);
+		}
+	}
 }

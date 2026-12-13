@@ -165,6 +165,7 @@ namespace Game
 		// virtual std::map<std::string, JEdvEditorDrawerFunction> GetControllerDrawers() { return Game::GetControllerDrawers(); }
 		// virtual std::vector<std::pair<std::string, JsonToEditorValueType>> GetControllerAttributes() { return Game::GetControllerAttributes(); }
 		// virtual void SwitchToPlayMode() {};
+		// virtual void SwitchToNonPlayMode() {};
 		virtual void EditorStep(){};
 		#endif
 

@@ -251,6 +251,8 @@ namespace Scene
 #include "RenderableAtt.h"
 #include <JEnd.h>
 
+	void AnimableStep(SceneUnitId id, double elapsedSeconds);
+
 	// void RenderablesStep(SceneUnitId id, float dt);
 	// void DestroyRenderables();
 	// void DestroyRenderables(SceneUnitId id);

@@ -211,6 +211,7 @@ namespace Scene
 	bool SceneObjectExists(SceneObjectID so);
 	bool SceneObjectExists(SceneUnitId, JUUID uuid);
 	std::unique_ptr<SceneObject>& GetSceneObject(SceneUnitId id, JUUID uuid);
+	nlohmann::json WriteJson(SceneUnitId id);
 	nlohmann::json WriteEditorJson(SceneUnitId id);
 	nlohmann::json WriteSceneHierarchy(SceneUnitId id);
 	void SceneUnitsSteps();

@@ -64,7 +64,7 @@ namespace Editor
 	//Game Interaction
 	std::unordered_map<SceneUnitId, bool> isPlaying;
 	std::unordered_map<SceneUnitId, bool> isPaused;
-	// std::unordered_map<SceneUnitId, std::string> editorPrePlayDump;
+	std::unordered_map<SceneUnitId, std::string> editorPrePlayDump;
 	//BoundingBox
 	std::unordered_map<SceneUnitId, SceneObjectID> boundingBox;
 	//Editor Camera
@@ -96,6 +96,7 @@ namespace Editor
 	{
 		isPlaying.insert_or_assign(id, false);
 		isPaused.insert_or_assign(id, false);
+		editorPrePlayDump.insert_or_assign(id, "");
 	}
 
 // 	void CreateSceneUnitPhysicsController(SceneUnitId id)
@@ -1064,14 +1065,14 @@ namespace Editor
 	}
 	*/
 
-	/*
 	std::string GetLevelString(SceneUnitId id)
 	{
 		using namespace nlohmann;
 		using namespace Scene;
 
-		nlohmann::json level;
+		nlohmann::json level = WriteJson(id);
 
+		/*
 		level[SceneObjectTypeJsonContainer.at(SO_Renderables)] = json::array();
 		level[SceneObjectTypeJsonContainer.at(SO_Lights)] = json::array();
 		level[SceneObjectTypeJsonContainer.at(SO_Cameras)] = json::array();
@@ -1089,12 +1090,12 @@ namespace Editor
 		WriteTriggersJson(id, level[SceneObjectTypeJsonContainer.at(SO_Triggers)]);
 		WriteBoundariesJson(id, level[SceneObjectTypeJsonContainer.at(SO_Boundaries)]);
 		WriteSceneControllersJson(id, level[SceneObjectTypeJsonContainer.at(SO_SceneControllers)]);
+		*/
 
-		std::string levelString = level.dump(4);
+		std::string levelString = level.dump();
 
 		return levelString;
 	}
-	*/
 
 	/*
 	std::string GetLevelName(SceneUnitId id)
@@ -2343,12 +2344,11 @@ namespace Editor
 
 		auto& reg = billboards.at(id).billboardRegistry;
 
-		// CameraID camera(levelCameraUUID.at(id)->at("controllers").at("camera"));
 		CameraID camera(levelCameraUUID.at(id));
 
 		for (auto it = reg.begin(); it != reg.end(); it++)
 		{
-			if (!it->second.empty()) continue;
+			if (it->second) continue;
 
 			auto& controller = GetController(it->first);
 			auto so = controller->sceneObject;
@@ -2364,34 +2364,23 @@ namespace Editor
 
 		auto& reg = billboards.at(id).billboardRegistry;
 
-		return std::any_of(reg.begin(), reg.end(), [](auto& pair) { return pair.second.empty(); });
+		return std::any_of(reg.begin(), reg.end(), [](auto& pair) { return !pair.second; });
 	}
 
-	/*
 	void ShowBillboards(SceneUnitId id)
 	{
 		if (!billboards.contains(id))
 			return;
-
+		
 		auto& reg = billboards.at(id).billboardRegistry;
-
+		
 		for (auto it = reg.begin(); it != reg.end(); it++)
 		{
-			if (it->second.empty()) continue;
-
-			ShowBillboard(it->second);
+			if(it->second)
+				it->second->visible(true);
 		}
 	}
-	*/
 
-	/*
-	void ShowBillboard(RenderableID billboard)
-	{
-		billboard->visible(true);
-	}
-	*/
-
-	/*
 	void HideBillboards(SceneUnitId id)
 	{
 		if (!billboards.contains(id))
@@ -2401,36 +2390,18 @@ namespace Editor
 
 		for (auto it = reg.begin(); it != reg.end(); it++)
 		{
-			if (it->second.empty()) continue;
-
-			HideBillboard(it->second);
+			if(it->second)
+				it->second->visible(false);
 		}
 	}
-	*/
-
-	/*
-	void HideBillboard(RenderableID billboard)
-	{
-		billboard->visible(false);
-	}
-	*/
 
 	void UpdateBillboards(SceneUnitId id)
 	{
-		/*
-		if (!currentSceneUnitId || GetCountFromMouseCameras(currentSceneUnitId) == 0ULL) return;
-		*/
 		auto& reg = billboards.at(id).billboardRegistry;
 
 		for (auto it = reg.begin(); it != reg.end(); it++)
 		{
 			GetController<Controller>(it->first)->UpdateBillboard(it->second);
-			/*
-			if (it->second.empty()) continue;
-
-			auto so = GetSceneObjectPointer(currentSceneUnitId, it->first);
-			so->UpdateBillboard(it->second);
-			*/
 		}
 	}
 
@@ -2456,20 +2427,21 @@ namespace Editor
 		return isPlaying.contains(id) && isPlaying.at(id);
 	}
 
-	/*
 	bool IsPaused(SceneUnitId id)
 	{
 		return isPaused.contains(id) && isPaused.at(id);
 	}
-	*/
 
-	/*
 	void SwitchToPlayMode(SceneUnitId id)
 	{
 		using namespace Scene;
 		isPlaying.at(id) = true;
 		editorPrePlayDump.at(id) = GetLevelString(id);
 		HideBillboards(id);
+
+		// std::cout << "level " << id << std::endl;
+		// std::cout << editorPrePlayDump.at(id) << std::endl;
+		/*
 		PlaySounds(id);
 		drawStaticBodies.at(id).PlayMode();
 		drawDynamicBodies.at(id).PlayMode();
@@ -2485,37 +2457,132 @@ namespace Editor
 				GetController(uuid)->SwitchToPlayMode();
 			}
 		}
+		*/
 	}
-	*/
 
-	/*
 	void SwitchToPauseMode(SceneUnitId id)
 	{
 		using namespace Scene;
 		isPaused.at(id) = true;
-		Scene::PauseSounds(id);
+		//Scene::PauseSounds(id);
 	}
-	*/
 
-	/*
 	void SwitchToUnPausedMode(SceneUnitId id)
 	{
 		using namespace Scene;
 		isPaused.at(id) = false;
-		ResumeSounds(id);
+		//ResumeSounds(id);
 	}
-	*/
 
-	/*
 	void SwitchToNonPlayMode(SceneUnitId id)
 	{
 		using namespace Scene;
 		using namespace nlohmann;
-		restoringPlayMode = true;
+		// restoringPlayMode = true;
 
 		nlohmann::json current = json::parse(GetLevelString(id));
 		nlohmann::json initial = json::parse(editorPrePlayDump.at(id));
+		
+		//initial vs current
+		std::set<JUUID> initialObjects;
+		std::set<JUUID> currentObjects;
 
+		auto gatherUUIDs = [](nlohmann::json& j, std::set<JUUID>& uuids)
+			{
+				std::transform(j.begin(), j.end(), std::inserter(uuids,uuids.begin()),[](auto& j) { return j.at("uuid"); });
+			};
+
+		gatherUUIDs(current, currentObjects);
+		gatherUUIDs(initial, initialObjects);
+
+		//delete
+		std::set<JUUID> toDelete;
+		//create
+		std::set<JUUID> toCreate;
+
+		auto gatherUUIDsNotPresentInSecond = [](auto& first, auto& second, auto& uuidset)
+			{
+				std::copy_if(first.begin(), first.end(), std::inserter(uuidset, uuidset.begin()), [&second](auto& uuid){ return !second.contains(uuid); });
+			};
+
+		//create the delete list
+		gatherUUIDsNotPresentInSecond(currentObjects, initialObjects, toDelete);
+		//create the create list
+		gatherUUIDsNotPresentInSecond(initialObjects, currentObjects, toCreate);
+
+		//initial objects references
+		std::map<JUUID, nlohmann::json&> initialRefs;
+		//current objects references
+		std::map<JUUID, nlohmann::json&> currentRefs;
+		//create objects references
+		std::map<JUUID, nlohmann::json&> toCreateRefs;
+
+		auto gatherRefs = [&](nlohmann::json& j, std::map<JUUID, nlohmann::json&>& refs, std::function<bool(JUUID)> reject)
+			{
+				for (unsigned int i = 0; i < j.size(); i++)
+				{
+					JUUID uuid = j.at(i).at("uuid");
+					if (reject(uuid))
+						continue;
+					refs.insert_or_assign(uuid, j.at(i));
+				}
+			};
+
+		//gather objects which exists
+		gatherRefs(initial, initialRefs, [&](JUUID uuid) { return !toCreate.contains(uuid); });
+
+		//gather objects that doesn't exists anymore
+		gatherRefs(initial, initialRefs, [&](JUUID uuid) {return toCreate.contains(uuid) || toDelete.contains(uuid); });
+		gatherRefs(current, currentRefs, [&](JUUID uuid) {return toCreate.contains(uuid) || toDelete.contains(uuid); });
+
+		std::map<JUUID, nlohmann::json> toReplace;
+
+		for (auto& [uuid, initialJ] : initialRefs)
+		{
+			SceneObjectID so(id, uuid);
+
+			assert(currentRefs.contains(uuid));
+
+			auto& currentJ = currentRefs.at(uuid);
+
+			json diff = json::diff(currentJ, initialJ);
+
+			if (diff.size() == 0ULL) continue;
+
+			for (int i = 0; i < diff.size(); i++)
+			{
+				nlohmann::json& j = diff.at(i);
+				assert(j.at("op") == "replace");
+
+				auto parts = nostd::split(j.at("path"), "/");
+				std::string attribute = parts.at(1);
+
+				if ("controllers" == attribute)
+				{
+					std::string controllerType = parts.at(2);
+					JUUID cuuid = so->at("controllers").at(controllerType);
+					j.at("path") = "/" + parts.at(3);
+					GetController(cuuid)->JPatch(nlohmann::json::array({j}));
+				}
+				else
+				{
+					so->JPatch(nlohmann::json::array({j}));
+				}
+			}
+		}
+
+		for(auto& uuid: initialObjects)
+		{
+			auto so = SceneObjectID(id, uuid);
+			auto& controllers = so->at("controllers");
+			for(auto [_, cuuid] : controllers.items())
+			{
+				GetController(cuuid)->SetInitialConditions();
+			}
+		}
+
+
+		/*
 		//initial vs current
 		std::map<SceneObjectType, std::set<JUUID>> initialObjects =
 		{
@@ -2597,7 +2664,8 @@ namespace Editor
 			{ SO_Boundaries, std::map<JUUID,nlohmann::json&>() },
 			{ SO_SceneControllers, std::map<JUUID,nlohmann::json&>() },
 		};
-
+		*/
+		/*
 		auto gatherUUIDs = [](nlohmann::json& j, std::string so_type_name, std::set<JUUID>& uuids)
 			{
 				if (!j.contains(so_type_name)) return;
@@ -2608,6 +2676,8 @@ namespace Editor
 					uuids.insert(jarr.at(i).at("uuid"));
 				}
 			};
+		*/
+		/*
 		auto gatherUUIDsNotPresentInSecond = [](auto& first, auto& second, auto& uuidset)
 			{
 				for (auto uuid : first)
@@ -2616,6 +2686,8 @@ namespace Editor
 						uuidset.insert(uuid);
 				}
 			};
+		*/
+		/*
 		auto gatherRefs = [&](nlohmann::json& j, SceneObjectType type, std::string so_type_name, std::map<JUUID, nlohmann::json&>& refs, std::function<bool(JUUID)> reject)
 			{
 				if (!j.contains(so_type_name)) return;
@@ -2629,6 +2701,9 @@ namespace Editor
 					refs.insert_or_assign(uuid, jarr.at(i));
 				}
 			};
+		*/
+
+		/*
 		auto dump = [](std::map<JUUID, nlohmann::json&>& objects)
 			{
 				nlohmann::json arr = nlohmann::json::array();
@@ -2670,7 +2745,9 @@ namespace Editor
 		{
 			gatherRefs(current, type, SceneObjectTypeJsonContainer.at(type), refMap, [&](JUUID uuid) {return toCreate.at(type).contains(uuid) || toDelete.at(type).contains(uuid); });
 		}
+		*/
 
+		/*
 		//make the replacements patches
 		std::map<JUUID, nlohmann::json> toReplace;
 		std::map<JUUID, nlohmann::json> toReplaceController;
@@ -2755,7 +2832,9 @@ namespace Editor
 		FetchPhysicsScenesResults(timer);
 		Physics::RemoveFromSimulatingScenes(id);
 		StopSounds(id);
+		*/
 		ShowBillboards(id);
+		/*
 		renderer->Flush();
 
 		for (auto& [uuid, patch] : toReplacePhysicObject)
@@ -2812,16 +2891,16 @@ namespace Editor
 				controller->Map(GetControllerSUUUID(uuid));
 			}
 		}
-
+		*/
 		auto restoreEditorMode = [id]
 			{
-				MarkScenePanelAssetsAsDirty();
-				sceneObjectEdition.at(currentSceneUnitId).selectedTab = sceneObjectEdition.at(currentSceneUnitId).detailAbleTabs.at(0);
+				// MarkScenePanelAssetsAsDirty();
+				// sceneObjectEdition.at(currentSceneUnitId).selectedTab = sceneObjectEdition.at(currentSceneUnitId).detailAbleTabs.at(0);
 				isPlaying.at(id) = false;
 				isPaused.at(id) = false;
-				restoringPlayMode = false;
+				// restoringPlayMode = false;
 			};
-
+		/*
 		bool delayedEditorMode = false;
 		//create the missing objects
 		if (std::any_of(toCreate.begin(), toCreate.end(), [](auto& pair) { return pair.second.size() != 0; }))
@@ -2846,9 +2925,9 @@ namespace Editor
 		drawTriggers.at(id).EditorMode();
 
 		if (!delayedEditorMode)
+		*/
 			restoreEditorMode();
 	}
-	*/
 
 	//Physics Objects drawing
 	//Register
@@ -3082,19 +3161,33 @@ namespace Editor
 	}
 	*/
 
-	void OnEditorPlay()
+	void SetPlayState(std::string state)
 	{
+		std::unordered_map<std::string, std::function<void()>> statesFnc = {
+			{ "playing", [&]{
 
-	}
+				if(!IsPlaying(currentSceneUnitId))
+					SwitchToPlayMode(currentSceneUnitId);
+				else if(IsPaused(currentSceneUnitId))
+					SwitchToUnPausedMode(currentSceneUnitId);
+			} },
+			{ "paused", [&]{
 
-	void OnEditorPause()
-	{
+				if(IsPlaying(currentSceneUnitId))
+					SwitchToPauseMode(currentSceneUnitId);
+			} },
+			{ "stopped", [&]{
 
-	}
-
-	void OnEditorStop()
-	{
-
+				if(IsPlaying(currentSceneUnitId))
+					SwitchToNonPlayMode(currentSceneUnitId);
+			} },
+		};
+		
+		if(!statesFnc.contains(state))
+		return;
+		
+		statesFnc.at(state)();
+		Call("UpdatePlayState", state);
 	}
 
 	void OnCanvasResize(int width, int height)
@@ -3261,9 +3354,7 @@ namespace Editor
 	}
 
 	EMSCRIPTEN_BINDINGS(CulpeoEditorBindings) {
-		emscripten::function("OnEditorPlay", &Editor::OnEditorPlay);
-		emscripten::function("OnEditorPause", &Editor::OnEditorPause);
-		emscripten::function("OnEditorStop", &Editor::OnEditorStop);
+		emscripten::function("SetPlayState", &Editor::SetPlayState);
 		emscripten::function("OnCanvasResize", &Editor::OnCanvasResize);
 		emscripten::function("OpenSceneObject", &Editor::OpenSceneObject);
 		emscripten::function("OnDeleteController", &Editor::OnDeleteController);

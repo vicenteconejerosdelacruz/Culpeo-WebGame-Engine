@@ -21,8 +21,6 @@ export default function App() {
     const [templates, setTemplates] = useState([]);
     const templatesByType = byType(templates)
 
-    // console.log(templatesByType)
-
     useEffect(() => {
         window.CulpeoEditorUI = window.CulpeoEditorUI || {};
         const ui = window.CulpeoEditorUI;
@@ -125,6 +123,11 @@ export default function App() {
             }
         }
 
+        ui.UpdatePlayState = (playState) =>
+        {
+            setPlayState(playState)
+        }
+
         return () => {
             delete ui.onPlayStateChanged;
             delete ui.onHierarchyUpdated;
@@ -142,29 +145,23 @@ export default function App() {
     };
 
     const handlePlay = () => {
-        /*
         if (playState !== "playing") {
-            changeState("playing");
+            EngineBridge.SetPlayState("playing")
         }
-        */
     };
 
     const handlePause = () => {
-        /*
         if (playState === "playing") {
-            changeState("paused");
+            EngineBridge.SetPlayState("paused")
         } else if (playState === "paused") {
-            changeState("playing");
+            EngineBridge.SetPlayState("playing")
         }
-        */
     };
 
     const handleStop = () => {
-        /*
         if (playState !== "stopped") {
-            changeState("stopped");
+            EngineBridge.SetPlayState("stopped")
         }
-        */
     };
 
     const handleFileAction = (actionId) => {

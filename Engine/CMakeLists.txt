@@ -215,6 +215,7 @@ target_include_directories(CulpeoEngine PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/Source/Scene/Renderable
     ${CMAKE_CURRENT_SOURCE_DIR}/Source/Scene/Sound
     ${CMAKE_CURRENT_SOURCE_DIR}/Source/Templates
+    ${CMAKE_CURRENT_SOURCE_DIR}/Source/Utils
     ${CMAKE_CURRENT_SOURCE_DIR}/Source/Primitives
     ${CMAKE_SOURCE_DIR}/SDKs/assimp/include
     ${CMAKE_SOURCE_DIR}/SDKs/yaml-cpp/include

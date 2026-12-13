@@ -769,19 +769,6 @@ namespace Scene
 // 		}
 // 	}
 
-// 	void AnimableStep(SceneUnitId id, double elapsedSeconds)
-// 	{
-// #if defined(_DEVELOPMENT)
-// 		std::string event = std::string(__FUNCTION__) + ":" + std::to_string(id);
-// 		PIXScopedEvent(0, nostd::StringToWString(event).c_str());
-// #endif
-// 		for (JUUID uuid : GetAnimables(id))
-// 		{
-// 			RenderableID r = MAKESUUUID(id, uuid);
-// 			r->StepAnimation(elapsedSeconds);
-// 		}
-// 	}
-
 	void SceneRender()
 	{
 #if defined(_EDITOR)

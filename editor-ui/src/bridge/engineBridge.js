@@ -84,5 +84,16 @@ export const EngineBridge = {
                 fn.call(mod, uuid);
             }
         })
+    },
+    SetPlayState(state)
+    {
+        run(()=>
+        {
+            const mod = window.Module;
+            const fn = mod?.SetPlayState;
+            if (typeof fn === "function") {
+                fn.call(mod, state);
+            }
+        })
     }
 };

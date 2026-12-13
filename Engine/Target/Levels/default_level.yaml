@@ -39,7 +39,9 @@
       model: 8826c636-9ff2-456a-a905-90a8a8ad7d9e
       shadowed: true
       checkBoundingBox: false
-      animationSequence: ThugIdle
+      animationSequence: ThugCombatWalkNear
+      animationPlay: true
+      animationLoop: true
       AABBCenter:
         - 0.0
         - -10000.0

@@ -115,7 +115,7 @@ namespace Editor {
 	// void DrawLevelsTabs();
 	// void SaveLevelAs();
 	// bool SaveFileDialog(std::wstring& path, std::wstring defaultDirectory = L"", std::wstring defaultFileName = L"", std::pair<COMDLG_FILTERSPEC*, int>* pFilterInfo = nullptr);
-	// std::string GetLevelString(SceneUnitId id);
+	std::string GetLevelString(SceneUnitId id);
 	// std::string GetLevelName(SceneUnitId id);
 	// void ChangeLevelName(SceneUnitId id, std::string levelFileName);
 	// void SaveLevelToFile(SceneUnitId id, std::string levelFileName);
@@ -207,18 +207,16 @@ namespace Editor {
 	RenderableID GetBillboard(SceneUnitId id, JUUID sceneObject);
 	void DestroyBillboard(SceneUnitId id, JUUID sceneObject);
 	void ShowBillboards(SceneUnitId id);
-	void ShowBillboard(RenderableID billboard);
 	void HideBillboards(SceneUnitId id);
-	void HideBillboard(RenderableID billboard);
 	void UpdateBillboards(SceneUnitId id);
 
 	//Game Mode Activation
 	bool IsPlaying(SceneUnitId id);
-	// bool IsPaused(SceneUnitId id);
-	// void SwitchToPlayMode(SceneUnitId id);
-	// void SwitchToPauseMode(SceneUnitId id);
-	// void SwitchToUnPausedMode(SceneUnitId id);
-	// void SwitchToNonPlayMode(SceneUnitId id);
+	bool IsPaused(SceneUnitId id);
+	void SwitchToPlayMode(SceneUnitId id);
+	void SwitchToPauseMode(SceneUnitId id);
+	void SwitchToUnPausedMode(SceneUnitId id);
+	void SwitchToNonPlayMode(SceneUnitId id);
 
 	// //Physics Objects Drawing
 	// //Register
@@ -264,14 +262,12 @@ namespace Editor {
 	// void OpenBuildModal();
 
 	//Backend<->Html
+	void SetPlayState(std::string state);
 	void MarkSceneHierarchyModified(SceneUnitId id);
 	void UpdateSceneHierarchy(nlohmann::json hierarchy);
 	void UpdateSceneControllers(SceneUnitId id);
 	void UpdateTemplatesHierarchy();
 	void UpdateTemplates();
-	void OnEditorPlay();
-	void OnEditorPause();
-	void OnEditorStop();
 	void OnCanvasResize(int width, int height);
 	void OpenSceneObject(JUUID uuid);
 	void OnObjectAttributeUpdate(JUUID uuid, JNAME attName, std::string payload);

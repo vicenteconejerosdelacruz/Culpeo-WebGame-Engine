@@ -3,9 +3,13 @@
 #include <mutex>
 #include <SimpleMath.h>
 #include <Controller.h>
+#include <StepTimer.h>
+#include <Renderable.h>
 #if defined(_EDITOR)
 #include <Editor.h>
 #endif
+
+extern StepTimer timer;
 
 namespace Scene
 {
@@ -222,6 +226,27 @@ namespace Scene
 		return std::get<1>(uuidSceneObjects.at(uuid));
 	}
 
+	nlohmann::json WriteJson(SceneUnitId id)
+	{
+		nlohmann::json j = nlohmann::json::array();
+
+		if(!SUSceneObjects.contains(id)) return j;
+		auto& uuidSceneObjects = SUSceneObjects.at(id);
+
+		for(auto& [uuid, tup]:uuidSceneObjects)
+		{
+			std::unique_ptr<SceneObject>& so = std::get<1>(tup);
+			if(so->contains("hidden") && so->at("hidden")==true)
+				continue;
+
+			nlohmann::json soJ;
+			so->WriteJson(soJ);
+			j.push_back(soJ);
+		}
+
+		return j;
+	}
+
 	nlohmann::json WriteEditorJson(SceneUnitId id)
 	{
 		nlohmann::json j = nlohmann::json::array();
@@ -279,6 +304,8 @@ namespace Scene
 
 		ControllersEditorStep(id);
 		#endif
+
+		AnimableStep(id, timer.GetDeltaSeconds());
 		
 		auto& uuidSceneObjects = SUSceneObjects.at(id);
 
