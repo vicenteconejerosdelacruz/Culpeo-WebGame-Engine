@@ -3206,6 +3206,17 @@ namespace Editor
 		}
 	}
 
+	void OnCreateSceneObject(JNAME objectName)
+	{
+		//make a patch for the uuid and clone the camera
+		nlohmann::json parameters = {
+			{ "uuid", getUUID() },
+			{ "name", objectName },
+		};
+		CreateSceneObject(currentSceneUnitId, parameters);
+		MarkSceneHierarchyModified(currentSceneUnitId);
+	}
+
 	void OpenSceneObject(JUUID uuid)
 	{
 		SceneObjectID so(currentSceneUnitId, uuid);
@@ -3359,6 +3370,7 @@ namespace Editor
 	EMSCRIPTEN_BINDINGS(CulpeoEditorBindings) {
 		emscripten::function("SetPlayState", &Editor::SetPlayState);
 		emscripten::function("OnCanvasResize", &Editor::OnCanvasResize);
+		emscripten::function("OnCreateSceneObject", &Editor::OnCreateSceneObject);
 		emscripten::function("OpenSceneObject", &Editor::OpenSceneObject);
 		emscripten::function("OnDeleteController", &Editor::OnDeleteController);
 		emscripten::function("OnObjectAttributeUpdate", &Editor::OnObjectAttributeUpdate);

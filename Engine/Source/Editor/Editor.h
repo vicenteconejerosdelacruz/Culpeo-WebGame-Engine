@@ -269,6 +269,7 @@ namespace Editor {
 	void UpdateTemplatesHierarchy();
 	void UpdateTemplates();
 	void OnCanvasResize(int width, int height);
+	void OnCreateSceneObject(JNAME objectName);
 	void OpenSceneObject(JUUID uuid);
 	void OnObjectAttributeUpdate(JUUID uuid, JNAME attName, std::string payload);
 	void OnDeleteController(JUUID uuid);

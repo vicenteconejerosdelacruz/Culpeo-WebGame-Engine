@@ -78,6 +78,10 @@ export function RightPanel({
         //setSelectedTemplateId(tpl.id ?? tpl.name);
     };
 
+    const CreateSceneObject = (fullpath) => {
+        EngineBridge.CreateSceneObject(fullpath)
+    }
+
     const handleAttributeChange = (obj, att, value) => {
         EngineBridge.notifyObjectAttributeUpdate(obj.uuid, att, value);
     };
@@ -103,6 +107,7 @@ export function RightPanel({
                         tree={hierarchyTree}
                         selectedId={null}
                         onSelect={handleSelectSceneObject}
+                        onCreateObject={CreateSceneObject}
                     />:
                     <ObjectDetail
                         activeObject={objectsByUuid.get(selectedSceneObject)}

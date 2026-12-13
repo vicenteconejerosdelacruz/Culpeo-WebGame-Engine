@@ -74,6 +74,17 @@ export const EngineBridge = {
             }
         })
     },
+    CreateSceneObject(fullpath) {
+        run(() => {
+            const mod = window.Module;
+            const fn = mod?.OnCreateSceneObject;
+            if (typeof fn === "function") {
+                fn.call(mod, fullpath);
+            } else {
+                console.log("bad mod");
+            }
+        })
+    },
     OpenSceneObject(uuid)
     {
         run(()=>
