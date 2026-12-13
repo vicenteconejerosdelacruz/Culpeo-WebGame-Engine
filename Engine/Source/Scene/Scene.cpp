@@ -779,16 +779,7 @@ namespace Scene
 		{
 			if (!SceneUnitExits(id) || !SceneUnitRenderingExists(id) || scene->MarkedForDelete()) continue;
 
-// 			//scene->Loading();
-#if defined(_EDITOR)
-			if (!IsPlaying(id) && !scene->IsIsolated())
-				SwitchToSceneUnitEditorCamera(id);
-#endif
 			scene->Render();
-#if defined(_EDITOR)
-			if (!IsPlaying(id) && !scene->IsIsolated())
-				SwitchToSceneUnitEditorPlayCamera(id);
-#endif
 		}
 	}
 

@@ -1203,9 +1203,18 @@ namespace Scene
 
 	RenderableID Camera::CreateBillboard(CameraID camera)
 	{
-		RenderableID bb = Editor::CreateBillboardFromMaterials(unit, camera, sceneObject->at("name"), "Camera", "CameraPicking");
+		RenderableID bb = Editor::CreateBillboardFromMaterials(unit, camera, name(), "Camera", "CameraPicking");
 		bb->sceneObject->position(sceneObject->position());
-		bb->OnPick = [&] { Editor::SelectSceneObject(sceneObject); };
+		bb->OnPick = [&] {
+			if(contains("originalSceneObject"))
+			{
+				Editor::SelectSceneObject(SceneObjectID(unit,at("originalSceneObject")));
+			}
+			else
+			{
+				Editor::SelectSceneObject(sceneObject);
+			}
+		};
 		return bb;
 	}
 
@@ -1220,7 +1229,15 @@ namespace Scene
 
 	BoundingBox Camera::GetBoundingBox()
 	{
-		return BoundingBox(position(), { 0.1f,0.1f,0.1f });
+		if(contains("originalSceneObject"))
+		{
+			SceneObjectID so(unit,at("originalSceneObject"));
+			return BoundingBox(so->position(), { 0.1f,0.1f,0.1f });
+		}
+		else
+		{
+			return BoundingBox(position(), { 0.1f,0.1f,0.1f });
+		}
 	}
 
 #endif

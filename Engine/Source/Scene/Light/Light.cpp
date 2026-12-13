@@ -393,7 +393,7 @@ namespace Scene
 
 		if (lightType() == LT_Ambient) return RenderableID();
 
-		RenderableID bb = Editor::CreateBillboardFromMaterials(unit, camera, sceneObject->at("name"), "LightBulb", "LightBulbPicking");
+		RenderableID bb = Editor::CreateBillboardFromMaterials(unit, camera, name(), "LightBulb", "LightBulbPicking");
 		bb->sceneObject->position(sceneObject->position());
 		bb->OnPick = [&] { Editor::SelectSceneObject(sceneObject); };
 		return bb;

@@ -207,11 +207,26 @@ namespace Scene
 	void SceneUnit::Render()
 	{
 		using namespace Scene;
+
 #if defined(_EDITOR)
 		using namespace Editor;
+		bool canSwapCamera = !IsPlaying(id) && !IsIsolated();
+		bool sceneCamera = true;
+		auto swapCam=[&]{
+			if(!canSwapCamera) return;
+			if(sceneCamera)
+				SwitchToSceneUnitEditorCamera(id);
+			else
+				SwitchToSceneUnitEditorPlayCamera(id);
+			sceneCamera=!sceneCamera;
+		};
 #endif
 
 		PreRender();
+
+		#if defined(_EDITOR)
+		swapCam();
+		#endif
 		
 // 		bool processRendering = commandsProcessor && renderer->GetBackBufferIndex() == Frame();
 		bool processRendering = true;
@@ -248,6 +263,10 @@ namespace Scene
 
 		#if defined(_EDITOR)
 		PickFromScene(id);
+		#endif
+
+		#if defined(_EDITOR)
+		swapCam();
 		#endif
 	}
 

@@ -380,7 +380,7 @@ void SoundFX::BindToScene()
 	{
 		// if (!(instanceFlags() & SoundEffectInstance_Use3D)) return RenderableID();
 
-		RenderableID bb = Editor::CreateBillboardFromMaterials(unit, camera, sceneObject->at("name"), "SoundEffect", "SoundEffectPicking");
+		RenderableID bb = Editor::CreateBillboardFromMaterials(unit, camera, name(), "SoundEffect", "SoundEffectPicking");
 		bb->sceneObject->position(sceneObject->position());
 		bb->OnPick = [&] { Editor::SelectSceneObject(sceneObject); };
 		return bb;

@@ -133,6 +133,9 @@ namespace Editor
 			editorCam->sceneObject = editorCameraUUID[id];
 			editorCam->MoveForward(cameraEditorDistance);
 			editorCam->sceneObject = levelCameraUUID[id];
+
+			//special purpose scene object, as picking will pick the editor camera because of the swaps
+			levelCam->merge_patch( { {"originalSceneObject", levelCameraUUID[id].uuid() }});
 		}
 		else
 		{
@@ -1757,7 +1760,7 @@ namespace Editor
 
 	void GameAreaMouseProcessing(CameraID camera)
 	{
-		bool overGizmo = false;
+ 		bool overGizmo = false;
 		if(currentSceneUnitId!=0ULL && gizmos.contains(currentSceneUnitId))
 		{
 			overGizmo = gizmos.at(currentSceneUnitId)->overGizmo;
