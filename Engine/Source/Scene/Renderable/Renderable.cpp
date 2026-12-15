@@ -1,4 +1,5 @@
 #include "Renderable.h"
+#include <thread>
 #include <SceneObject.h>
 #include <Scene.h>
 #include <Renderer.h>
@@ -146,6 +147,20 @@ namespace Scene
 		Controller::Unmap();
     }
 
+	void Renderable::Remap()
+	{
+		RenderableID r = uuid();
+		std::thread t([r]()
+		{
+			r->renderReady = false;
+			SceneObjectID so(r->sceneObject);
+			r->Unmap();
+			r->Map(so());
+			r->BindToScene();
+		});
+		t.join();
+	}
+
 #if defined(_EDITOR)
 	void Renderable::WriteJson(nlohmann::json& j)
 	{
@@ -171,8 +186,21 @@ namespace Scene
 
 	void Renderable::EditorStep()
 	{
-		#if defined(_EDITOR)
+		// if(sceneObject)
+		// {
+		// 	std::cout << __PRETTY_FUNCTION__ << "(" << name() << ")" << std::endl;
+		// }
 		size_t changeAnimFromEditor=0ULL;
+
+		if(dirty(Renderable::Update_model,&changeAnimFromEditor) || dirty(Renderable::Update_meshMaterial,&changeAnimFromEditor))
+		{
+			if(changeAnimFromEditor)
+			{
+				Remap();
+			}
+		}
+
+		changeAnimFromEditor=0ULL;
 		if(dirty(Renderable::Update_animationSequence,&changeAnimFromEditor))
 		{
 			if(changeAnimFromEditor)
@@ -181,7 +209,6 @@ namespace Scene
 				SetCurrentAnimation(animationSequence(), animationTime(), animationTimeFactor(), animationPlay(), animationLoop());
 			}
 		}
-		#endif
 
 		#include <Editor/JPatchController.h>
 		#include "RenderableAtt.h"
@@ -249,14 +276,15 @@ namespace Scene
 		using namespace Editor;
 		BindRenderableToPickingPass(uuid());
 		#endif
+		renderReady = true;
 	}
 
+	/*
 	void Renderable::Bind(JUUID uuid)
 	{
 		if (uuid.empty())
 			return;
 
-		/*
 		switch (GetSceneObjectType(unit, uuid))
 		{
 		case SO_Cameras:
@@ -265,8 +293,8 @@ namespace Scene
 		}
 		break;
 		}
-		*/
 	}
+	*/
 
 	void Renderable::BindToCamera(JUUID camId)
 	{

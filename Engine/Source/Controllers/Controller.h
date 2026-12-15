@@ -171,6 +171,7 @@ namespace Game
 
 		virtual void Map(SUUUID so);
 		virtual void Unmap();
+		virtual void Remap() {}
 
 		virtual void BindToScene() {}
 		virtual void Bind(JUUID uuid) {}

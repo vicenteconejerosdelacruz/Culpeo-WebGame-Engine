@@ -25,7 +25,7 @@ const HeaderItem = ({
     )
 }
 
-const ObjectDetail = ({activeObject, handleAttributeChange, hierarchyTree, templates, onDeleteController, controllersByType, templatesByType}) =>
+const ObjectDetail = ({activeObject, handleAttributeChange, hierarchyTree, templates, onAddController, onDeleteController, gameControllers, controllersByType, templatesByType}) =>
 {
     return (
         <div className="object-details-panel">
@@ -35,7 +35,9 @@ const ObjectDetail = ({activeObject, handleAttributeChange, hierarchyTree, templ
                     handleAttributeChange,
                     [],
                     { sceneHierarchy: hierarchyTree, templates },
+                    onAddController,
                     onDeleteController,
+                    gameControllers,
                     controllersByType,
                     templatesByType
                 )}
@@ -52,6 +54,7 @@ export function RightPanel({
     openedSceneObjects = [],
     closeSceneObject,
     templates = [],
+    gameControllers = [],
     controllersByType,
     templatesByType,
 }) {
@@ -86,6 +89,10 @@ export function RightPanel({
         EngineBridge.notifyObjectAttributeUpdate(obj.uuid, att, value);
     };
 
+    const handleAddController = (uuid, controller) => {
+        EngineBridge.notifyAddController(uuid, controller)
+    }
+
     const handleDeleteController = (uuid) => {
         EngineBridge.notifyDeleteController(uuid)
     }
@@ -114,7 +121,9 @@ export function RightPanel({
                         handleAttributeChange={handleAttributeChange}
                         hierarchyTree={hierarchyTree}
                         templates={templates}
+                        onAddController={handleAddController}
                         onDeleteController={handleDeleteController}
+                        gameControllers={gameControllers}
                         controllersByType={controllersByType}
                         templatesByType={templatesByType}
                     />

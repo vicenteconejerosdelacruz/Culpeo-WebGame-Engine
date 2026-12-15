@@ -648,7 +648,7 @@ namespace Scene
 
  		for (RenderableID r : GetRenderables(id))
  		{
-			if(!ControllerExists(r())) continue;
+			if(!ControllerExists(r()) || !r->renderReady) continue;
 
 			r->WriteUniformBuffer(frame);
 			r->WriteAnimationUniformBuffer(frame);

@@ -8,9 +8,9 @@
 #include <emscripten/html5.h>
 #include <emscripten/val.h>
 
-#define _EDITOR_BOUNDINGBOX
-#define _EDITOR_PICKINGPASS
-#define _EDITOR_BILLBOARD
+// #define _EDITOR_BOUNDINGBOX
+// #define _EDITOR_PICKINGPASS
+// #define _EDITOR_BILLBOARD
 
 #if defined(_EDITOR_PICKINGPASS)
 // #define _EDITOR_PICKINGPASS_EVERY_FRAME
@@ -265,6 +265,7 @@ namespace Editor {
 	void SetPlayState(std::string state);
 	void MarkSceneHierarchyModified(SceneUnitId id);
 	void UpdateSceneHierarchy(nlohmann::json hierarchy);
+	void UpdateControllers();
 	void UpdateSceneControllers(SceneUnitId id);
 	void UpdateTemplatesHierarchy();
 	void UpdateTemplates();
@@ -272,5 +273,6 @@ namespace Editor {
 	void OnCreateSceneObject(JNAME objectName);
 	void OpenSceneObject(JUUID uuid);
 	void OnObjectAttributeUpdate(JUUID uuid, JNAME attName, std::string payload);
+	void OnAddController(JUUID uuid, JNAME ctrlName);
 	void OnDeleteController(JUUID uuid);
 }

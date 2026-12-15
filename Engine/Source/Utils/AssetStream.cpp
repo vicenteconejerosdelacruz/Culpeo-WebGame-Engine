@@ -61,6 +61,10 @@ AssetStream::AssetStream(const std::string& virtualPath) {
             free(bufferPtr); // Liberar memoria de JS
         }
 
+        // std::cout << "[GLB] bytes=" << content.size()
+        //   << " magic=" << (content.size() >= 4 ? content.substr(0, 4) : "NONE")
+        //   << std::endl;
+
         // Inicializar el stream (vacío o con contenido)
         m_stream = std::istringstream(content, std::ios::binary);
     } else {

@@ -16,7 +16,9 @@ export function drawAttributes(
     onAttributeChange,
     path = [],
     editorData = { sceneHierarchy: null, templates: [] },
+    onAddController,
     onDeleteController,
+    gameControllers,
     controllersByType,
     templatesByType
     ) {
@@ -47,7 +49,9 @@ export function drawAttributes(
                             onCommit: (obj, attName, newValue, nestedPath = attrPath) => {
                                 onAttributeChange?.(obj, attName, newValue, nestedPath);
                             },
+                            onAddController,
                             onDeleteController,
+                            gameControllers,
                             controllersByType,
                             templatesByType,
                         })}

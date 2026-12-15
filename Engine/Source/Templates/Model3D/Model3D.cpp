@@ -173,7 +173,8 @@ namespace Templates
 
 	void Model3DInstance::LoadModel3DInstance(SceneUnitId id)
 	{
-		std::string filename = default3DModelsFolder + model3D->path();
+		std::cout << __PRETTY_FUNCTION__ << "(" << model3D->name() << ")" << std::endl;
+ 		std::string filename = default3DModelsFolder + model3D->path();
 
 		std::filesystem::path path(filename);
 

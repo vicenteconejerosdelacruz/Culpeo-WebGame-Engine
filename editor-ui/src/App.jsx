@@ -14,6 +14,7 @@ export default function App() {
     const [selectedSceneObject, setSelectedSceneObject] = useState(null);
     const [openedSceneObjects, setOpenedSceneObjects] = useState([])
 
+    const [gameControllers, setGameControllers] = useState([])
     const [controllers, setControllers] = useState([])
     const controllersByType = byType(controllers)
     
@@ -114,6 +115,15 @@ export default function App() {
             }
         }
 
+        ui.UpdateControllers = (jsonString) => {
+            try {
+                const parsed = typeof jsonString === "string" ? JSON.parse(jsonString) : jsonString;
+                setGameControllers(parsed)
+            } catch (err) {
+                console.error("Error parseando scene object desde C++:", err);
+            }            
+        }
+
         ui.UpdateSceneControllers = (jsonString) => {
             try {
                 const parsed = typeof jsonString === "string" ? JSON.parse(jsonString) : jsonString;
@@ -136,6 +146,7 @@ export default function App() {
         openedSceneObjects,
         setSelectedSceneObject,
         setOpenedSceneObjects,
+        setGameControllers,
         setControllers,
     ]);
 
@@ -209,6 +220,7 @@ export default function App() {
                     setSelectedSceneObject={setSelectedSceneObject}
                     openedSceneObjects={openedSceneObjects}
                     closeSceneObject={closeSceneObject}
+                    gameControllers={gameControllers}
                     controllersByType={controllersByType}
                     templates={templates}
                     templatesByType={templatesByType}

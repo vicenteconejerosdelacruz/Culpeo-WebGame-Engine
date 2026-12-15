@@ -572,7 +572,7 @@ function Float3AngleEditor({ object, attName, value, onCommit }) {
     );
 }
 
-function ControllerEntry({ controllerName, controllerObj, path, editorData, onCommit, onDeleteController, controllersByType,templatesByType }) {
+function ControllerEntry({ controllerName, controllerObj, path, editorData, onCommit, onAddController, onDeleteController, gameControllers, controllersByType,templatesByType }) {
     const [isOpen, setIsOpen] = useState(true);
     const entryPath = [...path, controllerName];
 
@@ -626,7 +626,9 @@ function ControllerEntry({ controllerName, controllerObj, path, editorData, onCo
                         handleNestedCommit,
                         entryPath,
                         editorData,
+                        onAddController,
                         onDeleteController,
+                        gameControllers,
                         controllersByType,
                         templatesByType
                     )}
@@ -636,29 +638,104 @@ function ControllerEntry({ controllerName, controllerObj, path, editorData, onCo
     );
 }
 
-function ControllerMapEditor({ value, path = [], editorData, onCommit, onDeleteController, controllersByType, templatesByType }) {
+function ControllerMapEditor({
+    object,
+    value,
+    path = [],
+    editorData,
+    onCommit,
+    onAddController,
+    onDeleteController,
+    gameControllers,
+    controllersByType,
+    templatesByType,
+}) {
     const mapObj = value && typeof value === "object" && !Array.isArray(value) ? value : {};
     const entries = Object.entries(mapObj);
 
-    if (entries.length === 0) {
-        return <div className="panel-empty">Sin controllers</div>;
-    }
+    const existingNames = useMemo(
+        () => new Set(entries.map(([name]) => name)),
+        [entries]
+    );
+
+    const availableControllers = useMemo(() => {
+        const list = Array.isArray(gameControllers) ? gameControllers : [];
+        const seen = new Set();
+        return list.filter((name) => {
+            if (typeof name !== "string" || !name.trim()) return false;
+            if (existingNames.has(name) || seen.has(name)) return false;
+            seen.add(name);
+            return true;
+        });
+    }, [gameControllers, existingNames]);
+
+    const [selectedController, setSelectedController] = useState("");
+
+    useEffect(() => {
+        if (availableControllers.length === 0) {
+            setSelectedController("");
+            return;
+        }
+        if (!availableControllers.includes(selectedController)) {
+            setSelectedController(availableControllers[0]);
+        }
+    }, [availableControllers, selectedController]);
+
+    const handleAdd = () => {
+        onAddController(object.uuid, selectedController)
+    };
 
     return (
         <div className="controller-map-editor">
-            {entries.map(([controllerName, controllerObj]) => (
-                <ControllerEntry
-                    key={`${path.join(".")}.${controllerName}`}
-                    controllerName={controllerName}
-                    controllerObj={controllerObj}
-                    path={path}
-                    editorData={editorData}
-                    onCommit={onCommit}
-                    onDeleteController={onDeleteController}
-                    controllersByType={controllersByType}
-                    templatesByType={templatesByType}
-                />
-            ))}
+            {entries.length === 0 ? (
+                <div className="panel-empty">Sin controllers</div>
+            ) : (
+                entries.map(([controllerName, controllerObj]) => (
+                    <ControllerEntry
+                        key={`${path.join(".")}.${controllerName}`}
+                        controllerName={controllerName}
+                        controllerObj={controllerObj}
+                        path={path}
+                        editorData={editorData}
+                        onCommit={onCommit}
+                        onAddController={onAddController}
+                        onDeleteController={onDeleteController}
+                        gameControllers={gameControllers}
+                        controllersByType={controllersByType}
+                        templatesByType={templatesByType}
+                    />
+                ))
+            )}
+
+            <div className="controller-add-bar">
+                {availableControllers.length > 0 ? (
+                    <>
+                        <select
+                            className="controller-add-select"
+                            value={selectedController}
+                            onChange={(e) => setSelectedController(e.target.value)}
+                            aria-label="Seleccionar controller a agregar"
+                        >
+                            {availableControllers.map((name) => (
+                                <option key={name} value={name}>
+                                    {name}
+                                </option>
+                            ))}
+                        </select>
+                        <button
+                            type="button"
+                            className="controller-add-btn"
+                            onClick={handleAdd}
+                        >
+                            + Agregar
+                        </button>
+                    </>
+                ) : (
+                    <span className="controller-add-empty">
+                        No hay más controllers disponibles para agregar
+                    </span>
+                )}
+            </div>
         </div>
     );
 }
@@ -1486,7 +1563,7 @@ export const attributesMap = new Map([
     ],
     [
         "jedv_t_controller_map",
-       ({ object, attName, value, path, editorData, onCommit, onDeleteController, controllersByType, templatesByType }) => (
+       ({ object, attName, value, path, editorData, onCommit, onAddController, onDeleteController, gameControllers, controllersByType, templatesByType }) => (
             <ControllerMapEditor
                 object={object}
                 attName={attName}
@@ -1494,7 +1571,9 @@ export const attributesMap = new Map([
                 path={path}
                 editorData={editorData}
                 onCommit={onCommit}
+                onAddController={onAddController}
                 onDeleteController={onDeleteController}
+                gameControllers={gameControllers}
                 controllersByType={controllersByType}
                 templatesByType={templatesByType}
             />

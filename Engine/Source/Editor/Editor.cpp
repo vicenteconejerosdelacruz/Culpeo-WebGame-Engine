@@ -533,6 +533,7 @@ namespace Editor
 			UpdateSceneControllers(currentSceneUnitId);
 			hierarchy_modified[currentSceneUnitId] = false;
 			UpdateTemplates();
+			UpdateControllers();
 		}
 
 		UpdateBoundingBox(currentSceneUnitId);
@@ -3254,6 +3255,16 @@ namespace Editor
 		}
 	}
 
+	void OnAddController(JUUID uuid, JNAME ctrlName)
+	{
+		nlohmann::json j;
+		SceneObjectID so(currentSceneUnitId, uuid);
+		JUUID ctrlUuid = CreateController(ctrlName, so(), j);
+		so->at("controllers")[ctrlName] = ctrlUuid;
+		GetController(ctrlUuid)->Map(so());
+		OpenSceneObject(so.uuid());
+	}
+
 	void OnDeleteController(JUUID uuid)
 	{
 		if(!ControllerExists(uuid))
@@ -3284,6 +3295,14 @@ namespace Editor
 	{
 		std::string hierarchyJson = hierarchy.dump();
 		Call("UpdateSceneHierarchy", hierarchyJson);
+	}
+
+	void UpdateControllers()
+	{
+		std::vector<std::string> names = GetControllers();
+		nlohmann::json payload = nlohmann::json::array();
+		std::transform(names.begin(), names.end(), std::back_inserter(payload), [](auto& n){return n;});
+		Call("UpdateControllers", payload.dump());
 	}
 
 	void UpdateSceneControllers(SceneUnitId id)
@@ -3372,6 +3391,7 @@ namespace Editor
 		emscripten::function("OnCanvasResize", &Editor::OnCanvasResize);
 		emscripten::function("OnCreateSceneObject", &Editor::OnCreateSceneObject);
 		emscripten::function("OpenSceneObject", &Editor::OpenSceneObject);
+		emscripten::function("OnAddController", &Editor::OnAddController);
 		emscripten::function("OnDeleteController", &Editor::OnDeleteController);
 		emscripten::function("OnObjectAttributeUpdate", &Editor::OnObjectAttributeUpdate);
 	}

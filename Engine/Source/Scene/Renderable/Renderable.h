@@ -104,6 +104,7 @@ namespace Scene
 		
 		void Map(SUUUID so) override;
 		void Unmap() override;
+		void Remap() override;
 #if defined(_EDITOR)
 		// void DropJsonMoldAttributes(nlohmann::json& j) override;
 #endif
@@ -113,7 +114,7 @@ namespace Scene
 		// void Initialize() override;
 		void SetInitialConditions() override;
 		void BindToScene() override;
-		void Bind(JUUID uuid) override;
+		// void Bind(JUUID uuid) override;
 		void BindToCamera(JUUID camId) override;
 		void BindCameras();
 		void BindCamera(JUUID cuuid);
@@ -206,7 +207,7 @@ namespace Scene
 		//State
 		// DeleteHook markedForDelete;
 		// unsigned int deleteFrames;
-		// bool renderReady = false;
+		bool renderReady = false;
 		// bool renderException = false;
 		//Model3D
 		Model3DInstanceID model3D;

@@ -21,35 +21,35 @@
 #    physicObject:
 #      behavior: Static
 #      geometry: 330c6bfd-2c71-4c6b-be42-b797d07ab5ba
-- uuid: fa0aad99-b46c-4dfc-b351-232dbf58a0db
-  name: renderables/female
-  position:
-    - 0.0
-    - -1.0
-    - 0.0
-  scale:
-    - 0.0001
-    - -0.0001
-    - -0.0001
-  controllers:
-    renderable:
-      cameras:
-        - 06de4a6c-0393-42b1-91ab-1d2389cb2cbd
-      castShadows: true
-      model: 8826c636-9ff2-456a-a905-90a8a8ad7d9e
-      shadowed: true
-      checkBoundingBox: false
-      animationSequence: ThugCombatWalkNear
-      animationPlay: true
-      animationLoop: true
-      AABBCenter:
-        - 0.0
-        - -10000.0
-        - 0.0
-      AABBExtent:
-        - 10000.0
-        - 10000.0
-        - 10000.0
+#- uuid: fa0aad99-b46c-4dfc-b351-232dbf58a0db
+#  name: renderables/female
+#  position:
+#    - 0.0
+#    - -1.0
+#    - 0.0
+#  scale:
+#    - 0.0001
+#    - -0.0001
+#    - -0.0001
+#  controllers:
+#    renderable:
+#      cameras:
+#        - 06de4a6c-0393-42b1-91ab-1d2389cb2cbd
+#      castShadows: true
+#      model: 8826c636-9ff2-456a-a905-90a8a8ad7d9e
+#      shadowed: true
+#      checkBoundingBox: false
+#      animationSequence: ThugCombatWalkNear
+#      animationPlay: true
+#      animationLoop: true
+#      AABBCenter:
+#        - 0.0
+#        - -10000.0
+#        - 0.0
+#      AABBExtent:
+#        - 10000.0
+#        - 10000.0
+#        - 10000.0
 #- uuid: 99d62499-343f-4664-b281-540a3216c4da
 #  name: renderables/female2
 #  position:

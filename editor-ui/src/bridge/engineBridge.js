@@ -63,6 +63,17 @@ export const EngineBridge = {
             }
         });
     },
+    notifyAddController(uuid, controller) {
+        run(() => {
+            const mod = window.Module;
+            const fn = mod?.OnAddController;
+            if (typeof fn === "function") {
+                fn.call(mod, uuid, controller);
+            } else {
+                console.log("bad mod");
+            }
+        })
+    },
     notifyDeleteController(uuid) {
         run(() => {
             const mod = window.Module;
