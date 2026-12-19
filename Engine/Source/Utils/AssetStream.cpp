@@ -1,11 +1,83 @@
 #include "AssetStream.h"
 #include <emscripten.h>
-#include <emscripten/fetch.h>
 #include <filesystem>
+#include <fstream>
 #include <iostream>
 #include <mutex>
-#include <condition_variable>
-#include <unordered_set>
+#include <sstream>
+#include <string>
+
+namespace fs = std::filesystem;
+
+namespace {
+    std::mutex g_vfsCacheMutex;
+
+    // Convierte virtualPath a una ruta limpia dentro del VFS de Emscripten
+    fs::path toVfsPath(const std::string& virtualPath) {
+        std::string clean = virtualPath;
+        if (!clean.empty() && clean.front() == '/') {
+            clean.erase(clean.begin());
+        }
+        fs::path p(clean);
+        return fs::path("/vfs_cache") / p.lexically_normal();
+    }
+
+    // Resuelve una URL válida para el servidor web a partir de virtualPath
+    std::string toDownloadUrl(const std::string& virtualPath) {
+        if (virtualPath.rfind("http://", 0) == 0 || virtualPath.rfind("https://", 0) == 0) {
+            return virtualPath;
+        }
+        if (!virtualPath.empty() && virtualPath.front() == '/') {
+            return virtualPath;
+        }
+        return "/" + virtualPath;
+    }
+
+    bool readVfsFile(const fs::path& vfsPath, std::string& outContent) {
+        std::error_code ec;
+        if (!fs::exists(vfsPath, ec) || !fs::is_regular_file(vfsPath, ec)) {
+            return false;
+        }
+
+        std::ifstream file(vfsPath, std::ios::binary | std::ios::ate);
+        if (!file.is_open()) {
+            return false;
+        }
+
+        const auto size = file.tellg();
+        if (size < 0) {
+            return false;
+        }
+
+        outContent.resize(static_cast<size_t>(size));
+        if (size > 0) {
+            file.seekg(0, std::ios::beg);
+            if (!file.read(outContent.data(), size)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    bool writeVfsFile(const fs::path& vfsPath, const std::string& content) {
+        std::error_code ec;
+        const fs::path parent = vfsPath.parent_path();
+        if (!parent.empty()) {
+            fs::create_directories(parent, ec);
+        }
+
+        std::ofstream file(vfsPath, std::ios::binary | std::ios::trunc);
+        if (!file.is_open()) {
+            return false;
+        }
+
+        if (!content.empty()) {
+            file.write(content.data(), static_cast<std::streamsize>(content.size()));
+        }
+        file.flush();
+        return file.good();
+    }
+} // namespace
 
 // Implementación de EM_JS (SOLO EN EL .CPP)
 EM_JS(int, js_download_asset_to_buffer, (const char* url, uint8_t** outData, int* outSize), {
@@ -21,18 +93,17 @@ EM_JS(int, js_download_asset_to_buffer, (const char* url, uint8_t** outData, int
             const arrayBuffer = xhr.response;
             const length = arrayBuffer.byteLength;
 
-            // Si el archivo está vacío (0 bytes)
             if (length === 0) {
                 setValue(outData, 0, '*');
                 setValue(outSize, 0, 'i32');
-                return 1; // Éxito (archivo vacío)
+                return 1;
             }
 
             const ptr = _malloc(length);
             if (!ptr) return 0;
 
             HEAPU8.set(new Uint8Array(arrayBuffer), ptr);
-            
+
             setValue(outData, ptr, '*');
             setValue(outSize, length, 'i32');
 
@@ -47,28 +118,41 @@ EM_JS(int, js_download_asset_to_buffer, (const char* url, uint8_t** outData, int
 });
 
 AssetStream::AssetStream(const std::string& virtualPath) {
-    std::string downloadUrl = virtualPath;
+    const fs::path vfsPath = toVfsPath(virtualPath);
+    std::string content;
 
-    uint8_t* bufferPtr = nullptr;
-    int bufferSize = 0;
+    {
+        std::lock_guard<std::mutex> lock(g_vfsCacheMutex);
 
-    int success = js_download_asset_to_buffer(downloadUrl.c_str(), &bufferPtr, &bufferSize);
-
-    if (success) {
-        std::string content;
-        if (bufferPtr && bufferSize > 0) {
-            content.assign(reinterpret_cast<char*>(bufferPtr), bufferSize);
-            free(bufferPtr); // Liberar memoria de JS
+        // 1. Verificar si ya existe en el VFS
+        if (readVfsFile(vfsPath, content)) {
+            // std::cout << vfsPath << " in filesystem" << std::endl;
+            m_stream = std::istringstream(content, std::ios::binary);
+            return;
         }
 
-        // std::cout << "[GLB] bytes=" << content.size()
-        //   << " magic=" << (content.size() >= 4 ? content.substr(0, 4) : "NONE")
-        //   << std::endl;
+        // 2. Si no existe, descargar desde el servidor web
+        const std::string downloadUrl = toDownloadUrl(virtualPath);
+        uint8_t* bufferPtr = nullptr;
+        int bufferSize = 0;
 
-        // Inicializar el stream (vacío o con contenido)
-        m_stream = std::istringstream(content, std::ios::binary);
-    } else {
-        std::cerr << "[AssetStream] No se pudo descargar el archivo: " << downloadUrl << std::endl;
-        m_stream.setstate(std::ios::failbit);
+        const int success = js_download_asset_to_buffer(downloadUrl.c_str(), &bufferPtr, &bufferSize);
+        if (!success) {
+            std::cerr << "[AssetStream] No se pudo descargar el archivo: " << downloadUrl << std::endl;
+            m_stream.setstate(std::ios::failbit);
+            return;
+        }
+
+        if (bufferPtr && bufferSize > 0) {
+            content.assign(reinterpret_cast<char*>(bufferPtr), bufferSize);
+            free(bufferPtr);
+        }
+
+        // 3. Grabar en el VFS para futuras lecturas
+        if (!writeVfsFile(vfsPath, content)) {
+            std::cerr << "[AssetStream] Advertencia: no se pudo guardar en VFS: " << vfsPath << std::endl;
+        }
     }
+
+    m_stream = std::istringstream(content, std::ios::binary);
 }
