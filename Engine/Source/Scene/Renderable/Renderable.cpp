@@ -81,11 +81,6 @@ namespace Scene
 
 		// lifecycleState->store(false);
 		// //RENAME_ON_DELETION(Renderable);
-		// animationStepLock = std::make_unique<std::atomic_bool>(false);
-		// for (unsigned int i = 0; i < JRenderer::numFrames; i++)
-		// {
-		// 	constantsBuffersLock[i] = std::make_unique<std::atomic_bool>(false);
-		// }
 		// markedForDelete.Hook([&]
 		// 	{
 		// 		lifecycleState->wait(false);
@@ -123,9 +118,7 @@ namespace Scene
 		if (!animable.empty())
 		{
 			AttachAnimation(uuid(), model3D->animations);
-			//boundingBoxCompute = CreateRenderableBoundingBox(MAKESUUUID(unit, uuid()));
 			sequencePlayer.renderable = uuid();
-			CreateAnimationThread();
 		}
 
 		#if defined(_EDITOR)
@@ -137,7 +130,9 @@ namespace Scene
 
     void Renderable::Unmap()
     {
-		DestroyAnimationThread();
+		lastAnimationTime = -1.0; // o el valor inicial que fuerce el primer StepAnimation
+		forceAnimation = true;
+
 		UnbindFromScene();
 
 #include <TrackUUID/JErase.h>
@@ -149,16 +144,10 @@ namespace Scene
 
 	void Renderable::Remap()
 	{
-		RenderableID r = uuid();
-		std::thread t([r]()
-		{
-			r->renderReady = false;
-			SceneObjectID so(r->sceneObject);
-			r->Unmap();
-			r->Map(so());
-			r->BindToScene();
-		});
-		t.join();
+		SceneObjectID so(sceneObject);
+		Unmap();
+		Map(so());
+		BindToScene();
 	}
 
 #if defined(_EDITOR)
@@ -186,29 +175,33 @@ namespace Scene
 
 	void Renderable::EditorStep()
 	{
-		// if(sceneObject)
-		// {
-		// 	std::cout << __PRETTY_FUNCTION__ << "(" << name() << ")" << std::endl;
-		// }
-		size_t changeAnimFromEditor=0ULL;
+		using namespace Editor;
 
-		if(dirty(Renderable::Update_model,&changeAnimFromEditor) || dirty(Renderable::Update_meshMaterial,&changeAnimFromEditor))
+		auto newRenderState = [&]
 		{
-			if(changeAnimFromEditor)
+			RenderableID r = uuid();
+			r->renderReady = false;
+			std::thread t([r]()
 			{
-				Remap();
-			}
-		}
+				r->Remap();
+			});
+			t.join();
+			OpenSceneObject(sceneObject.uuid());
+		};
 
-		changeAnimFromEditor=0ULL;
-		if(dirty(Renderable::Update_animationSequence,&changeAnimFromEditor))
+		auto updateAnim = [&]
 		{
-			if(changeAnimFromEditor)
-			{
-				animationTime(0.0f);
-				SetCurrentAnimation(animationSequence(), animationTime(), animationTimeFactor(), animationPlay(), animationLoop());
-			}
-		}
+			animationTime(0.0f);
+			SetCurrentAnimation(animationSequence(), animationTime(), animationTimeFactor(), animationPlay(), animationLoop());
+		};
+
+		std::map<size_t, std::function<void()>> fromEditorCallbacks = 
+		{
+			{ Renderable::Update_model, newRenderState },
+			{ Renderable::Update_meshMaterial, newRenderState },
+			{ Renderable::Update_cameras, newRenderState },
+			{ Renderable::Update_animationSequence, updateAnim },
+		};
 
 		#include <Editor/JPatchController.h>
 		#include "RenderableAtt.h"
@@ -216,38 +209,9 @@ namespace Scene
 	}
 #endif
 
-	/*
-	void Renderable::Initialize()
-	{
-		using namespace Animation;
-		using namespace ComputeShader;
-
-		CreateMeshInstances(); //why here, this is a special case, as Animables depends of animables which is created in this function
-
-#include <TrackUUID/JInsert.h>
-#include "RenderableAtt.h"
-#include <JEnd.h>
-
-		if (!animable.empty())
-		{
-			AttachAnimation(SUuuid(), model3D->animations);
-			//boundingBoxCompute = CreateRenderableBoundingBox(MAKESUUUID(unit, uuid()));
-			sequencePlayer.renderable = SUuuid();
-			CreateAnimationThread();
-		}
-
-		SetInitialConditions();
-
-#if defined(_EDITOR)
-		OnPick = [&] { Editor::SelectRenderable(SUuuid()); };
-#endif
-		SceneObject::Initialize();
-	}
-	*/
-
 	void Renderable::SetInitialConditions()
 	{
-		lastAnimationTime = 0.0f;
+		lastAnimationTime = -1.0;
 		forceAnimation = true;
 		animationTransformation = XMMatrixIdentity();
 
@@ -255,13 +219,9 @@ namespace Scene
 		{
 			animationTime(0.0f);
 			SetCurrentAnimation(animationSequence(), animationTime(), animationTimeFactor(), animationPlay(), animationLoop());
-
-			// StepAnimation ya gestiona la espera y la señalización correctamente
 			StepAnimation(0.0f);
 		}
-
 		sceneObject->updateRotationQ();
-		// deleteFrames = JRenderer::numFrames;
 	}
 
 	void Renderable::BindToScene()
@@ -276,7 +236,10 @@ namespace Scene
 		using namespace Editor;
 		BindRenderableToPickingPass(uuid());
 		#endif
-		renderReady = true;
+		RenderableID r = uuid();
+		GetSceneUnit(unit)->PushToPreRender([r]{
+			r->renderReady = true;
+		});
 	}
 
 	/*
@@ -695,27 +658,10 @@ namespace Scene
 
 	void Renderable::DestroyUniformBuffersInstances(CameraID cam)
 	{
-		// for (unsigned int i = 0; i < JRenderer::numFrames; i++)
-		// {
-		// 	if (constantsBuffersLock[i]->load() == true)
-		// 		constantsBuffersLock[i]->wait(true);
-		// }
-
-		// for (unsigned int i = 0; i < JRenderer::numFrames; i++)
-		// {
-		// 	constantsBuffersLock[i]->store(true);
-		// }
-
 		for (auto& rp : GetCameraRenderPasses(cam))
 		{
 			DestroyRenderPassUniformBuffersInstances(rp);
 		}
-
-		// for (unsigned int i = 0; i < JRenderer::numFrames; i++)
-		// {
-		// 	constantsBuffersLock[i]->store(false);
-		// 	constantsBuffersLock[i]->notify_one();
-		// }
 	}
 
 	void Renderable::DestroyRenderPassUniformBuffersInstances(RenderPassInstanceID pass)
@@ -913,21 +859,10 @@ namespace Scene
 
 	void Renderable::DestroyBindGroups(CameraID cam)
 	{
-		/*
-		if (cam.empty()) return;
-		for (auto& rp : GetCameraRenderPasses(cam))
-		{
-			DestroyRenderPassRootSignatures(rp);
-		}
-		*/
 	}
 
 	void Renderable::DestroyRenderPassBindGroups(RenderPassInstanceID rp)
 	{
-		/*
-		if (rootSignatures.contains(rp))
-			rootSignatures.erase(rp);
-		*/
 	}
 
 	void Renderable::CreateRenderMethods(CameraID cam)
@@ -1089,12 +1024,6 @@ namespace Scene
 			animationsSequences.sequences.insert_or_assign(name, sequence);
 		}
 	}
-/*
-	void Renderable::RebuildAnimationSequences()
-	{
-		CreateAnimationSequences();
-	}
-*/
 
 	void Renderable::SetCurrentAnimation(SequencePlayer* seqPlayer)
 	{
@@ -1117,6 +1046,7 @@ namespace Scene
 			SetCurrentAnimation(&sequencePlayer);
 
 		animationSequence(anim);
+		animationTimeFactor(timeFactor);
 		sequencePlayer.DestroySequenceTriggers();
 		sequencePlayer.sequence = animationsSequences.sequences.at(anim);
 		sequencePlayer.loop = loop;
@@ -1124,77 +1054,7 @@ namespace Scene
 		sequencePlayer.ResetFrames();
 		sequencePlayer.ApplyFrameValues();
 		sequencePlayer.CreateSequenceTriggers();
-		StepAnimation(0.0f);
-		animationTimeFactor(timeFactor);
 		forceAnimation = true;
-	}
-
-	void Renderable::CreateAnimationThread()
-	{
-		animationThreadAlive = std::make_unique<std::atomic_bool>(true);
-		animationStepLock = std::make_unique<std::atomic_bool>(false);
-		
-		RenderableID r(uuid());
-
-		// Guardamos la hebra SIN hacer detach()
-		animationThread = std::thread([r]()
-		{
-			while (r->animationThreadAlive->load(std::memory_order_acquire))
-			{
-				using namespace Animation;
-
-				while (!r->animationStepLock->load(std::memory_order_acquire) &&
-					r->animationThreadAlive->load(std::memory_order_acquire))
-				{
-					r->animationStepLock->wait(false, std::memory_order_acquire);
-				}
-
-				if (!r->animationThreadAlive->load(std::memory_order_acquire))
-				{
-					break;
-				}
-
-				auto& animations = r->animable->animations;
-				TraverseMultiplycationQueue(
-					r->animationTime(),
-					r->animation(),
-					animations,
-					r->bonesTransformation,
-					r->sequenceBoneTransformations,
-					r->globalNodeTransforms
-				);
-
-				r->animationStepLock->store(false, std::memory_order_release);
-				r->animationStepLock->notify_all();
-			}
-		});
-	}
-
-	void Renderable::DestroyAnimationThread()
-	{
-		if (animationThreadAlive)
-		{
-			animationThreadAlive->store(false, std::memory_order_release);
-		}
-
-		if (animationStepLock)
-		{
-			// Si estaba en wait(false), cambiar a true y notificar fuerza a salir de wait(false)
-			animationStepLock->store(true, std::memory_order_release);
-			animationStepLock->notify_all();
-		}
-
-		if (animationThread.joinable())
-		{
-			if (animationThread.get_id() == std::this_thread::get_id())
-			{
-				animationThread.detach();
-			}
-			else
-			{
-				animationThread.join();
-			}
-		}
 	}
 
 	void Renderable::StepAnimation(double elapsedSeconds)
@@ -1207,15 +1067,15 @@ namespace Scene
 		forceAnimation = false;
 		lastAnimationTime = animationTime();
 
-		// Esperar a que el hilo de animación termine cualquier frame previo (debe ser false)
-		while (animationStepLock->load(std::memory_order_acquire))
-		{
-			animationStepLock->wait(true, std::memory_order_relaxed);
-		}
-
-		// Activar la señal de procesamiento (true)
-		animationStepLock->store(true, std::memory_order_release);
-		animationStepLock->notify_one();
+		auto& animations = animable->animations;
+		TraverseMultiplycationQueue(
+			animationTime(),
+			animation(),
+			animations,
+			bonesTransformation,
+			sequenceBoneTransformations,
+			globalNodeTransforms
+		);
 	}
 
 	std::tuple<XMMATRIX, XMFLOAT3, XMFLOAT3, XMVECTOR, XMFLOAT3> Renderable::GetBoneTransformation(std::string bone)
@@ -1245,22 +1105,6 @@ namespace Scene
 	void Renderable::Destroy()
 	{
 		using namespace ComputeShader;
-
-		if (animationThreadAlive)
-		{
-			// 1. Notificar apagado
-			animationThreadAlive->store(false, std::memory_order_release);
-
-			// 2. Despertar al hilo si estaba dormido
-			animationStepLock->store(true, std::memory_order_release);
-			animationStepLock->notify_all();
-
-			// 3. Esperar la terminación de forma segura
-			if (animationThread.joinable())
-			{
-				animationThread.join();
-			}
-		}
 
 		for (auto& [rp, vec0] : materials)
 		{
@@ -1319,10 +1163,9 @@ namespace Scene
 	static bool canDebug=true;
 	void Renderable::Render(SceneUnitId unit, wgpu::RenderPassEncoder& pass, RenderPassInstanceID renderPass, CameraID camera)
 	{
-		// using namespace Animation;
 		using namespace Scene;
 
-		if (/*!RenderReady() || markedForDelete ||*/ !visible() || !materials.contains(renderPass) || !pipelines.contains(renderPass) /* || renderException*/) return;
+		if (!renderReady || !visible() || !materials.contains(renderPass) || !pipelines.contains(renderPass) /* || renderException*/) return;
 
 		std::tuple<CameraID, RenderPassInstanceID> key = std::make_tuple(camera, renderPass);
 
@@ -1682,6 +1525,8 @@ namespace Scene
 		
 		for (RenderableID r : GetAnimables(id))
 		{
+			if(!r->renderReady) continue;
+
 			auto* player = animationPlayers.at(r());
 			player->Step(dt * 1000.0f * r->animationTimeFactor());
 			player->ApplyFrameValues();

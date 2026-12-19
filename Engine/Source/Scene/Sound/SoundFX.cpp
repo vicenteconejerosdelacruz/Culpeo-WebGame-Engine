@@ -122,6 +122,8 @@ namespace Scene
 
 	void SoundFX::EditorStep()
 	{
+		std::map<size_t, std::function<void()>> fromEditorCallbacks;
+		
 		#include <Editor/JPatchController.h>
 		#include "SoundFXAtt.h"
 		#include <JEnd.h>

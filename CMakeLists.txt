@@ -7,6 +7,8 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 # Parche global para evitar errores fatales con las macros de Emscripten en Abseil/Dawn
 set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Wno-error=deprecated-pragma")
 
+set(CULPEO_EXCEPTION_CONFIGS "Debug,Development,Editor_Debug,Editor_Development")
+
 if(EMSCRIPTEN)
     # 1. Definiciones globales para silenciar SAL y activar el fallback portable de DirectXMath
     add_compile_definitions(
@@ -20,12 +22,14 @@ if(EMSCRIPTEN)
     add_compile_options(
         -pthread
         -msimd128               # Traduce la matemática de DirectXMath a WASM SIMD128
+        "$<$<CONFIG:${CULPEO_EXCEPTION_CONFIGS}>:-fexceptions>"
     )
     
     # 3. Banderas para el enlazador (wasm-ld)
     add_link_options(
         -pthread
         -msimd128
+        "$<$<CONFIG:${CULPEO_EXCEPTION_CONFIGS}>:-fexceptions>"
     )
 endif()
 

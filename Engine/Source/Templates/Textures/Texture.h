@@ -54,8 +54,8 @@ namespace Templates
 	namespace Texture
 	{
 		inline static const std::string templateName = "textures.yaml";
-		inline static const std::string defaultBaseTexture = "Assets/textures/gridmap.dds";
-		inline static const std::string defaultNormalMap = "Assets/textures/bumpmapflat.dds";
+		inline static const std::string defaultBaseTexture = "Assets/Textures/gridmap.dds";
+		inline static const std::string defaultNormalMap = "Assets/Textures/bumpmapflat.dds";
 		inline static const TemplateType templateType = T_Textures;
 
 		inline static const std::string baseTexture = "baseTexture";

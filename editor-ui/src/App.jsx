@@ -65,20 +65,22 @@ export default function App() {
 
         //this will patch opened scene objects
         ui.PatchSceneObject = (uuid, jsonString) => {
-            try
-            {
-                let elemIdx = openedSceneObjects.findIndex(o=>o.uuid===uuid)
-                if(elemIdx===-1) return
+            try {
+                const patch = typeof jsonString === "string" ? JSON.parse(jsonString) : jsonString;
+                setOpenedSceneObjects((prev) => {
+                    const elemIdx = prev.findIndex((o) => o.uuid === uuid);
+                    if (elemIdx === -1) return prev;
 
-                let newObjects = JSON.parse(JSON.stringify(openedSceneObjects))
-                const patch = typeof jsonString === "string" ? JSON.parse(jsonString) : jsonString
-                patchJObject(newObjects[elemIdx], patch)
-
-                setOpenedSceneObjects(newObjects)
-            } catch(err) {
+                    const next = structuredClone
+                        ? structuredClone(prev)
+                        : JSON.parse(JSON.stringify(prev));
+                    patchJObject(next[elemIdx], patch);
+                    return next;
+                });
+            } catch (err) {
                 console.error("Error parsing scene object patch from C++:", err);
             }
-        }
+        };
 
         // C++ puede enviar el JSON de jerarquía cuando cambie la escena
         ui.UpdateTemplates = (jsonString) => {
@@ -95,25 +97,20 @@ export default function App() {
         ui.OpenSceneObject = (jsonString) => {
             try {
                 const parsed = typeof jsonString === "string" ? JSON.parse(jsonString) : jsonString;
-                let index = openedSceneObjects.findIndex(sceneObject => {
-                    return sceneObject.uuid === parsed.uuid
-                })
-                if(index === -1)
-                {
-                    setOpenedSceneObjects(values=>[...values, parsed ])
-                }
-                else
-                {
-                    let newValues = [...openedSceneObjects]
-                    newValues.splice(index, 1, parsed)
-                    setOpenedSceneObjects(newValues)
-                }
-                setSelectedSceneObject(parsed.uuid)
-
+                setOpenedSceneObjects((prev) => {
+                    const index = prev.findIndex((sceneObject) => sceneObject.uuid === parsed.uuid);
+                    if (index === -1) {
+                        return [...prev, parsed];
+                    }
+                    const next = [...prev];
+                    next.splice(index, 1, parsed);
+                    return next;
+                });
+                setSelectedSceneObject(parsed.uuid);
             } catch (err) {
                 console.error("Error parseando scene object desde C++:", err);
             }
-        }
+        };
 
         ui.UpdateControllers = (jsonString) => {
             try {
@@ -123,6 +120,23 @@ export default function App() {
                 console.error("Error parseando scene object desde C++:", err);
             }            
         }
+
+        ui.UpdateController = (uuid, jsonString) => {
+            try {
+                // console.log(jsonString)
+                const update = typeof jsonString === "string" ? JSON.parse(jsonString) : jsonString;
+                setControllers((prev) => {
+                    const elemIdx = prev.findIndex((o) => o.uuid === uuid);
+                    if (elemIdx === -1) return prev;
+
+                    const next = [...prev];
+                    next[elemIdx] = update;
+                    return next;
+                });
+            } catch (err) {
+                console.error("Error parsing controller update from C++:", err);
+            }
+        };
 
         ui.UpdateSceneControllers = (jsonString) => {
             try {
@@ -143,7 +157,6 @@ export default function App() {
             delete ui.onHierarchyUpdated;
         };
     }, [
-        openedSceneObjects,
         setSelectedSceneObject,
         setOpenedSceneObjects,
         setGameControllers,

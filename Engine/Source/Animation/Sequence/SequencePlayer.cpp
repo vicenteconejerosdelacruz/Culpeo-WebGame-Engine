@@ -379,6 +379,8 @@ void SequencePlayer::SetFrame(int frame, bool runningPlayer)
 
 void SequencePlayer::ApplyFrameValues()
 {
+	if (!renderable) return;
+
 	SequenceChannelElementAnimation* animation = sequence.GetAnimationElementAtFrame(currentFrame);
 	if (animation == nullptr)
 	{
@@ -393,14 +395,6 @@ void SequencePlayer::ApplyFrameValues()
 		renderable->animationTime(animation->GetTimeAtFrame(currentFrame));
 	}
 
-	// Esperar a que la animación termine de procesarse si está corriendo (esperar a que vuelva a false)
-	if (renderable->animationStepLock)
-	{
-		while (renderable->animationStepLock->load(std::memory_order_acquire))
-		{
-			renderable->animationStepLock->wait(true, std::memory_order_relaxed);
-		}
-	}
 
 	renderable->animationTransformation = sequence.GetTransformationAtFrame(currentFrame);
 	renderable->sequenceBoneTransformations = sequence.GetBonesTransformations(currentFrame);

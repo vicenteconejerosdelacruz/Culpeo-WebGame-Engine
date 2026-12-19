@@ -1956,7 +1956,7 @@ namespace Editor
 				RenderableID bbr = boundingBox.contains(id) ? RenderableID(boundingBox.at(id)) : RenderableID();
 				for (RenderableID r : GetRenderables(id))
 				{
-					if (!r->visible()
+					if (!r->renderReady || !r->visible()
 						#if defined(_EDITOR_BOUNDINGBOX)
 						|| bbr() == r()
 						#endif
@@ -3224,7 +3224,6 @@ namespace Editor
 		nlohmann::json j;
 		so->WriteEditorJson(j);
 		std::string dump = j.dump();
-
 		Call("OpenSceneObject", dump);
 	}
 
@@ -3263,6 +3262,11 @@ namespace Editor
 		so->at("controllers")[ctrlName] = ctrlUuid;
 		GetController(ctrlUuid)->Map(so());
 		OpenSceneObject(so.uuid());
+	}
+
+	void OnUpdateController(JUUID uuid, std::string payload)
+	{
+		Call("UpdateController", uuid, payload);
 	}
 
 	void OnDeleteController(JUUID uuid)

@@ -21,35 +21,66 @@
 #    physicObject:
 #      behavior: Static
 #      geometry: 330c6bfd-2c71-4c6b-be42-b797d07ab5ba
-#- uuid: fa0aad99-b46c-4dfc-b351-232dbf58a0db
-#  name: renderables/female
-#  position:
-#    - 0.0
-#    - -1.0
-#    - 0.0
-#  scale:
-#    - 0.0001
-#    - -0.0001
-#    - -0.0001
-#  controllers:
-#    renderable:
-#      cameras:
-#        - 06de4a6c-0393-42b1-91ab-1d2389cb2cbd
-#      castShadows: true
-#      model: 8826c636-9ff2-456a-a905-90a8a8ad7d9e
-#      shadowed: true
-#      checkBoundingBox: false
-#      animationSequence: ThugCombatWalkNear
-#      animationPlay: true
-#      animationLoop: true
-#      AABBCenter:
-#        - 0.0
-#        - -10000.0
-#        - 0.0
-#      AABBExtent:
-#        - 10000.0
-#        - 10000.0
-#        - 10000.0
+- uuid: fa0aad99-b46c-4dfc-b351-232dbf58a0db
+  name: renderables/female
+  position:
+    - 0.0
+    - -1.0
+    - 0.0
+  scale:
+    - 0.0001
+    - -0.0001
+    - -0.0001
+  controllers:
+    renderable:
+      cameras:
+        - 06de4a6c-0393-42b1-91ab-1d2389cb2cbd
+      castShadows: true
+      model: 8826c636-9ff2-456a-a905-90a8a8ad7d9e
+      shadowed: true
+      checkBoundingBox: false
+      animationSequence: ThugCombatWalkNear
+      animationPlay: true
+      animationLoop: true
+      animationTimeFactor: 0.2
+      AABBCenter:
+        - 0.0
+        - -10000.0
+        - 0.0
+      AABBExtent:
+        - 10000.0
+        - 10000.0
+        - 10000.0
+- uuid: 254a4d07-8ed6-44e3-9e64-a56953717595
+  name: renderables/thug2
+  position:
+    - 1.0
+    - -1.0
+    - 0.0
+  scale:
+    - 1.0
+    - -1.0
+    - -1.0
+  controllers:
+    renderable:
+      cameras:
+        - 06de4a6c-0393-42b1-91ab-1d2389cb2cbd
+      castShadows: true
+      #model: 261007fd-8538-4d03-a101-89e8f59f5b71
+      shadowed: true
+      checkBoundingBox: false
+      animationSequence: ThugCombatIdle
+      animationPlay: true
+      animationLoop: true
+      animationTimeFactor: 1.0
+      AABBCenter:
+        - 0.0
+        - -10000.0
+        - 0.0
+      AABBExtent:
+        - 10000.0
+        - 10000.0
+        - 10000.0
 #- uuid: 99d62499-343f-4664-b281-540a3216c4da
 #  name: renderables/female2
 #  position:
@@ -82,18 +113,23 @@
 #    - 2.0
 #    - -1.0
 #    - -4.0
-#  scale:
-#    - 0.0001
-#    - -0.0001
-#    - -0.0001
+##  scale:
+##    - 0.0001
+##    - -0.0001
+##    - -0.0001
 #  controllers:
 #    renderable:
 #      cameras:
 #        - 06de4a6c-0393-42b1-91ab-1d2389cb2cbd
 #      castShadows: true
-#      model: 8826c636-9ff2-456a-a905-90a8a8ad7d9e
+#      model: 163c304b-c67d-458d-88a9-6436fe72bf33
 #      shadowed: true
 #      checkBoundingBox: false
+#      animationPlay: true
+#      animationLoop: true
+#      animationSequence: ThugCombatIdle
+#      animationUseTransformation: true
+#      animationTimeFactor: 0.2
 #      AABBCenter:
 #        - 0.0
 #        - -10000.0

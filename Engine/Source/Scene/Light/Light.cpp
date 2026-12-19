@@ -111,6 +111,8 @@ namespace Scene
 
 	void Light::EditorStep()
 	{
+		std::map<size_t, std::function<void()>> fromEditorCallbacks;
+
 		if(hasShadowMaps() && !shadowMapCameras.empty())
 		{
 			if(sceneObject->dirty(SceneObject::SceneObject_UpdateFlags::Update_position) || sceneObject->dirty(SceneObject::SceneObject_UpdateFlags::Update_rotation))

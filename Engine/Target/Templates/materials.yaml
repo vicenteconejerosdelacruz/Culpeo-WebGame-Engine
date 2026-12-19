@@ -11988,9 +11988,9 @@
     - value: 0.5
       variable: alphaCut
       variableType: FLOAT
-    - value: 0.5
-      variable: alpha
-      variableType: FLOAT
+#    - value: 0.5
+#      variable: alpha
+#      variableType: FLOAT
   name: brawler/thugs/thug_02/mat-9
   overrideDepthStencil: false
   rasterizerState:

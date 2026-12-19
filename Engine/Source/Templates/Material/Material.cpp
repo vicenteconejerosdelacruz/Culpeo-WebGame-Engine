@@ -474,6 +474,11 @@ namespace Templates
 
 		for (auto& [varName, mappedValue] : mappedValues)
 		{
+			if(!attributeWriter.contains(varName))
+			{
+				std::cerr << varName << " does not exists in attributeWriter" << std::endl;
+				continue;
+			}
 			attributeWriter.at(varName)(materialAttributes,mappedValue.at("value"));
 		}
 	}

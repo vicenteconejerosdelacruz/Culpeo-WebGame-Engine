@@ -68,6 +68,7 @@ endif()
 
 # --- 5. Incluir todas las librerías como subdirectorios ---
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/assimp")
+    add_compile_definitions(ASSIMP_BUILD_NO_GLTF1_IMPORTER)
     add_subdirectory(assimp)
 endif()
 

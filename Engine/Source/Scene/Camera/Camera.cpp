@@ -125,6 +125,8 @@ namespace Scene
 
 	void Camera::EditorStep()
 	{
+		std::map<size_t, std::function<void()>> fromEditorCallbacks;
+
 		#include <Editor/JPatchController.h>
 		#include "CameraAtt.h"
 		#include <JEnd.h>
@@ -736,12 +738,12 @@ namespace Scene
 
 		auto draw = [&](SceneUnitId unit, wgpu::RenderPassEncoder& pass, auto& rpi)
 			{
-				auto drawRenderable = [&](RenderableID renderable)
+				auto drawRenderable = [&](RenderableID r)
 					{
-						if (renderable->checkBoundingBox() && boundingFrustum.Contains(renderable->GetBoundingBox()) == ContainmentType::DISJOINT)
+						if (!r->renderReady || (r->checkBoundingBox() && boundingFrustum.Contains(r->GetBoundingBox()) == ContainmentType::DISJOINT))
 							return;
-						// //OutputDebugStringA(std::string(rpi->renderPassTemplate->name() + ":" + renderable->name() + "\n").c_str());
-						renderable->Render(unit, pass, rpi, uuid());
+
+						r->Render(unit, pass, rpi, uuid());
 					};
 				for (auto it = renVecSet.begin(); it != renVecSet.end(); it++)
 				{

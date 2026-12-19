@@ -796,9 +796,9 @@
 - format: R8G8B8A8_UNORM
   height: 128
   images:
-    - Assets/textures/bumpmapflat.png
+    - Assets/Textures/bumpmapflat.png
   mipLevels: 8
-  name: Assets/textures/bumpmapflat.png
+  name: Assets/Textures/bumpmapflat.png
   numFrames: 0
   type: 2D
   uuid: 592093d3-5c14-43ef-bf62-ef8fa076b88c

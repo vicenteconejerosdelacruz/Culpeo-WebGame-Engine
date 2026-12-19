@@ -9,11 +9,15 @@ using namespace Scene;
 
 struct SequenceChannelElementTrigger : SequenceChannelElement
 {
-	SequenceChannelElementTrigger() :SequenceChannelElement() {}
+	SequenceChannelElementTrigger() : SequenceChannelElement() {}
 	SequenceChannelElementTrigger(const nlohmann::json& j);
+	SequenceChannelElementTrigger(const SequenceChannelElementTrigger&) = default;
+	SequenceChannelElementTrigger(SequenceChannelElementTrigger&&) = default;
+
 	SequenceChannelElementTrigger& operator=(const SequenceChannelElementTrigger& other)
 	{
 		if (this != &other) {
+			SequenceChannelElement::operator=(other);
 			frameStart = other.frameStart;
 			frameEnd = other.frameEnd;
 			position = other.position;
@@ -25,9 +29,17 @@ struct SequenceChannelElementTrigger : SequenceChannelElement
 			onLeave = other.onLeave;
 			objectMask = other.objectMask;
 			collisionMask = other.collisionMask;
+			enabled = other.enabled;
+#if defined(_DEVELOPMENT)
+			triggerRenderable = other.triggerRenderable;
+			triggerLines = other.triggerLines;
+#endif
 		}
 		return *this;
 	}
+
+	SequenceChannelElementTrigger& operator=(SequenceChannelElementTrigger&&) = default;
+
 	bool operator==(const SequenceChannelElementTrigger& other) const;
 	nlohmann::json json();
 #if defined(_DEVELOPMENT)

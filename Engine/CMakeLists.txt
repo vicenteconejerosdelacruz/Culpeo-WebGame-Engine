@@ -289,14 +289,22 @@ if(CULPEO_CONFIG MATCHES "Editor")
     target_compile_definitions(CulpeoEngine PRIVATE "_EDITOR")
 endif()
 
+set(CULPEO_EXCEPTION_ENABLED FALSE)
+if(CULPEO_CONFIG MATCHES "^(Debug|Development|Editor_Debug|Editor_Development)$"
+   OR CMAKE_BUILD_TYPE MATCHES "^(Debug|Development|Editor_Debug|Editor_Development)$")
+    set(CULPEO_EXCEPTION_ENABLED TRUE)
+endif()
+
 target_compile_options(CulpeoEngine PRIVATE
     -msimd128
     -pthread
+    $<$<BOOL:${CULPEO_EXCEPTION_ENABLED}>:-fexceptions>
 )
 
 target_link_options(CulpeoEngine PRIVATE 
     -msimd128
     "--bind"
+    $<$<BOOL:${CULPEO_EXCEPTION_ENABLED}>:-fexceptions>
     $<$<CONFIG:Debug>:-g3>
     $<$<CONFIG:Debug>:-sASSERTIONS=2>
     $<$<CONFIG:Debug>:-sSAFE_HEAP=2>

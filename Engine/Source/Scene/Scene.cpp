@@ -672,21 +672,16 @@ namespace Scene
 
 		auto drawAtlas = [rp](SceneUnitId id, wgpu::RenderPassEncoder& passEncoder)
 		{
-			// std::cout << "drawAtlas()" << std::endl;
 			for(LightID l : GetLights(id))
 			{
 				if(!l->hasShadowMaps()) continue;
 
-				// std::cout << "light:" << l->sceneObject->name() << std::endl;
-
 				auto renderSceneShadowMap = [&](unsigned int cameraIndex)
 				{
 					auto& camera = l->shadowMapCameras.at(cameraIndex);
-					// std::cout << "camera->renderables.size()==" << camera->renderables.size() << std::endl;
 					for (RenderableID r : camera->renderables)
 					{
-						// std::cout << "renderable " << r->sceneObject->name() << " castShadows:" << r->castShadows() << std::endl;
-						if (r->castShadows())
+						if (r->renderReady && r->castShadows())
 						{
 							r->Render(id, passEncoder, camera->renderPassesUUID.at(0), camera);
 						}
@@ -735,7 +730,7 @@ namespace Scene
 			}
 		);
 
-// 		//render non swapchain buffer cameras(rtt stuff)
+		//render non swapchain buffer cameras(rtt stuff)
 		for (auto& cam : nonSwapChainCams)
 		{
 			cam->Render(encoder);

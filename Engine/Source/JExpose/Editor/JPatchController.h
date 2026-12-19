@@ -20,6 +20,7 @@
             nlohmann::json instance = nlohmann::json::parse(baseTemplate.dump());\
             patchController(instance, {{#ATT, this->at(#ATT) }});\
             Call("PatchSceneObject", sceneObject.uuid(), instance.dump());\
+            if(fromEditorCallbacks.contains(jclassFlags::Update_##ATT)) fromEditorCallbacks.at(jclassFlags::Update_##ATT)();\
         }\
         clean(jclassFlags::Update_##ATT);\
     }
@@ -33,6 +34,7 @@
             nlohmann::json instance = nlohmann::json::parse(baseTemplate.dump());\
             patchController(instance, {{#ATT, this->at(#ATT) }});\
             Call("PatchSceneObject", sceneObject.uuid(), instance.dump());\
+            if(fromEditorCallbacks.contains(jclassFlags::Update_##ATT)) fromEditorCallbacks.at(jclassFlags::Update_##ATT)();\
         }\
         clean(jclassFlags::Update_##ATT);\
     }
@@ -46,6 +48,7 @@
             nlohmann::json instance = nlohmann::json::parse(baseTemplate.dump());\
             patchController(instance, {{#ATT, this->at(#ATT) }});\
             Call("PatchSceneObject", sceneObject.uuid(), instance.dump());\
+            if(fromEditorCallbacks.contains(jclassFlags::Update_##ATT)) fromEditorCallbacks.at(jclassFlags::Update_##ATT)();\
         }\
         clean(jclassFlags::Update_##ATT);\
     }
@@ -59,6 +62,7 @@
             nlohmann::json instance = nlohmann::json::parse(baseTemplate.dump());\
             patchController(instance, {{#ATT, this->at(#ATT) }});\
             Call("PatchSceneObject", sceneObject.uuid(), instance.dump());\
+            if(fromEditorCallbacks.contains(jclassFlags::Update_##ATT)) fromEditorCallbacks.at(jclassFlags::Update_##ATT)();\
         }\
         clean(jclassFlags::Update_##ATT);\
     }
@@ -72,6 +76,7 @@
             nlohmann::json instance = nlohmann::json::parse(baseTemplate.dump());\
             patchController(instance, {{#ATT, this->at(#ATT) }});\
             Call("PatchSceneObject", sceneObject.uuid(), instance.dump());\
+            if(fromEditorCallbacks.contains(jclassFlags::Update_##ATT)) fromEditorCallbacks.at(jclassFlags::Update_##ATT)();\
         }\
         clean(jclassFlags::Update_##ATT);\
     }
@@ -85,6 +90,7 @@
             nlohmann::json instance = nlohmann::json::parse(baseTemplate.dump());\
             patchController(instance, {{#ATT, this->at(#ATT) }});\
             Call("PatchSceneObject", sceneObject.uuid(), instance.dump());\
+            if(fromEditorCallbacks.contains(jclassFlags::Update_##ATT)) fromEditorCallbacks.at(jclassFlags::Update_##ATT)();\
         }\
         clean(jclassFlags::Update_##ATT);\
     }
@@ -98,6 +104,7 @@
             nlohmann::json instance = nlohmann::json::parse(baseTemplate.dump());\
             patchController(instance, {{#ATT, this->at(#ATT) }});\
             Call("PatchSceneObject", sceneObject.uuid(), instance.dump());\
+            if(fromEditorCallbacks.contains(jclassFlags::Update_##ATT)) fromEditorCallbacks.at(jclassFlags::Update_##ATT)();\
         }\
         clean(jclassFlags::Update_##ATT);\
     }
@@ -111,6 +118,7 @@
             nlohmann::json instance = nlohmann::json::parse(baseTemplate.dump());\
             patchController(instance, {{#ATT, this->at(#ATT) }});\
             Call("PatchSceneObject", sceneObject.uuid(), instance.dump());\
+            if(fromEditorCallbacks.contains(jclassFlags::Update_##ATT)) fromEditorCallbacks.at(jclassFlags::Update_##ATT)();\
         }\
         clean(jclassFlags::Update_##ATT);\
     }
@@ -124,6 +132,7 @@
             nlohmann::json instance = nlohmann::json::parse(baseTemplate.dump());\
             patchController(instance, {{#ATT, this->at(#ATT) }});\
             Call("PatchSceneObject", sceneObject.uuid(), instance.dump());\
+            if(fromEditorCallbacks.contains(jclassFlags::Update_##ATT)) fromEditorCallbacks.at(jclassFlags::Update_##ATT)();\
         }\
         clean(jclassFlags::Update_##ATT);\
     }
@@ -137,6 +146,7 @@
             nlohmann::json instance = nlohmann::json::parse(baseTemplate.dump());\
             patchController(instance, {{#ATT, this->at(#ATT) }});\
             Call("PatchSceneObject", sceneObject.uuid(), instance.dump());\
+            if(fromEditorCallbacks.contains(jclassFlags::Update_##ATT)) fromEditorCallbacks.at(jclassFlags::Update_##ATT)();\
         }\
         clean(jclassFlags::Update_##ATT);\
     }
@@ -150,6 +160,7 @@
             nlohmann::json instance = nlohmann::json::parse(baseTemplate.dump());\
             patchController(instance, {{#ATT, this->at(#ATT) }});\
             Call("PatchSceneObject", sceneObject.uuid(), instance.dump());\
+            if(fromEditorCallbacks.contains(jclassFlags::Update_##ATT)) fromEditorCallbacks.at(jclassFlags::Update_##ATT)();\
         }\
         clean(jclassFlags::Update_##ATT);\
     }
