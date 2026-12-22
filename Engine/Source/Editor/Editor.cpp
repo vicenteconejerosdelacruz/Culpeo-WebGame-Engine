@@ -1921,19 +1921,19 @@ namespace Editor
 		});
 	}
 
-	/*
 	void UnbindRenderableFromPickingPass(RenderableID r)
 	{
 #if !defined(_EDITOR_PICKINGPASS)
 		return;
 #endif
-		auto pass = mousePicking.pickingPass.at(r.unit());
-		r->DestroyRenderPassMaterialsInstances(pass);
-		r->DestroyRenderPassConstantsBuffersInstances(pass);
-		r->DestroyRenderPassRootSignatures(pass);
-		r->DestroyRenderPassPipelineStates(pass);
+		auto rp = mousePicking.pickingPass.at(r->unit);
+		/*
+		r->DestroyRenderPassMaterialsInstances(rp);
+		r->DestroyRenderPassConstantsBuffersInstances(rp);
+		r->DestroyRenderPassRootSignatures(rp);
+		r->DestroyRenderPassPipelineStates(rp);
+		*/
 	}
-	*/
 
 	void RenderPickingPass(SceneUnitId id, CameraID camera, wgpu::CommandEncoder& encoder)
 	{

@@ -137,6 +137,11 @@ namespace Animation {
 		renderable->bonesTransformation = animated->bonesOffsets;
 	}
 
+	void DetachAnimation(RenderableID renderable)
+	{
+		DestroyUniformBuffer(animationsUb[renderable]);
+		animationsUb.erase(renderable);
+	}
 
 	UniformBufferID GetAnimatedUniformBuffer(RenderableID renderable)
 	{

@@ -43,6 +43,14 @@ return created; }
 #undef JEXPOSE_ATT_PATCH
 #endif
 
+#ifdef JEXPOSE_ATT_MAP
+#undef JEXPOSE_ATT_MAP
+#endif
+
+#ifdef JEXPOSE_ATT_UNMAP
+#undef JEXPOSE_ATT_UNMAP
+#endif
+
 #ifdef JEXPOSE_V8_ATT
 #undef JEXPOSE_V8_ATT
 #endif

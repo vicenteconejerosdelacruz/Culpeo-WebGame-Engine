@@ -130,6 +130,8 @@ namespace Templates {
 
 	void DestroyMeshInstance(JUUID uuid)
 	{
+		if(uuid.empty()) return;
+		
 		using namespace Mesh;
 		std::lock_guard<std::mutex> lock(refTrackMutex);
 		refTracker.RemoveRef(uuid);

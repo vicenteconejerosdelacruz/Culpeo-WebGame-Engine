@@ -16,7 +16,7 @@ namespace DeviceUtils
 	UniformBufferID CreateUniformBuffer(SceneUnitId id, size_t bufferSize, bool multiFrame, bool storageBuffer, std::string ubName)
 	{
 		UniformBufferID uniformBufferID = getUUID();
-		std::unique_ptr<UniformBuffer> ubData = std::make_unique<UniformBuffer>(bufferSize, multiFrame, ubName);
+		std::unique_ptr<UniformBuffer> ubData = std::make_unique<UniformBuffer>(id, bufferSize, multiFrame, ubName);
 
 		assert(!uniformBuffers.contains(uniformBufferID()));
 		uniformBuffers.insert_or_assign(uniformBufferID(), std::move(ubData));
@@ -37,20 +37,24 @@ namespace DeviceUtils
 		return uniformBufferID;
 	}
 
-	void DestroyUniformBuffer(UniformBufferID uuid)
+	void DestroyUniformBuffer(UniformBufferID ub)
 	{
-		// std::lock_guard<std::mutex> lock(uniformBufferMutex);
-		uniformBuffers.erase(uuid());
+		if(ub && uniformBuffers.contains(ub()))
+		{
+			GetSceneUnit(ub->id)->PushToPreRender([ub]{
+				uniformBuffers.erase(ub());
+			});
+		}
 	}
 
 	void DestroyUniformBuffers()
 	{
-		// std::lock_guard<std::mutex> lock(uniformBufferMutex);
 		uniformBuffers.clear();
 	}
 
-	UniformBuffer::UniformBuffer(size_t bufferSize, bool multiFrame, std::string ubName)
+	UniformBuffer::UniformBuffer(SceneUnitId id, size_t bufferSize, bool multiFrame, std::string ubName)
 	{
+		this->id = id;
 		name = ubName;
 		alignedBufferSize = (bufferSize + 255) & ~255;
 		numFrames = multiFrame?JRenderer::numFrames:0U;
@@ -67,7 +71,22 @@ namespace DeviceUtils
 
 	void UniformBuffer::Destroy()
 	{
-		uniformBuffer.Destroy();
+		if (!uniformBuffer)
+			return;
+
+		try
+		{
+			uniformBuffer.Destroy();
+		}
+		catch (const std::exception& e)
+		{
+			std::cerr << "[UniformBuffer::Destroy] FAIL: " << e.what() << std::endl;
+		}
+		catch (...)
+		{
+			std::cerr << "[UniformBuffer::Destroy] FAIL: unknown exception" << std::endl;
+		}
+
 		uniformBuffer = nullptr;
 	}
 }

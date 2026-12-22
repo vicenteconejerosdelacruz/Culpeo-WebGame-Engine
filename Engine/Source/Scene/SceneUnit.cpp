@@ -37,7 +37,6 @@ namespace Scene
 // 		beingDestroyed = false;
 // 		deleteCallback = nullptr;
 		isolated = false;
-		binder.unit = unit;
 // #if defined(_EDITOR)
 // 		canBuildAssetsTree = std::make_unique<std::atomic_uint>(0U);
 // #else
@@ -139,21 +138,6 @@ namespace Scene
 // 	{
 // 		computeProcessor = std::make_unique<CommandsProcessor>(d3dDevice, capacity, id);
 // 	}
-
-	void SceneUnit::Bind(JUUID uuidA, JUUID uuidB)
-	{
-		binder.insert(uuidA, uuidB);
-	}
-
-	void SceneUnit::Unbind(JUUID uuid)
-	{
-		binder.erase(uuid);
-	}
-
-	void SceneUnit::Unbind(JUUID uuidA, JUUID uuidB)
-	{
-		binder.erase(uuidA, uuidB);
-	}
 
 	bool SceneUnit::IsBound(JUUID uuid)
 	{

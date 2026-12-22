@@ -20,7 +20,18 @@
             nlohmann::json instance = nlohmann::json::parse(baseTemplate.dump());\
             patchController(instance, {{#ATT, this->at(#ATT) }});\
             Call("PatchSceneObject", sceneObject.uuid(), instance.dump());\
-            if(fromEditorCallbacks.contains(jclassFlags::Update_##ATT)) fromEditorCallbacks.at(jclassFlags::Update_##ATT)();\
+            do { \
+                auto _cbIt = fromEditorCallbacks.find(jclassFlags::Update_##ATT); \
+                if (_cbIt != fromEditorCallbacks.end()) { \
+                    try { \
+                        _cbIt->second(); \
+                    } catch (const std::exception& e) { \
+                        std::cerr << "[fromEditorCallbacks] FAIL " #ATT ": " << e.what() << std::endl; \
+                    } catch (...) { \
+                        std::cerr << "[fromEditorCallbacks] FAIL " #ATT ": unknown exception" << std::endl; \
+                    } \
+                } \
+            } while (0); \
         }\
         clean(jclassFlags::Update_##ATT);\
     }
@@ -34,7 +45,18 @@
             nlohmann::json instance = nlohmann::json::parse(baseTemplate.dump());\
             patchController(instance, {{#ATT, this->at(#ATT) }});\
             Call("PatchSceneObject", sceneObject.uuid(), instance.dump());\
-            if(fromEditorCallbacks.contains(jclassFlags::Update_##ATT)) fromEditorCallbacks.at(jclassFlags::Update_##ATT)();\
+            do { \
+                auto _cbIt = fromEditorCallbacks.find(jclassFlags::Update_##ATT); \
+                if (_cbIt != fromEditorCallbacks.end()) { \
+                    try { \
+                        _cbIt->second(); \
+                    } catch (const std::exception& e) { \
+                        std::cerr << "[fromEditorCallbacks] FAIL " #ATT ": " << e.what() << std::endl; \
+                    } catch (...) { \
+                        std::cerr << "[fromEditorCallbacks] FAIL " #ATT ": unknown exception" << std::endl; \
+                    } \
+                } \
+            } while (0); \
         }\
         clean(jclassFlags::Update_##ATT);\
     }
@@ -48,7 +70,18 @@
             nlohmann::json instance = nlohmann::json::parse(baseTemplate.dump());\
             patchController(instance, {{#ATT, this->at(#ATT) }});\
             Call("PatchSceneObject", sceneObject.uuid(), instance.dump());\
-            if(fromEditorCallbacks.contains(jclassFlags::Update_##ATT)) fromEditorCallbacks.at(jclassFlags::Update_##ATT)();\
+            do { \
+                auto _cbIt = fromEditorCallbacks.find(jclassFlags::Update_##ATT); \
+                if (_cbIt != fromEditorCallbacks.end()) { \
+                    try { \
+                        _cbIt->second(); \
+                    } catch (const std::exception& e) { \
+                        std::cerr << "[fromEditorCallbacks] FAIL " #ATT ": " << e.what() << std::endl; \
+                    } catch (...) { \
+                        std::cerr << "[fromEditorCallbacks] FAIL " #ATT ": unknown exception" << std::endl; \
+                    } \
+                } \
+            } while (0); \
         }\
         clean(jclassFlags::Update_##ATT);\
     }
@@ -62,7 +95,18 @@
             nlohmann::json instance = nlohmann::json::parse(baseTemplate.dump());\
             patchController(instance, {{#ATT, this->at(#ATT) }});\
             Call("PatchSceneObject", sceneObject.uuid(), instance.dump());\
-            if(fromEditorCallbacks.contains(jclassFlags::Update_##ATT)) fromEditorCallbacks.at(jclassFlags::Update_##ATT)();\
+            do { \
+                auto _cbIt = fromEditorCallbacks.find(jclassFlags::Update_##ATT); \
+                if (_cbIt != fromEditorCallbacks.end()) { \
+                    try { \
+                        _cbIt->second(); \
+                    } catch (const std::exception& e) { \
+                        std::cerr << "[fromEditorCallbacks] FAIL " #ATT ": " << e.what() << std::endl; \
+                    } catch (...) { \
+                        std::cerr << "[fromEditorCallbacks] FAIL " #ATT ": unknown exception" << std::endl; \
+                    } \
+                } \
+            } while (0); \
         }\
         clean(jclassFlags::Update_##ATT);\
     }
@@ -76,7 +120,18 @@
             nlohmann::json instance = nlohmann::json::parse(baseTemplate.dump());\
             patchController(instance, {{#ATT, this->at(#ATT) }});\
             Call("PatchSceneObject", sceneObject.uuid(), instance.dump());\
-            if(fromEditorCallbacks.contains(jclassFlags::Update_##ATT)) fromEditorCallbacks.at(jclassFlags::Update_##ATT)();\
+            do { \
+                auto _cbIt = fromEditorCallbacks.find(jclassFlags::Update_##ATT); \
+                if (_cbIt != fromEditorCallbacks.end()) { \
+                    try { \
+                        _cbIt->second(); \
+                    } catch (const std::exception& e) { \
+                        std::cerr << "[fromEditorCallbacks] FAIL " #ATT ": " << e.what() << std::endl; \
+                    } catch (...) { \
+                        std::cerr << "[fromEditorCallbacks] FAIL " #ATT ": unknown exception" << std::endl; \
+                    } \
+                } \
+            } while (0); \
         }\
         clean(jclassFlags::Update_##ATT);\
     }
@@ -90,7 +145,18 @@
             nlohmann::json instance = nlohmann::json::parse(baseTemplate.dump());\
             patchController(instance, {{#ATT, this->at(#ATT) }});\
             Call("PatchSceneObject", sceneObject.uuid(), instance.dump());\
-            if(fromEditorCallbacks.contains(jclassFlags::Update_##ATT)) fromEditorCallbacks.at(jclassFlags::Update_##ATT)();\
+            do { \
+                auto _cbIt = fromEditorCallbacks.find(jclassFlags::Update_##ATT); \
+                if (_cbIt != fromEditorCallbacks.end()) { \
+                    try { \
+                        _cbIt->second(); \
+                    } catch (const std::exception& e) { \
+                        std::cerr << "[fromEditorCallbacks] FAIL " #ATT ": " << e.what() << std::endl; \
+                    } catch (...) { \
+                        std::cerr << "[fromEditorCallbacks] FAIL " #ATT ": unknown exception" << std::endl; \
+                    } \
+                } \
+            } while (0); \
         }\
         clean(jclassFlags::Update_##ATT);\
     }
@@ -104,7 +170,18 @@
             nlohmann::json instance = nlohmann::json::parse(baseTemplate.dump());\
             patchController(instance, {{#ATT, this->at(#ATT) }});\
             Call("PatchSceneObject", sceneObject.uuid(), instance.dump());\
-            if(fromEditorCallbacks.contains(jclassFlags::Update_##ATT)) fromEditorCallbacks.at(jclassFlags::Update_##ATT)();\
+            do { \
+                auto _cbIt = fromEditorCallbacks.find(jclassFlags::Update_##ATT); \
+                if (_cbIt != fromEditorCallbacks.end()) { \
+                    try { \
+                        _cbIt->second(); \
+                    } catch (const std::exception& e) { \
+                        std::cerr << "[fromEditorCallbacks] FAIL " #ATT ": " << e.what() << std::endl; \
+                    } catch (...) { \
+                        std::cerr << "[fromEditorCallbacks] FAIL " #ATT ": unknown exception" << std::endl; \
+                    } \
+                } \
+            } while (0); \
         }\
         clean(jclassFlags::Update_##ATT);\
     }
@@ -118,7 +195,18 @@
             nlohmann::json instance = nlohmann::json::parse(baseTemplate.dump());\
             patchController(instance, {{#ATT, this->at(#ATT) }});\
             Call("PatchSceneObject", sceneObject.uuid(), instance.dump());\
-            if(fromEditorCallbacks.contains(jclassFlags::Update_##ATT)) fromEditorCallbacks.at(jclassFlags::Update_##ATT)();\
+            do { \
+                auto _cbIt = fromEditorCallbacks.find(jclassFlags::Update_##ATT); \
+                if (_cbIt != fromEditorCallbacks.end()) { \
+                    try { \
+                        _cbIt->second(); \
+                    } catch (const std::exception& e) { \
+                        std::cerr << "[fromEditorCallbacks] FAIL " #ATT ": " << e.what() << std::endl; \
+                    } catch (...) { \
+                        std::cerr << "[fromEditorCallbacks] FAIL " #ATT ": unknown exception" << std::endl; \
+                    } \
+                } \
+            } while (0); \
         }\
         clean(jclassFlags::Update_##ATT);\
     }
@@ -132,7 +220,18 @@
             nlohmann::json instance = nlohmann::json::parse(baseTemplate.dump());\
             patchController(instance, {{#ATT, this->at(#ATT) }});\
             Call("PatchSceneObject", sceneObject.uuid(), instance.dump());\
-            if(fromEditorCallbacks.contains(jclassFlags::Update_##ATT)) fromEditorCallbacks.at(jclassFlags::Update_##ATT)();\
+            do { \
+                auto _cbIt = fromEditorCallbacks.find(jclassFlags::Update_##ATT); \
+                if (_cbIt != fromEditorCallbacks.end()) { \
+                    try { \
+                        _cbIt->second(); \
+                    } catch (const std::exception& e) { \
+                        std::cerr << "[fromEditorCallbacks] FAIL " #ATT ": " << e.what() << std::endl; \
+                    } catch (...) { \
+                        std::cerr << "[fromEditorCallbacks] FAIL " #ATT ": unknown exception" << std::endl; \
+                    } \
+                } \
+            } while (0); \
         }\
         clean(jclassFlags::Update_##ATT);\
     }
@@ -146,7 +245,18 @@
             nlohmann::json instance = nlohmann::json::parse(baseTemplate.dump());\
             patchController(instance, {{#ATT, this->at(#ATT) }});\
             Call("PatchSceneObject", sceneObject.uuid(), instance.dump());\
-            if(fromEditorCallbacks.contains(jclassFlags::Update_##ATT)) fromEditorCallbacks.at(jclassFlags::Update_##ATT)();\
+            do { \
+                auto _cbIt = fromEditorCallbacks.find(jclassFlags::Update_##ATT); \
+                if (_cbIt != fromEditorCallbacks.end()) { \
+                    try { \
+                        _cbIt->second(); \
+                    } catch (const std::exception& e) { \
+                        std::cerr << "[fromEditorCallbacks] FAIL " #ATT ": " << e.what() << std::endl; \
+                    } catch (...) { \
+                        std::cerr << "[fromEditorCallbacks] FAIL " #ATT ": unknown exception" << std::endl; \
+                    } \
+                } \
+            } while (0); \
         }\
         clean(jclassFlags::Update_##ATT);\
     }
@@ -160,7 +270,18 @@
             nlohmann::json instance = nlohmann::json::parse(baseTemplate.dump());\
             patchController(instance, {{#ATT, this->at(#ATT) }});\
             Call("PatchSceneObject", sceneObject.uuid(), instance.dump());\
-            if(fromEditorCallbacks.contains(jclassFlags::Update_##ATT)) fromEditorCallbacks.at(jclassFlags::Update_##ATT)();\
+            do { \
+                auto _cbIt = fromEditorCallbacks.find(jclassFlags::Update_##ATT); \
+                if (_cbIt != fromEditorCallbacks.end()) { \
+                    try { \
+                        _cbIt->second(); \
+                    } catch (const std::exception& e) { \
+                        std::cerr << "[fromEditorCallbacks] FAIL " #ATT ": " << e.what() << std::endl; \
+                    } catch (...) { \
+                        std::cerr << "[fromEditorCallbacks] FAIL " #ATT ": unknown exception" << std::endl; \
+                    } \
+                } \
+            } while (0); \
         }\
         clean(jclassFlags::Update_##ATT);\
     }

@@ -191,6 +191,9 @@ namespace Scene {
 
 		void Map(SUUUID so) override;
 		void Unmap() override;
+
+		void MapRenderablesToShadowMapCameras();
+
 #if defined(_EDITOR)
 		// void DropJsonMoldAttributes(nlohmann::json& j) override;
 #endif
@@ -204,10 +207,6 @@ namespace Scene {
 		// void Initialize() override;
 		// virtual void SetInitialConditions();
 		void BindToScene() override;
-		void BindCameras();
-		void BindCamera(JUUID cuuid);
-		void BindToCamera(JUUID camId) override;
-		void BindRenderablesToShadowMapCamera();
 		// virtual void UnbindFromScene();
 		// void UnbindCameras();
 		// void UnbindCamera(CameraID camera);

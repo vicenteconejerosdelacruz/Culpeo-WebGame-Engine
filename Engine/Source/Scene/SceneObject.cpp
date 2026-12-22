@@ -99,6 +99,15 @@ namespace Scene
 		JObject::JPatch(p);
 	}
 
+	void SceneObject::MapControllers()
+	{
+		SceneObjectID so(unit,uuid());
+		for(auto& cuid:ControllersUUIDs())
+		{
+			GetController(cuid)->Map(so());
+		}
+	}
+
 	void SceneObject::Destroy()
 	{
 		// for (auto& cb : destroyCallbacks)
@@ -182,7 +191,7 @@ namespace Scene
 // #endif
 
 	static inline std::mutex sceneObjectMutex;
-	void CreateSceneObject(SceneUnitId id, nlohmann::json& json)
+	SceneObjectID CreateSceneObject(SceneUnitId id, nlohmann::json& json)
 	{
 		std::lock_guard<std::mutex> lock(sceneObjectMutex);
 		JUUID uuid = json.at("uuid");
@@ -201,6 +210,7 @@ namespace Scene
 		std::unique_ptr<SceneObject> jT = std::make_unique<SceneObject>(id, json);
 		uuidSceneObjects.insert_or_assign(uuid, std::make_tuple(name, std::move(jT)));
 		std::get<1>(uuidSceneObjects.at(uuid))->Initialize();
+		return SceneObjectID(id,uuid);
 	}
 
 	bool SceneObjectExists(SUUUID suid)

@@ -79,6 +79,7 @@ namespace Animation
 	void DestroyAnimated(SceneUnitId id);
 
 	void AttachAnimation(RenderableID renderable, std::unique_ptr<Animated>& animated);
+	void DetachAnimation(RenderableID renderable);
 	UniformBufferID GetAnimatedUniformBuffer(RenderableID renderable);
 	void WriteBoneTransformationsToUniformBuffer(RenderableID renderable, BonesTransformations& bonesTransformation, unsigned int backbufferIndex);
 

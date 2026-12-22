@@ -110,8 +110,6 @@ add_executable(CulpeoEngine
     "Source/Renderer/VertexFormats.cpp"
     "Source/Shaders/Compiler/ShaderCompiler.h"
     "Source/Shaders/Compiler/ShaderCompiler.cpp"
-    "Source/Scene/Binder.h"
-    "Source/Scene/Binder.cpp"
     "Source/Scene/Level.h"
     "Source/Scene/Level.cpp"
     "Source/Scene/Scene.h"

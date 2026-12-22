@@ -141,12 +141,40 @@ struct MetaWriter
 namespace Scene
 {
 	struct Renderable;
+	struct Light;
 };
+namespace Game
+{
+	struct Controller;
+};
+
 using namespace Scene;
+using namespace Game;
 
 template<>
 struct MetaWriter<Renderable, jedv_t_animation_sequence>
 {
 	static void Write(Renderable* o, nlohmann::json& j, std::string AttType, std::string AttName, std::string JedvType);
 	static void WriteEnum(Renderable* o, nlohmann::json& j, std::string AttType, std::string AttName, std::string JedvType, std::vector<std::string> values){}
+};
+
+template<typename T, JsonToEditorValueType jedvT>
+struct ControllerMapping
+{
+	static void Map(T* o, JUUID suuid){}
+	static void UnMap(T* o, JUUID suuid){}
+};
+
+template<>
+struct ControllerMapping<Renderable, jedv_t_so_camera_vector>
+{
+	static void Map(Renderable* o, JUUID suuid);
+	static void UnMap(Renderable* o, JUUID suuid);
+};
+
+template<>
+struct ControllerMapping<Light, jedv_t_so_camera_vector>
+{
+	static void Map(Light* o, JUUID suuid);
+	static void UnMap(Light* o, JUUID suuid);
 };

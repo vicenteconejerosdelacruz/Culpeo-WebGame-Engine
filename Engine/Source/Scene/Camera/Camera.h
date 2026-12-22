@@ -156,15 +156,9 @@ namespace Scene {
 		// void Initialize() override;
 		// virtual void SetInitialConditions();
 		void BindToScene() override;
-		void Bind(JUUID uuid) override;
+		void BindRenderables();
 		void BindRenderable(RenderableID renderable);
-		void BindLight(LightID light);
-		void BindLightWithShadowMap(LightID light);
 		void UnbindFromScene() override;
-		void Unbind(JUUID uuid) override;
-		void UnbindRenderable(RenderableID renderable);
-		void UnbindLight(LightID light);
-		void UnbindLightWithShadowMap(LightID light);
 
 		bool ResolvesToSwapChain();
 		bool RenderReady();
@@ -241,7 +235,7 @@ namespace Scene {
 		//this camera attributes
 		UniformBufferID cameraUb;
 		//renderables
-		std::set<RenderableID> renderables;
+		std::set<std::tuple<bool, RenderableID>> renderables;
 		//lights
 		UniformBufferID lightsUb;
 		std::vector<LightID> lights;

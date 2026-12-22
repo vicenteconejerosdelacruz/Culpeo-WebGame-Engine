@@ -65,13 +65,17 @@ namespace Scene
 	void Camera::Map(SUUUID so)
 	{
 		Controller::Map(so);
-#if defined(_EDITOR)
+		#if defined(_EDITOR)
 		using namespace Editor;
-#endif
+		#endif
 
-#include <TrackUUID/JInsert.h>
-#include "CameraAtt.h"
-#include <JEnd.h>
+		#include <TrackUUID/JInsert.h>
+		#include "CameraAtt.h"
+		#include <JEnd.h>
+
+		#include <Attributes/JMap.h>
+		#include "CameraAtt.h"
+		#include <JEnd.h>
 
 		UpdateProjection();
 		CreateUniformsBuffer();
@@ -549,18 +553,48 @@ namespace Scene
 #if defined(_EDITOR)
 		Controller::BindToScene();
 #endif
+
+		BindRenderables();
 	}
 
-	void Camera::Bind(JUUID uuid)
+	void Camera::BindRenderables()
 	{
-		GetController(uuid)->BindToCamera(this->uuid());
+		std::vector<RenderableID> pending;
+		pending.reserve(renderables.size());
+
+		for (const auto& [init, r] : renderables)
+		{
+			if (!init)
+			{
+				pending.push_back(r);
+			}
+		}
+
+		for (const auto& r : pending)
+		{
+			if(!r->MeshWellFormed())
+				continue;
+
+			BindRenderable(r);
+
+			auto it = std::find_if(renderables.begin(), renderables.end(),
+				[&](const auto& tup)
+				{
+					const auto& [init, id] = tup;
+					return !init && id == r;
+				});
+
+			if (it != renderables.end())
+			{
+				auto node = renderables.extract(it);
+				std::get<0>(node.value()) = true;
+				renderables.insert(std::move(node));
+			}
+		}
 	}
 
 	void Camera::BindRenderable(RenderableID renderable)
 	{
-		if (renderables.contains(renderable)) return;
-		renderables.insert(renderable);
-
 		renderable->CreateMaterialsInstances(uuid());
 		renderable->CreateUniformBuffersInstances(uuid());
 		renderable->CreateBindGroups(uuid());
@@ -568,25 +602,11 @@ namespace Scene
 		renderable->CreateRenderMethods(uuid());
 	}
 
-	void Camera::BindLight(LightID light)
-	{
-		lights.push_back(light);
-		BindLightWithShadowMap(light);
-	}
-
-	void Camera::BindLightWithShadowMap(LightID light)
-	{
-		if (light->hasShadowMaps())
-		{
-			lightsWithShadowMaps.insert(light);
-		}
-	}
-
 	void Camera::UnbindFromScene()
 	{
-	#include <TrackUUID/JErase.h>
-	#include "CameraAtt.h"
-	#include <JEnd.h>
+		#include <TrackUUID/JErase.h>
+		#include "CameraAtt.h"
+		#include <JEnd.h>
 	
 		/*
 		Scene::UnbindFromScene(unit, uuid());
@@ -597,56 +617,6 @@ namespace Scene
 		*/
 	}
 
-	void Camera::Unbind(JUUID uuid)
-	{
-		/*
-		if (!SceneObjectExists(unit, uuid)) return;
-
-		switch (GetSceneObjectType(unit, uuid))
-		{
-		case SO_Renderables:
-		{
-			UnbindRenderable(MAKESUUUID(unit, uuid));
-		}
-		break;
-		case SO_Lights:
-		{
-			UnbindLight(MAKESUUUID(unit, uuid));
-		}
-		break;
-		}
-		//DEBUGEAR USANDO grid.hlsl como punto de partida para debugear el shadowmap del previewer
-		*/
-	}
-
-	void Camera::UnbindRenderable(RenderableID renderable)
-	{
-		if (!renderables.contains(renderable)) return;
-		renderables.erase(renderable);
-
-		renderable->DestroyMaterialsInstances(uuid());
-		renderable->DestroyUniformBuffersInstances(uuid());
-		renderable->DestroyBindGroups(uuid());
-		renderable->DestroyPipelines(uuid());
-
-		// renderable->DestroyConstantsBuffersInstances(SUuuid());
-		// renderable->DestroyRootSignatures(SUuuid());
-		// renderable->DestroyPipelineStates(SUuuid());
-	}
-
-	void Camera::UnbindLight(LightID light)
-	{
-		nostd::vector_erase(lights, light);
-		UnbindLightWithShadowMap(light);
-	}
-
-	void Camera::UnbindLightWithShadowMap(LightID light)
-	{
-		if (lightsWithShadowMaps.contains(light))
-		{
-			lightsWithShadowMaps.erase(light);
-		}
-	}
 
 	bool Camera::ResolvesToSwapChain()
 	{
@@ -681,8 +651,10 @@ namespace Scene
 
 		//first make a set of objects which are not meant to be rendered first
 		std::set<RenderableID> nonRoot;
-		for (auto r : renderables)
+		for (auto& [init, r] : renderables)
 		{
+			if(!init) continue;
+
 			std::vector<JUUID> uuids = r->renderNext();
 			for (JUUID& uuid : uuids)
 			{
@@ -730,9 +702,9 @@ namespace Scene
 			};
 
 		//add the objects to the vecset only if are root objects
-		for (auto r : renderables)
+		for (auto& [init,r] : renderables)
 		{
-			if (nonRoot.contains(r)) continue;
+			if (!init || nonRoot.contains(r)) continue;
 			addToRenderablesVecSet(r);
 		}
 

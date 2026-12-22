@@ -82,6 +82,10 @@ namespace Scene
 		#include "SoundFXAtt.h"
 		#include <JEnd.h>
 
+		#include <Attributes/JMap.h>
+		#include "SoundFXAtt.h"
+		#include <JEnd.h>
+
 		#if defined(_EDITOR)
 		if (!SceneIsIsolated(unit))
 			RegisterBillboard(uuid());

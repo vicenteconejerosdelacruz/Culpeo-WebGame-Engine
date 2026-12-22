@@ -17,7 +17,7 @@ namespace DeviceUtils
 	using UniformBufferBufferReader = std::function<void(MaterialVariablesTypes, nlohmann::json& value)>;
 
 	struct UniformBuffer {
-		UniformBuffer(size_t bufferSize, bool multiFrame, std::string ubName);
+		UniformBuffer(SceneUnitId id, size_t bufferSize, bool multiFrame, std::string ubName);
 		~UniformBuffer() { Destroy(); }
 		
 		template<typename T> size_t push(T& data, unsigned int index, size_t offset = 0ULL) {
@@ -33,6 +33,7 @@ namespace DeviceUtils
 		}
 		void Destroy();
 
+		SceneUnitId id;
 		std::string name;
 		unsigned int alignedBufferSize;
 		wgpu::Buffer uniformBuffer;
@@ -43,6 +44,6 @@ namespace DeviceUtils
 	std::unique_ptr<UniformBuffer>& GetUniformBuffer(JUUID uuid);
 
 	UniformBufferID CreateUniformBuffer(SceneUnitId id, size_t bufferSize, bool multiFrame, bool storageBuffer, std::string ubName);
-	void DestroyUniformBuffer(UniformBufferID uuid);
+	void DestroyUniformBuffer(UniformBufferID ub);
 	void DestroyUniformBuffers();
 };

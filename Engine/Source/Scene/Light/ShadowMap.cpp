@@ -110,6 +110,7 @@ namespace Scene
 		for(auto l:sortedDesc)
 		{
 			l->CreateShadowMap();
+			l->MapRenderablesToShadowMapCameras();
 		}
 	}
 
@@ -173,57 +174,6 @@ namespace Scene
 	}
 	*/
 
-	void Light::BindRenderablesToShadowMapCamera()
-	{
-		auto lvCams = cameras();
-		std::set<CameraID> lCams;
-		std::transform(lvCams.begin(), lvCams.end(), std::inserter(lCams, lCams.begin()), [&](auto uuid){
-			return SceneObjectID(unit, uuid)->ControllerUUID<Camera>();
-		});
-
-		for (RenderableID r : GetShadowCasts(unit))
-		{
-			auto rvCams = r->cameras();
-			std::set<CameraID> rCams;
-			std::transform(rvCams.begin(), rvCams.end(), std::inserter(rCams, rCams.begin()), [&](auto uuid){
-				return SceneObjectID(unit, uuid)->ControllerUUID<Camera>();
-			});
-
-			if(!std::any_of(rCams.begin(), rCams.end(), [&lCams](auto uuid) { return lCams.contains(uuid); }))
-				continue;
-
-			for (auto& cam : shadowMapCameras)
-			{
-				Scene::BindToScene(unit, cam(), r());
-				// cam->Bind(r());
-			}
-
-			//auto rvCams = r->cameras();
-			//auto lvCams = cameras();
-
-			/*
-			
-			std::set<CameraID> rCams;
-			std::transform(rvCams.begin(), rvCams.end(), std::inserter(rCams, rCams.begin()), [&](JUUID c) { return c; });
-			std::set<CameraID> lCams;
-			std::transform(lvCams.begin(), lvCams.end(), std::inserter(lCams, lCams.begin()), [&](JUUID c) { return c; });
-			bool mkbind = std::any_of(rCams.begin(), rCams.end(), [&lCams](auto uuid)
-				{
-					return lCams.contains(uuid);
-				}
-			);
-			if (!mkbind)
-				continue;
-
-			std::cout << __FUNCTION__ << " shadowMapCameras.size()==" << shadowMapCameras.size() << std::endl;
-
-			for (auto& cuuid : shadowMapCameras)
-			{
-				Scene::BindToScene(unit, cuuid(), r());
-			}
-			*/
-		}
-	}
 
 	/*
 	void Light::UnbindRenderablesFromShadowMapCameras()
@@ -234,39 +184,6 @@ namespace Scene
 			{
 				Scene::UnbindFromScene(unit, cuuid.uuid(), r);
 			}
-		}
-	}
-	*/
-
-	/*
-	void Light::UnbindRenderableFromShadowMapCamera(RenderableID r)
-	{
-		for (auto& cam : shadowMapCameras)
-		{
-			cam->UnbindRenderable(r);
-			Scene::UnbindFromScene(unit, cam.uuid(), r.uuid());
-		}
-	}
-	*/
-
-	/*
-	void Light::LoadShadowMap()
-	{
-		InsertLightIntoShadowMapLights(unit, uuid());
-
-#if defined(_EDITOR)
-		EditorPreview(1 << Light::Update_hasShadowMaps);
-#endif
-
-		std::set<Light::Light_UpdateFlags> smAttributes =
-		{
-			Light::Update_coneAngle, Light::Update_shadowMapWidth, Light::Update_shadowMapHeight,
-			Light::Update_viewWidth, Light::Update_viewHeight, Light::Update_nearZ, Light::Update_farZ,
-			Light::Update_position, Light::Update_rotation, Light::Update_dirDist
-		};
-		for (auto f : smAttributes)
-		{
-			dirty(1ULL << f);
 		}
 	}
 	*/
@@ -295,6 +212,36 @@ namespace Scene
 			assert(lightType() != LT_Directional || lightType() != LT_Spot || lightType() != LT_Point);
 		}
 		break;
+		}
+	}
+
+	void Light::MapRenderablesToShadowMapCameras()
+	{
+		auto lvCams = cameras();
+		std::set<CameraID> lCams;
+		std::transform(lvCams.begin(), lvCams.end(), std::inserter(lCams, lCams.begin()), [&](auto uuid){
+			return SceneObjectID(unit, uuid)->ControllerUUID<Camera>();
+		});
+
+		for (RenderableID r : GetShadowCasts(unit))
+		{
+			auto rvCams = r->cameras();
+			std::set<CameraID> rCams;
+			std::transform(rvCams.begin(), rvCams.end(), std::inserter(rCams, rCams.begin()), [&](auto uuid){
+				return SceneObjectID(unit, uuid)->ControllerUUID<Camera>();
+			});
+
+			if(!std::any_of(rCams.begin(), rCams.end(), [&lCams](auto uuid) { return lCams.contains(uuid); }))
+				continue;
+
+			for(auto& c:shadowMapCameras)
+			{
+				if(std::any_of(c->renderables.begin(), c->renderables.end(),[&r](const auto& tup) {
+					return std::get<1>(tup) == r;
+				})) continue;
+					
+				c->renderables.insert(std::make_tuple(false, r));
+			}
 		}
 	}
 
@@ -414,16 +361,12 @@ namespace Scene
 		for (unsigned int i = 0; i < (ARRAYSIZE(cascadePartitionsZeroToOne) - 1ULL); i++)
 		{
 			nlohmann::json parameters = CreateDirectionalShadowMapCameraJson(i);
-			JUUID uuid = parameters.at("uuid");
 
-			CreateSceneObject(unit, parameters);
-
-			MapControllers(unit);
-		
-			CameraID cam(SceneObjectID(unit, uuid));
+			SceneObjectID so = CreateSceneObject(unit, parameters);
+			so->MapControllers();
+			CameraID cam(so);
 			cam->renderPassesUUID.push_back(CloneRenderPassInstance(shadowAtlasRenderPass.at(unit)));
 			cam->renderPassesUUID.back()->camera = cam;
-			cam->BindToScene();
 
 			shadowMapCameras.push_back(cam);
 		}
@@ -433,16 +376,12 @@ namespace Scene
 	void Light::CreateSpotLightShadowMap()
 	{
 		nlohmann::json parameters = CreateSpotShadowMapCameraJson();
-		JUUID uuid = parameters.at("uuid");
 
-		CreateSceneObject(unit, parameters);
-
-		MapControllers(unit);
-	
-		CameraID cam(SceneObjectID(unit, uuid));
+		SceneObjectID so = CreateSceneObject(unit, parameters);
+		so->MapControllers();
+		CameraID cam(so);
 		cam->renderPassesUUID.push_back(CloneRenderPassInstance(shadowAtlasRenderPass.at(unit)));
 		cam->renderPassesUUID.back()->camera = cam;
-		cam->BindToScene();
 
 		shadowMapCameras.push_back(cam);
 		
@@ -454,15 +393,12 @@ namespace Scene
 		for (unsigned int i = 0U; i < 6U; i++)
 		{
 			nlohmann::json parameters = CreatePointShadowMapCameraJson(i);
-			JUUID uuid = parameters.at("uuid");
 
-			CreateSceneObject(unit, parameters);
-			MapControllers(unit);
-		
-			CameraID cam(SceneObjectID(unit, uuid));
+			SceneObjectID so = CreateSceneObject(unit, parameters);
+			so->MapControllers();
+			CameraID cam(so);
 			cam->renderPassesUUID.push_back(CloneRenderPassInstance(shadowAtlasRenderPass.at(unit)));
 			cam->renderPassesUUID.back()->camera = cam;
-			cam->BindToScene();
 
 			shadowMapCameras.push_back(cam);
 		}

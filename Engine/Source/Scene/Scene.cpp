@@ -555,23 +555,6 @@ namespace Scene
 	}
 #endif
 
-	void BindToScene(SceneUnitId id, JUUID uuidA, JUUID uuidB)
-	{
-		// std::cout << "sceneUnitExists(" << id << ")? " << scenesUnits.contains(id) << std::endl;
-		// std::cout << "uuidA " << uuidA << std::endl;
-		// std::cout << "uuidB " << uuidB << std::endl;
-		scenesUnits.at(id)->Bind(uuidA, uuidB);
-	}
-
-	void UnbindFromScene(SceneUnitId unit, JUUID uuidA)
-	{
-		scenesUnits.at(unit)->Unbind(uuidA);
-	}
-
-	void UnbindFromScene(SceneUnitId unit, JUUID uuidA, JUUID uuidB)
-	{
-		scenesUnits.at(unit)->Unbind(uuidA, uuidB);
-	}
 
 // 	void SceneObjectsStep(DX::StepTimer& timer)
 // 	{
@@ -679,9 +662,9 @@ namespace Scene
 				auto renderSceneShadowMap = [&](unsigned int cameraIndex)
 				{
 					auto& camera = l->shadowMapCameras.at(cameraIndex);
-					for (RenderableID r : camera->renderables)
+					for (auto& [init, r] : camera->renderables)
 					{
-						if (r->renderReady && r->castShadows())
+						if (init && r->renderReady && r->castShadows())
 						{
 							r->Render(id, passEncoder, camera->renderPassesUUID.at(0), camera);
 						}

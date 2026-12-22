@@ -10,6 +10,30 @@
 
 extern std::unique_ptr<JRenderer> renderer;
 
+void ControllerMapping<Scene::Light, jedv_t_so_camera_vector>::Map(Scene::Light* o, JUUID suuid)
+{
+	if (!o) return;
+
+	SceneObjectID so(o->unit, suuid);
+	CameraID cam(so);
+	const auto lightUUID = o->uuid();
+
+	if (std::find(cam->lights.begin(), cam->lights.end(), lightUUID) == cam->lights.end())
+	{
+		cam->lights.push_back(lightUUID);
+	}
+
+	if (o->hasShadowMaps())
+	{
+		cam->lightsWithShadowMaps.insert(lightUUID);
+	}
+}
+
+void ControllerMapping<Scene::Light, jedv_t_so_camera_vector>::UnMap(Scene::Light* o, JUUID suuid)
+{
+
+}
+
 namespace Scene
 {
 #include <TrackUUID/JDef.h>
@@ -69,8 +93,9 @@ namespace Scene
 		#include "LightAtt.h"
 		#include <JEnd.h>
 
-		// if (hasShadowMaps())
-			// CreateShadowMap();
+		#include <Attributes/JMap.h>
+		#include "LightAtt.h"
+		#include <JEnd.h>
 
 		#if defined(_EDITOR)
 		if (lightType() != LT_Ambient && !SceneIsIsolated(unit))
@@ -134,30 +159,6 @@ namespace Scene
 // 	}
 #endif
 
-// 	void Light::Initialize()
-// 	{
-// #if defined(_EDITOR)
-// 		using namespace Editor;
-// #endif
-//
-// #include <TrackUUID/JInsert.h>
-// #include "LightAtt.h"
-// #include <JEnd.h>
-//
-// 		if (hasShadowMaps())
-// 		{
-// 			CreateShadowMap();
-// 		}
-// #if defined(_EDITOR)
-// 		if (lightType() != LT_Ambient && !SceneIsIsolated(unit))
-// 		{
-// 			RegisterBillboard(unit, uuid());
-// 		}
-// #endif
-// 		SetInitialConditions();
-// 		SceneObject::Initialize();
-// 	}
-
 // 	void Light::SetInitialConditions()
 // 	{
 // 		updateRotationQ();
@@ -169,36 +170,11 @@ namespace Scene
 #include "LightAtt.h"
 #include <JEnd.h>
 
-		BindCameras();
-		BindRenderablesToShadowMapCamera();
 #if defined(_EDITOR)
 		Controller::BindToScene();
 #endif
 	}
 
-	void Light::BindCameras()
-	{
-		auto cams = cameras();
-		for (auto& suuid : cams)
-		{
-			SceneObjectID cam(unit,suuid);
-			JUUID uuid = cam->controllers_get("camera");
-			if (uuid.empty())
-				continue;
-			BindCamera(uuid);
-		}
-	}
-
-	void Light::BindCamera(JUUID cuuid)
-	{
-		Scene::BindToScene(unit, uuid(), cuuid);
-	}
-
-	void Light::BindToCamera(JUUID camId)
-	{
-		CameraID cam(camId);
-		cam->BindLight(uuid());
-	}
 //
 // 	void Light::UnbindFromScene()
 // 	{

@@ -71,6 +71,17 @@ namespace Scene
 			return at("controllers").at(T::GetControllerName());
 		}
 
+		std::set<JUUID> ControllersUUIDs()
+		{
+			std::set<JUUID> ctrls;
+			for (auto& el : at("controllers").items()) {
+  				ctrls.insert(el.value());
+			}
+			return ctrls;
+		}
+
+		void MapControllers();
+
 		//transformations
 		void rotation(XMVECTOR r);
 		XMVECTOR rotationQ();
@@ -116,7 +127,7 @@ namespace Scene
 		XMVECTOR rotationQuaternion;
 	};
 
-	void CreateSceneObject(SceneUnitId id, nlohmann::json& json);
+	SceneObjectID CreateSceneObject(SceneUnitId id, nlohmann::json& json);
 	bool SceneObjectExists(SUUUID suid);
 	bool SceneObjectExists(SceneObjectID so);
 	bool SceneObjectExists(SceneUnitId, JUUID uuid);
@@ -127,6 +138,3 @@ namespace Scene
 	void SceneUnitsSteps();
 	void SceneObjectStep(SceneUnitId id);
 };
-
-// using namespace Scene;
-// using SceneObjectID = TSUUUID<SceneObject, GetSceneObject>;

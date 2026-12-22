@@ -4,6 +4,7 @@
 #include <Scene.h>
 #include <Renderer.h>
 #include <Textures/Texture.h>
+#include <Light/Light.h>
 #include <Light/ShadowMap.h>
 // #include <Renderable/RenderableBoundingBox.h>
 #if defined(_EDITOR)
@@ -20,6 +21,41 @@ void MetaWriter<Scene::Renderable, jedv_t_animation_sequence>::Write(Scene::Rend
 	j.at("_meta").push_back(obj);
 }
 #endif
+void ControllerMapping<Scene::Renderable, jedv_t_so_camera_vector>::Map(Scene::Renderable* o, JUUID suuid)
+{
+	if (!o) return;
+
+	SceneObjectID so(o->unit, suuid);
+	CameraID cam(so);
+	const auto renderableUUID = o->uuid();
+
+	if(std::any_of(cam->renderables.begin(), cam->renderables.end(), [&renderableUUID](const auto& tup) {
+		return std::get<1>(tup) == renderableUUID;
+	})) return;
+
+	cam->renderables.insert(std::make_tuple(false, renderableUUID));
+}
+
+void ControllerMapping<Scene::Renderable, jedv_t_so_camera_vector>::UnMap(Scene::Renderable* o, JUUID suuid)
+{
+	if (!o) return;
+
+	SceneObjectID so(o->unit, suuid);
+	CameraID cam(so);
+	const auto renderableUUID = o->uuid();
+
+	for (auto it = cam->renderables.begin(); it != cam->renderables.end(); )
+	{
+		if (std::get<1>(*it) == renderableUUID)
+		{
+			it = cam->renderables.erase(it);
+		}
+		else
+		{
+			++it;
+		}
+	}
+}
 
 namespace Scene
 {
@@ -74,34 +110,13 @@ namespace Scene
 #include <Attributes/JUpdate.h>
 #include "RenderableAtt.h"
 #include <JEnd.h>
-
-// #include <Attributes/JV8Att.h>
-// #include "RenderableAtt.h"
-// #include <JEnd.h>
-
-		// lifecycleState->store(false);
-		// //RENAME_ON_DELETION(Renderable);
-		// markedForDelete.Hook([&]
-		// 	{
-		// 		lifecycleState->wait(false);
-		// 		RenameRenderableSceneObject(SUuuid(), "delete-" + uuid());
-		// 		if (at("physicObject").is_array() && at("physicObject").size() > 0)
-		// 		{
-		// 			for (unsigned int i = 0; i < at("physicObject").size(); i++)
-		// 			{
-		// 				auto& phO = GetPhysicObject(at("physicObject").at(i));
-		// 				if (phO->actor && phO->actor->userData)
-		// 					phO->actor->userData = nullptr;
-		// 			}
-		// 		}
-		// 	}
-		// );
 	}
 
 	Renderable::~Renderable()
 	{
 	}
 
+	//Mapping
     void Renderable::Map(SUUUID so)
     {
 		using namespace Animation;
@@ -112,10 +127,14 @@ namespace Scene
 #include "RenderableAtt.h"
 #include <JEnd.h>
 
+#include <Attributes/JMap.h>
+#include "RenderableAtt.h"
+#include <JEnd.h>
+
 		worldUb = CreateUniformBuffer(unit, sizeof(XMMATRIX), true, false,"world");
 		CreateMeshInstances();
 
-		if (!animable.empty())
+		if (animable)
 		{
 			AttachAnimation(uuid(), model3D->animations);
 			sequencePlayer.renderable = uuid();
@@ -130,15 +149,26 @@ namespace Scene
 
     void Renderable::Unmap()
     {
+		using namespace Animation;
+
 		lastAnimationTime = -1.0; // o el valor inicial que fuerce el primer StepAnimation
 		forceAnimation = true;
-
-		UnbindFromScene();
 
 #include <TrackUUID/JErase.h>
 #include "RenderableAtt.h"
 #include <JEnd.h>
-		
+
+		DestroyUniformBuffer(worldUb);
+		worldUb.clear();
+		DestroyMeshInstances();
+		if(animable)
+		{
+			DetachAnimation(uuid());
+		}
+
+		bonesTransformation.clear();
+		globalNodeTransforms.clear();
+
 		Controller::Unmap();
     }
 
@@ -147,7 +177,105 @@ namespace Scene
 		SceneObjectID so(sceneObject);
 		Unmap();
 		Map(so());
-		BindToScene();
+		MapShadowMapCameras();
+	}
+
+	void Renderable::MapShadowMapCameras()
+	{
+		auto cams = cameras();
+		for(JUUID c_uuid : cams)
+		{
+			CameraID cam(SceneObjectID(unit, c_uuid));
+
+			for(LightID l : cam->lights)
+			{
+				for(CameraID smCam : l->shadowMapCameras)
+				{
+					ControllerMapping<Scene::Renderable, jedv_t_so_camera_vector>::Map(this, smCam->sceneObject.uuid());
+				}
+			}
+		}
+	}
+
+	void Renderable::BindToScene()
+	{
+#include <TrackUUID/JInsert.h>
+#include "RenderableAtt.h"
+#include <JEnd.h>
+
+		BindCameras();
+		BindShadowMapCameras();
+		#if defined(_EDITOR)
+		using namespace Editor;
+		BindRenderableToPickingPass(uuid());
+		#endif
+		RenderableID r = uuid();
+		GetSceneUnit(unit)->PushToPreRender([r]{
+			r->renderReady = true;
+		});
+	}
+
+	void Renderable::UnbindFromScene()
+	{
+		// using namespace ComputeShader;
+
+#include <TrackUUID/JErase.h>
+#include "RenderableAtt.h"
+#include <JEnd.h>
+
+		UnbindCameras();
+		UnbindShadowMapCameras();
+		#if defined(_EDITOR)
+		using namespace Editor;
+		UnbindRenderableFromPickingPass(uuid());
+		#endif
+		// Scene::UnbindFromScene(unit, uuid());
+		// //if (!boundingBoxCompute.empty())
+		// //{
+		// //	DeleteRenderableBoundingBox(boundingBoxCompute());
+		// //	boundingBoxCompute.clear();
+		// //}
+		// if (animationPlayers.contains(MAKESUUUID(unit, uuid())))
+		// {
+		// 	animationPlayers.erase(MAKESUUUID(unit, uuid()));
+		// }
+	}
+
+	void Renderable::BindCameras()
+	{
+		auto cams = cameras();
+		for(JUUID c_uuid : cams)
+		{
+			CameraID cam(SceneObjectID(unit, c_uuid));
+			cam->BindRenderables();
+		}
+	}
+
+	void Renderable::UnbindCameras()
+	{
+
+	}
+
+	void Renderable::BindShadowMapCameras()
+	{
+		auto cams = cameras();
+		for(JUUID c_uuid : cams)
+		{
+			CameraID cam(SceneObjectID(unit, c_uuid));
+
+			for(LightID l : cam->lights)
+			{
+				for(CameraID smCam : l->shadowMapCameras)
+				{
+					smCam->BindRenderables();
+				}
+			}
+		}
+	}
+
+	void Renderable::UnbindShadowMapCameras()
+	{
+
 	}
 
 #if defined(_EDITOR)
@@ -183,7 +311,9 @@ namespace Scene
 			r->renderReady = false;
 			std::thread t([r]()
 			{
+				r->UnbindFromScene();
 				r->Remap();
+				r->BindToScene();
 			});
 			t.join();
 			OpenSceneObject(sceneObject.uuid());
@@ -224,145 +354,9 @@ namespace Scene
 		sceneObject->updateRotationQ();
 	}
 
-	void Renderable::BindToScene()
-	{
-#include <TrackUUID/JInsert.h>
-#include "RenderableAtt.h"
-#include <JEnd.h>
 
-		BindCameras();
-		BindShadowMapCameras();
-		#if defined(_EDITOR)
-		using namespace Editor;
-		BindRenderableToPickingPass(uuid());
-		#endif
-		RenderableID r = uuid();
-		GetSceneUnit(unit)->PushToPreRender([r]{
-			r->renderReady = true;
-		});
-	}
 
-	/*
-	void Renderable::Bind(JUUID uuid)
-	{
-		if (uuid.empty())
-			return;
 
-		switch (GetSceneObjectType(unit, uuid))
-		{
-		case SO_Cameras:
-		{
-			bindedCameras.insert(MAKESUUUID(unit, uuid));
-		}
-		break;
-		}
-	}
-	*/
-
-	void Renderable::BindToCamera(JUUID camId)
-	{
-		CameraID cam(camId);
-		bindedCameras.insert(cam);
-		cam->BindRenderable(uuid());
-	}
-
-	void Renderable::BindCameras()
-	{
-		auto cams = cameras();
-		for (auto& suuid : cams)
-		{
-			SceneObjectID cam(unit,suuid);
-			JUUID uuid = cam->controllers_get("camera");
-			if (uuid.empty() || bindedCameras.contains(uuid))
-				continue;
-			BindCamera(uuid);
-		}
-	}
-
-	void Renderable::BindCamera(JUUID cuuid)
-	{
-		Scene::BindToScene(unit, uuid(), cuuid);
-	}
-
-	void Renderable::BindShadowMapCameras()
-	{
-		if (!castShadows()) return;
-
-		/*
-		auto lights = GetShadowMapLights(unit);
-		for (auto uuid : lights)
-		{
-			LightID light = MAKESUUUID(unit, uuid);
-			for (CameraID cam : light->shadowMapCameras)
-			{
-				BindCamera(cam.uuid());
-			}
-		}
-		*/
-	}
-
-	void Renderable::UnbindFromScene()
-	{
-		// using namespace ComputeShader;
-
-#include <TrackUUID/JErase.h>
-#include "RenderableAtt.h"
-#include <JEnd.h>
-
-		UnbindCameras();
-		UnbindShadowMapCameras();
-		Scene::UnbindFromScene(unit, uuid());
-		// //if (!boundingBoxCompute.empty())
-		// //{
-		// //	DeleteRenderableBoundingBox(boundingBoxCompute());
-		// //	boundingBoxCompute.clear();
-		// //}
-		// if (animationPlayers.contains(MAKESUUUID(unit, uuid())))
-		// {
-		// 	animationPlayers.erase(MAKESUUUID(unit, uuid()));
-		// }
-	}
-
-	void Renderable::Unbind(JUUID uuid)
-	{
-		bindedCameras.erase(uuid);
-	}
-
-	void Renderable::UnbindCameras()
-	{
-		auto cams = cameras();
-
-		for (auto& suuid : cams)
-		{
-			SceneObjectID cam(unit,suuid);
-			JUUID uuid = cam->controllers_get("camera");
-			if (uuid.empty() || !bindedCameras.contains(uuid))
-				continue;
-			UnbindCamera(uuid);
-		}
-	}
-
-	void Renderable::UnbindCamera(JUUID cuuid)
-	{
-		CameraID cam(cuuid);
-		cam->UnbindRenderable(uuid());
-		Scene::UnbindFromScene(unit, uuid(), cuuid);
-	}
-
-	void Renderable::UnbindShadowMapCameras()
-	{
-		auto cams = GetShadowMapCameras(unit);
-		for(auto cuuid:cams)
-		{
-			UnbindShadowMapCamera(cuuid());
-		}
-	}
-
-	void Renderable::UnbindShadowMapCamera(JUUID cuuid)
-	{
-		CameraID cam(cuuid);
-		cam->UnbindRenderable(uuid());
-	}
 
 /*
 #if defined(_EDITOR)
@@ -397,6 +391,11 @@ namespace Scene
 		RenderableID parent(SceneObjectID(unit, attachedTo()));
 		auto [mm, pos, a, b, c] = parent->GetBoneTransformation(attachedBone());
 		return XMMatrixMultiply(animT, mm);
+	}
+
+	bool Renderable::MeshWellFormed()
+	{
+		return (Model3DTemplateExist(model()) || (!meshMaterial().mesh.empty() && meshMaterial().mesh.contains("primitive") && !meshMaterial().mesh.at("primitive").empty() && !meshMaterial().materialUUID.empty()));
 	}
 
 	void Renderable::CreateMeshInstances()
@@ -442,6 +441,25 @@ namespace Scene
 			meshes.push_back(GetMeshInstance(unit, mesh)->uuid);
 			CreateBoundingBox();
 		}
+	}
+
+	void Renderable::DestroyMeshInstances()
+	{
+		if (!model3D)
+		{
+			if(meshes.size() > 0ULL)
+			{
+				DestroyMeshInstance(meshes.back()());
+			}
+		}
+		else
+		{
+			if(!model3D().empty())
+			{
+				DeleteModel3DInstance(model3D());
+			}
+		}
+		meshes.clear();
 	}
 
 	std::vector<RenderPassInstanceID> Renderable::GetCameraRenderPasses(CameraID cam)

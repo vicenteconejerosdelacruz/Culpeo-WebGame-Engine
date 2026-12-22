@@ -102,35 +102,36 @@ namespace Scene
 		Renderable(nlohmann::json& json);
 		~Renderable();
 		
+		//Mapping
 		void Map(SUUUID so) override;
 		void Unmap() override;
 		void Remap() override;
+		void MapShadowMapCameras();
+
+		//Resource binding
+		void BindToScene() override;
+		void UnbindFromScene() override;
+		void BindCameras();
+		void UnbindCameras();
+		void BindShadowMapCameras();
+		void UnbindShadowMapCameras();
+
 #if defined(_EDITOR)
 		// void DropJsonMoldAttributes(nlohmann::json& j) override;
 #endif
-
 		XMMATRIX world();
 
 		// void Initialize() override;
 		void SetInitialConditions() override;
-		void BindToScene() override;
-		// void Bind(JUUID uuid) override;
-		void BindToCamera(JUUID camId) override;
-		void BindCameras();
-		void BindCamera(JUUID cuuid);
-		void BindShadowMapCameras();
-		void UnbindFromScene() override;
-		void Unbind(JUUID uuid) override;
-		void UnbindCameras();
-		void UnbindCamera(JUUID cuuid);
-		void UnbindShadowMapCameras();
-		void UnbindShadowMapCamera(JUUID cuuid);
+
 
 		//Render Passes
 		std::vector<RenderPassInstanceID> GetCameraRenderPasses(CameraID cam);
 
 		//Meshes
+		bool MeshWellFormed();
 		void CreateMeshInstances();
+		void DestroyMeshInstances();
 
 		//Materials
 		void CreateMaterialsInstances(CameraID cam);
@@ -229,8 +230,6 @@ namespace Scene
 		AnimationSequences animationsSequences;
 		SequencePlayer sequencePlayer;
 		Animation::BonesTransformations sequenceBoneTransformations;
-		//Cameras
-		std::set<CameraID> bindedCameras;
 
 		BoundingBox boundingBox;
 		//RenderableBoundingBoxID boundingBoxCompute; //used for animables
